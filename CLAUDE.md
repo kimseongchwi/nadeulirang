@@ -40,7 +40,7 @@
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
-- `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5433`, DB·계정 `nadeulirang`, 비밀번호 없음(로컬 전용).
+- `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5432`, 관리 계정 `postgres`, 앱 계정·DB `nadeulirang`, 비밀번호 없음(로컬 전용).
 - 실행 순서(PowerShell, 저장소 루트 기준)
   1. `.\scripts\db.ps1 start` (처음 한 번은 `init`)
   2. `cd server; .\mvnw.cmd spring-boot:run` → `http://localhost:8080/api/health`
@@ -101,3 +101,5 @@
 - 2026-12-16 · 새 디자인 시스템과 화면 목업 첫판을 만들었다. 주 색은 짙은 청록 하나, 노랑은 남은 기간 꼬리표에만, 글자는 IBM Plex Sans KR이다. 주소가 출처마다 다르면 길찾기를 숨긴다.
 - 2026-12-16 · 앱 아이콘은 '풍경 속 캐릭터'(하늘색 바탕, 해, 언덕, 기와지붕 정자 앞에 선 캐릭터), 파비콘은 캐릭터만, 피처 그래픽은 같은 풍경에 이름과 한 줄 소개다. 캐릭터는 청록 모자를 쓴 둥글고 노란 모습이며 이름 '들이'는 임시다. 앱 화면 색(청록)은 그대로 둔다.
 - 2026-12-18 · 프로젝트 뼈대를 만들었다. `web/`(Next.js 16, CSS 모듈, Tailwind 없음), `server/`(Spring Boot 4.2, Java 21, Maven 래퍼, 의존성은 웹·JDBC·PostgreSQL만), 로컬 DB는 Docker 없이 PostgreSQL 18 무설치판을 `.local/`에 두고 `scripts/db.ps1`로 켠다. DB 마이그레이션 도구는 테이블이 생기는 수집 단계에서 정한다.
+- 2026-12-18 · 로컬 DB 포트는 PostgreSQL 기본값 5432를 쓴다. 이전 버전 DB(`nadeulirang-legacy`)는 같은 포트라 꺼 두었다(데이터는 지우지 않음). 둘을 동시에 켜지 않는다.
+- 2026-12-18 · 로컬 PostgreSQL의 관리 계정은 `postgres`다. 다른 프로젝트도 같은 PostgreSQL을 쓸 수 있게, 프로젝트마다 같은 이름의 계정과 DB를 하나씩 만든다. `nadeulirang` 계정은 관리 권한 없이 `nadeulirang` DB만 가진다.
