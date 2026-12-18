@@ -4,7 +4,8 @@
 
 ## 지금 단계
 
-- 2026-11-24에 처음부터 다시 시작했다. 기획서 → 디자인 시스템 → 화면 목업 순서로 진행한다. 아직 코드는 없다.
+- 2026-11-24에 처음부터 다시 시작했다. 기획서 → 디자인 시스템 → 화면 목업 순서로 진행했다.
+- 2026-12-18에 프로젝트 뼈대(기획서 7장 3단계)를 만들었다. 웹·서버·DB가 로컬에서 이어진다. 다음은 4단계 수집과 가공이다.
 - 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
 - 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 디자인 시스템과 목업은 첫판이며 사용자 확인 전이다.
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
@@ -34,6 +35,19 @@
 - Next.js·React·TypeScript strict / Spring Boot·Java 21 / PostgreSQL을 쓴다. 세부 구조는 기획서에서 정한다.
 - Next.js 16은 이전 버전과 API·규칙이 다르다. 코드를 쓰기 전에 `node_modules/next/dist/docs`의 해당 안내를 읽는다.
 - 불필요한 의존성·계층·추상화를 더하지 않는다.
+
+## 구조와 실행
+
+- `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
+- `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
+- `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5433`, DB·계정 `nadeulirang`, 비밀번호 없음(로컬 전용).
+- 실행 순서(PowerShell, 저장소 루트 기준)
+  1. `.\scripts\db.ps1 start` (처음 한 번은 `init`)
+  2. `cd server; .\mvnw.cmd spring-boot:run` → `http://localhost:8080/api/health`
+  3. `cd web; npm run dev` → `http://localhost:3000`
+- Node.js는 20.9 이상이어야 한다(Next.js 16 요건). nvm을 쓰면 먼저 `nvm use 24.21.0`으로 맞춘다. Java는 21(`JAVA_HOME`이 JDK 21을 가리킨다).
+- 확인: `cd web; npm run lint; npm run build`, `cd server; .\mvnw.cmd test`
+- 브라우저는 Spring 서버를 직접 부르지 않는다. Next.js 서버가 `API_BASE_URL`(기본 `http://localhost:8080`)로 부른다.
 
 ## 공공데이터 (어기지 않는다)
 
@@ -86,3 +100,4 @@
 - 2026-12-16 · 실제로 쓰려면 필요한 기능을 더했다(기획서 2장): 남은 기간 표시, 거리 표시, 정렬(곧 끝나는 순·시작일 순·가까운 순), 전화 걸기, 주차·교통 안내(원천에 있을 때), 사진 넘겨 보기, 이 근처 다른 곳, 정보가 달라요, 가기 전 확인 안내, 저장 정리(끝난 것 한 번에 지우기), 결과 없을 때 조건 풀기 제안, 목록 위치 유지, 글자 크기 따름, 앱 공유·평가.
 - 2026-12-16 · 새 디자인 시스템과 화면 목업 첫판을 만들었다. 주 색은 짙은 청록 하나, 노랑은 남은 기간 꼬리표에만, 글자는 IBM Plex Sans KR이다. 주소가 출처마다 다르면 길찾기를 숨긴다.
 - 2026-12-16 · 앱 아이콘은 '풍경 속 캐릭터'(하늘색 바탕, 해, 언덕, 기와지붕 정자 앞에 선 캐릭터), 파비콘은 캐릭터만, 피처 그래픽은 같은 풍경에 이름과 한 줄 소개다. 캐릭터는 청록 모자를 쓴 둥글고 노란 모습이며 이름 '들이'는 임시다. 앱 화면 색(청록)은 그대로 둔다.
+- 2026-12-18 · 프로젝트 뼈대를 만들었다. `web/`(Next.js 16, CSS 모듈, Tailwind 없음), `server/`(Spring Boot 4.2, Java 21, Maven 래퍼, 의존성은 웹·JDBC·PostgreSQL만), 로컬 DB는 Docker 없이 PostgreSQL 18 무설치판을 `.local/`에 두고 `scripts/db.ps1`로 켠다. DB 마이그레이션 도구는 테이블이 생기는 수집 단계에서 정한다.

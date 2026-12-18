@@ -20,3 +20,6 @@ next-env.d.ts
 .idea/
 .vscode/
 .DS_Store
+
+# 서버(Maven 래퍼가 내려받는 파일)
+server/.mvn/wrapper/maven-wrapper.jar

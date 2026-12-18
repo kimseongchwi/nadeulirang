@@ -1,0 +1,77 @@
+/*
+ * 디자인 시스템 '나들이랑'의 토큰을 CSS 변수로 옮긴 것이다.
+ * 밝은 화면 값을 먼저 정하고, 기기 설정이 어두운 화면이면 같은 이름으로 다시 정한다.
+ * 화면에서는 색을 직접 쓰지 않고 이 변수만 쓴다.
+ */
+:root {
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface-2: #e6eeea;
+  --line: #d5dfda;
+  --ink: #14201d;
+  --ink-2: #4a5b56;
+  --primary: #0b6e5b;
+  --on-primary: #ffffff;
+  --primary-soft: #dcefe9;
+  --sun: #ffd666;
+  --on-sun: #3a2a00;
+  --warn: #b4380b;
+  --ad-bg: #eef0f4;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101514;
+    --surface: #1a2120;
+    --surface-2: #243030;
+    --line: #33413f;
+    --ink: #eef3f1;
+    --ink-2: #a9b8b3;
+    --primary: #5fd1b5;
+    --on-primary: #08231d;
+    --primary-soft: #173a33;
+    --sun: #e8b93a;
+    --on-sun: #2a1e00;
+    --warn: #ff9e7a;
+    --ad-bg: #20252b;
+
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), "Noto Sans KR", system-ui, sans-serif;
+  /* 기기에서 글자를 키우면 따라 커지도록 rem을 쓴다(15px = 0.9375rem). */
+  font-size: 0.9375rem;
+  line-height: 1.47;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
