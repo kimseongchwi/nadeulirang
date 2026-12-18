@@ -29,13 +29,15 @@ class DataRulesTest {
 		assertThat(Kind.of("15", "EV", "EV02", "EV020100")).contains(Kind.EVENT);
 		assertThat(Kind.of("14", "VE", "VE07", "VE070100")).contains(Kind.MUSEUM);
 		assertThat(Kind.of("12", "HS", "HS01", "HS010100")).contains(Kind.CULTURAL_SITE);
-		assertThat(Kind.of("12", "VE", "VE01", "VE010100")).contains(Kind.CULTURAL_SITE);
 	}
 
 	@Test
 	void 그_밖의_코드는_분류하지_않는다() {
 		assertThat(Kind.of("14", "VE", "VE07", "VE070600")).isEmpty();
 		assertThat(Kind.of("12", "NA", "NA01", "NA010100")).isEmpty();
+		// 타입 12의 VE(문화관광)는 절반 가까이가 도시공원이라 문화관광지로 보지 않는다(2026-12-18 실측 2,994건).
+		assertThat(Kind.of("12", "VE", "VE01", "VE010800")).isEmpty();
+		assertThat(Kind.of("12", "VE", "VE03", "VE030500")).isEmpty();
 		assertThat(Kind.of("14", "VE", "VE07", "VE070300")).isEmpty();
 		assertThat(Kind.of("15", "", "", "")).isEmpty();
 		assertThat(Kind.of(null, null, null, null)).isEmpty();

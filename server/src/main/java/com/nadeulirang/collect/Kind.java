@@ -27,7 +27,8 @@ public enum Kind {
 		if ("14".equals(contentTypeId) && "VE070100".equals(lcls3)) {
 			return Optional.of(MUSEUM);
 		}
-		if ("12".equals(contentTypeId) && ("HS".equals(lcls1) || "VE".equals(lcls1))) {
+		// 타입 12는 HS(역사관광)만 문화관광지다. VE(문화관광)는 도시공원·휴게소까지 섞여 있어 검토 대기로 둔다.
+		if ("12".equals(contentTypeId) && "HS".equals(lcls1)) {
 			return Optional.of(CULTURAL_SITE);
 		}
 		return Optional.empty();
