@@ -1,0 +1,72 @@
+package com.nadeulirang.collect;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * 요금 상태 규칙(docs/data.md '요금 상태', '최신 값 고르기').
+ *
+ * 문제: 요금 칸에는 "3000"도, "군민 무료"도, "셔틀버스 3,000원"도 온다. 잘못 읽으면 유료를 무료로 보여 주게 된다.
+ * 선택: 숫자만 있는 값만 금액으로 인정한다. 빈 값은 무료가 아니라 미확인이다. 값이 서로 다르면 고르지 않고 충돌로 둔다.
+ */
+public final class Fees {
+
+	private static final Pattern AMOUNT = Pattern.compile("^[0-9]{1,9}(\\.[0-9]{1,2})?$");
+
+	private Fees() {
+	}
+
+	public enum FeeStatus {
+		FREE, PAID, UNKNOWN
+	}
+
+	/** 가공한 요금. amount는 일반 성인 입장료이고, conflict는 서로 다른 값이 있었다는 뜻이다. */
+	public record Fee(FeeStatus status, BigDecimal amount, boolean conflict) {
+		public static final Fee UNKNOWN = new Fee(FeeStatus.UNKNOWN, null, false);
+	}
+
+	/** 어느 원천이, 어느 기준일에, 무엇이라고 했는지. raw는 원문 그대로다. */
+	public record FeeClaim(String source, LocalDate reference, String raw) {
+	}
+
+	public static Fee parse(String raw) {
+		if (raw == null || !AMOUNT.matcher(raw.trim()).matches()) {
+			return Fee.UNKNOWN;
+		}
+		BigDecimal amount = new BigDecimal(raw.trim());
+		return new Fee(amount.signum() == 0 ? FeeStatus.FREE : FeeStatus.PAID, amount, false);
+	}
+
+	/**
+	 * 흐름: ① 빈 값은 버린다(빈 응답이 기존 요금을 지우지 않게) ② 원천마다 기준일이 가장 최근인 값만 남긴다
+	 * ③ 남은 값이 서로 다르면 충돌, 하나면 그 값을 읽는다.
+	 */
+	public static Fee resolve(Fee existing, List<FeeClaim> claims) {
+		Map<String, LocalDate> latest = new HashMap<>();
+		List<FeeClaim> filled = new ArrayList<>();
+		for (FeeClaim claim : claims) {
+			if (claim.raw() == null || claim.raw().isBlank()) {
+				continue;
+			}
+			filled.add(claim);
+			LocalDate reference = claim.reference() == null ? LocalDate.MIN : claim.reference();
+			latest.merge(claim.source(), reference, (a, b) -> a.isAfter(b) ? a : b);
+		}
+		List<String> values = filled.stream()
+				.filter(c -> (c.reference() == null ? LocalDate.MIN : c.reference()).equals(latest.get(c.source())))
+				.map(c -> c.raw().trim()).distinct().toList();
+		if (values.isEmpty()) {
+			return existing;
+		}
+		if (values.size() > 1) {
+			return new Fee(FeeStatus.UNKNOWN, null, true);
+		}
+		return parse(values.get(0));
+	}
+
+}

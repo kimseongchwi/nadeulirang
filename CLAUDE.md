@@ -5,7 +5,8 @@
 ## 지금 단계
 
 - 2026-11-24에 처음부터 다시 시작했다. 기획서 → 디자인 시스템 → 화면 목업 순서로 진행했다.
-- 2026-12-18에 프로젝트 뼈대(기획서 7장 3단계)를 만들었다. 웹·서버·DB가 로컬에서 이어진다. 다음은 4단계 수집과 가공이다.
+- 2026-12-18에 프로젝트 뼈대(기획서 7장 3단계)를 만들었다. 웹·서버·DB가 로컬에서 이어진다.
+- 2026-12-18에 4단계 수집과 가공을 TourAPI 한 원천부터 시작했다. 테이블 4개(Flyway), 데이터 규칙과 테스트, TourAPI 목록·상세 수집(`scripts/collect.ps1`)이 있다. 남은 것: 나머지 세 원천(전국문화축제표준데이터, 전국박물관미술관정보표준데이터, 한눈에보는문화정보), 원천끼리 잇기와 충돌 표시, 상세 전국 수집(하루 상한 때문에 여러 날), `showflag` 숨김, 기간(period)·신선도 계산.
 - 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
 - 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 디자인 시스템과 목업은 첫판이며 사용자 확인 전이다.
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
@@ -40,6 +41,8 @@
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
+- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`)은 DB 없이 도는 순수 함수이고, `TourApiMapper`가 원문을 가공한 값으로 바꾼다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
+- `scripts/collect.ps1`: TourAPI 수집을 한 번 돌린다(기본은 목록만 끝까지, `-DetailItems N`으로 상세). 24시간 800회를 넘기지 않는다. 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
 - `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5432`, 계정 `postgres`, DB `nadeulirang`, 비밀번호 없음(로컬 전용).
 - 실행 순서(PowerShell, 저장소 루트 기준)
   1. `.\scripts\db.ps1 start` (처음 한 번은 `init`)
@@ -103,3 +106,8 @@
 - 2026-12-18 · 프로젝트 뼈대를 만들었다. `web/`(Next.js 16, CSS 모듈, Tailwind 없음), `server/`(Spring Boot 4.2, Java 21, Maven 래퍼, 의존성은 웹·JDBC·PostgreSQL만), 로컬 DB는 Docker 없이 PostgreSQL 18 무설치판을 `.local/`에 두고 `scripts/db.ps1`로 켠다. DB 마이그레이션 도구는 테이블이 생기는 수집 단계에서 정한다.
 - 2026-12-18 · 로컬 DB 포트는 PostgreSQL 기본값 5432를 쓴다. 이전 버전 DB(`nadeulirang-legacy`)는 같은 포트라 꺼 두었다(데이터는 지우지 않음). 둘을 동시에 켜지 않는다.
 - 2026-12-18 · 로컬 PostgreSQL의 계정은 `postgres` 하나만 쓴다. 다른 프로젝트도 같은 PostgreSQL을 쓸 수 있게 프로젝트마다 DB만 하나씩 만든다. 프로젝트 이름의 계정은 두지 않는다.
+- 2026-12-18 · 인증키 변수는 `DATA_GO_KR_SERVICE_KEY` 하나로 둔다. data.go.kr 일반 인증키는 계정마다 하나이고 네 원천이 함께 쓴다(원천별 변수 4개는 없앴다).
+- 2026-12-18 · DB 마이그레이션은 Flyway로 한다. `db/migration/V번호__이름.sql`을 서버가 켜질 때 순서대로 한 번씩 적용한다. 테스트는 DB 없이 돌도록 Flyway를 끈다.
+- 2026-12-18 · 수집 테이블은 4개다: `source_call`(호출 기록·예산), `source_record`(원문, 지우지 않음), `source_item`(원천별 대상과 가공한 값), `place`(우리 대상). 원천끼리 값이 달라도 `source_item`에 따로 남기고 하나를 고르지 않는다. 다른 원천은 검토한 연결로만 같은 `place`에 묶는다.
+- 2026-12-18 · 수집은 웹 서버 안의 주소가 아니라 따로 실행하는 명령(`scripts/collect.ps1`)이다. 정해진 시각에 자동으로 돌리는 것은 공개 서버 단계에서 정한다.
+- 2026-12-18 · TourAPI 좌표는 목록의 `mapx`(경도)·`mapy`(위도)로 받는다. 요금 값은 표본에서 모두 문장(`무료` 등)이라 규칙대로 `UNKNOWN`이고 원문만 남긴다. `무료`라는 글자만 있는 값을 무료로 볼지는 정하지 않았다.

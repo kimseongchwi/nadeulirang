@@ -6,16 +6,16 @@
 
 ### 한눈에 보기
 
-| 원천 | data.go.kr | 요청 주소 | 키 이름 | 역할 | 이용 조건 |
-|---|---|---|---|---|---|
-| 한국관광공사 국문 관광정보 서비스_GW (TourAPI) | [15101578](https://www.data.go.kr/data/15101578/openapi.do) | `https://apis.data.go.kr/B551011/KorService2/{오퍼레이션}` | `TOURAPI_SERVICE_KEY` | 기본 원천(다섯 종류 모두) | 데이터는 이용허락 제한 없음. 사진은 유형별 확인 |
-| 전국문화축제표준데이터 | [15013104](https://www.data.go.kr/data/15013104/standard.do) | `https://api.data.go.kr/openapi/tn_pubr_public_cltur_fstvl_api` | `FESTIVAL_SERVICE_KEY` | 축제 보완 | 공공누리 제1유형 |
-| 전국박물관미술관정보표준데이터 | [15017323](https://www.data.go.kr/data/15017323/standard.do) | `https://api.data.go.kr/openapi/tn_pubr_public_museum_artgr_info_api` | `MUSEUM_SERVICE_KEY` | 시설 보완 | 공공누리 제1유형 |
-| 한국문화정보원 한눈에보는문화정보조회서비스 | [15138937](https://www.data.go.kr/data/15138937/openapi.do) | `https://apis.data.go.kr/B553457/cultureinfo` (오퍼레이션 경로는 페이지에 없음. 다시 확인) | `CULTURE_INFO_SERVICE_KEY` | 기간 전시 | 이용허락범위 제한 없음. 사진 조건 미확인 |
+| 원천 | data.go.kr | 요청 주소 | 역할 | 이용 조건 |
+|---|---|---|---|---|
+| 한국관광공사 국문 관광정보 서비스_GW (TourAPI) | [15101578](https://www.data.go.kr/data/15101578/openapi.do) | `https://apis.data.go.kr/B551011/KorService2/{오퍼레이션}` | 기본 원천(다섯 종류 모두) | 데이터는 이용허락 제한 없음. 사진은 유형별 확인 |
+| 전국문화축제표준데이터 | [15013104](https://www.data.go.kr/data/15013104/standard.do) | `https://api.data.go.kr/openapi/tn_pubr_public_cltur_fstvl_api` | 축제 보완 | 공공누리 제1유형 |
+| 전국박물관미술관정보표준데이터 | [15017323](https://www.data.go.kr/data/15017323/standard.do) | `https://api.data.go.kr/openapi/tn_pubr_public_museum_artgr_info_api` | 시설 보완 | 공공누리 제1유형 |
+| 한국문화정보원 한눈에보는문화정보조회서비스 | [15138937](https://www.data.go.kr/data/15138937/openapi.do) | `https://apis.data.go.kr/B553457/cultureinfo` (오퍼레이션 경로는 페이지에 없음. 다시 확인) | 기간 전시 | 이용허락범위 제한 없음. 사진 조건 미확인 |
 
 ### 계정과 한도 (2026-10-29 확인, 2026-11-24 갱신)
 
-- data.go.kr는 계정마다 일반 인증키가 하나이고, 여러 API가 그 키를 함께 쓴다. 승인은 API마다 따로 받는다.
+- data.go.kr는 계정마다 일반 인증키가 하나이고, 여러 API가 그 키를 함께 쓴다. 승인은 API마다 따로 받는다. 그래서 `.env`에는 `DATA_GO_KR_SERVICE_KEY` 하나만 둔다(2026-12-18, 활용신청 네 항목의 키가 같음을 확인).
 - **Decoding 키**를 쓰고, 요청할 때 한 번만 URL 인코딩한다. 키에 이미 `%XX`가 있으면 Encoding 키이므로 거부한다.
 - **TourAPI**
   - 개발계정은 2026-10-03~2028-10-03, 기능별 하루 1,000건이다.
@@ -48,6 +48,41 @@
 - 새 필드(`lDongRegnCd`, `lDongSignguCd`, `lclsSystm1~3`)를 쓴다. 옛 필드(`areacode`, `cat1~3`)는 비어 있는 경우가 있다.
 - `showflag`: 1은 표출, 0은 비표출(국문 활용 매뉴얼 v4.4).
 - `modifiedtime`: 14자리 원천 수정 시각이다. 우리가 조회한 시각과 따로 보관한다.
+
+#### 응답 필드 확인 (2026-12-18, 개발계정으로 11회 호출)
+
+새 구현을 시작하며 실제 응답으로 확인했다. 표본은 오퍼레이션마다 3~5행이라 비율은 전국 값이 아니다.
+
+- **목록 행**(`searchFestival2`, `areaBasedList2`, `areaBasedSyncList2` 공통): `contentid`, `contenttypeid`, `title`, `addr1`, `addr2`, `zipcode`, `tel`, `mapx`, `mapy`, `mlevel`, `firstimage`, `firstimage2`, `cpyrhtDivCd`, `createdtime`, `modifiedtime`, `lDongRegnCd`, `lDongSignguCd`, `lclsSystm1~3`. 옛 필드 `areacode`, `sigungucode`, `cat1~3`은 모든 표본에서 비어 있었다.
+  - `searchFestival2`만 `eventstartdate`, `eventenddate`, `progresstype`, `festivaltype`을 더 준다.
+  - `areaBasedSyncList2`만 `showflag`를 더 준다.
+- **좌표:** `mapx`가 경도, `mapy`가 위도다. 소수 10자리 문자열이다(예: 경복궁 `126.9767218661`, `37.5760307000`). 목록과 `detailCommon2` 양쪽에 있고, 목록 표본 18행 모두 채워져 있었다. 좌표계는 값 범위로 보아 WGS84로 추정한다(매뉴얼로는 미확인).
+- **기간:** 행사는 목록(`searchFestival2`)과 `detailIntro2` 양쪽에 `eventstartdate`·`eventenddate`가 `yyyyMMdd`로 있다.
+- **요금:** `detailIntro2`의 타입 14는 `usefee`, 타입 15는 `usetimefestival`이다. 타입 12 소개에는 요금 필드가 없고 `detailInfo2`의 `infoname`이 '입장료'인 행에 문장으로 있다(경복궁). 표본 값은 모두 문장이었다(`무료`, `- 돔하우스 5,000원(공사에 따른 휴관)- 큐빅하우스 3,000원…`). 숫자만 있는 값은 보지 못했다.
+- **사진과 유형:** 목록 행에 `firstimage`와 함께 `cpyrhtDivCd`가 있다. `detailImage2` 행마다도 있다. 목록 표본 15행 중 Type1은 4행, Type3는 11행이었다. 파일 확장자가 대문자(`.JPG`)인 주소가 있다.
+- **주차:** 타입 12 소개 `parking`, 타입 14 소개 `parkingculture`·`parkingfee`, `detailInfo2`의 '주차요금' 행. 교통 안내 필드는 이번 표본에서 보지 못했다(미확인).
+- **소개 0건:** 강경젓갈축제 506376의 `detailIntro2`는 `totalCount` 0, `items` `""`로 왔다(정상 0건). 가락 옥토버페스트 3379778은 정상으로 왔다.
+- **시도 이름:** `addr1`에 '전남광주통합특별시'(`lDongRegnCd` 12)가 나온다.
+- **건수:** 행사(`searchFestival2`, `eventStartDate=20251201`, `eventEndDate=20270228`) 882, 박물관(VE070100) 588, 문화관광지(타입 12, HS) 3,986. 합계 5,456건이다. `eventStartDate`·`eventEndDate`가 기간과 겹치는 행사를 주는지, 시작일만 보는지는 미확인이다.
+- **전국 수집에 걸리는 날수(계산):** 목록은 20행씩 약 275회라 하루에 끝난다. 상세는 대상마다 4개 오퍼레이션(`detailCommon2`·`detailIntro2`·`detailInfo2`·`detailImage2`)이라 약 21,800회다. 자체 상한 800회(합산)로는 약 28일, 소개만 받으면 약 7일이다. 개발계정 한도는 기능별 1,000건이므로 상한을 오퍼레이션별로 세면 4종을 함께 약 7일에 받을 수 있다(상한 변경은 정하지 않음).
+
+#### 전국 목록 실측 (2026-12-18, 로컬 DB)
+
+목록 세 범위를 끝까지 받았다(호출 275회, 모두 성공). 상세는 3건만 받았다.
+
+| 종류 | 건수 | 좌표 있음 | 제1유형 대표 사진 |
+|---|---|---|---|
+| 문화관광지 | 3,986 | 3,984 | 1,899 |
+| 박물관 | 588 | 588 | 320 |
+| 축제 | 28 | 28 | 0 |
+| 행사 | 29 | 29 | 0 |
+| 전시 | 3 | 3 | 0 |
+| 합계 | 4,634 | 4,632(99.96%) | 2,219(48%) |
+
+- 행사 범위는 882행이었고, 종료일이 지나지 않은 60행만 담았다.
+- 좌표는 소수 10~17자리로 온다. 10자리로 반올림해 저장한다. 좌표가 비어 온 것이 1건, 우리나라 밖(117.99, 19.69)을 가리킨 것이 1건(contentid 920339)이었다. 경도 124~132, 위도 33~39 밖이면 좌표가 없는 것으로 둔다(자체 규칙).
+- 상세를 받은 3건(축제 2, 박물관 1)의 요금 값은 모두 `무료`라는 글자였다. 규칙대로 `UNKNOWN`이고 원문만 남겼다.
+- 시도 코드는 16가지였다.
 
 ### 표준데이터 2종
 
@@ -169,7 +204,7 @@
 - **쓰는 사진:** `detailCommon2`의 `firstimage`·`firstimage2`, `detailImage2`의 `originimgurl`·`smallimageurl` 중에서 `cpyrhtDivCd`가 `Type1`인 것만 쓴다.
 - **빼는 사진:** Type3(변경금지), 유형이 비어 있는 것, Type2·Type4, 알 수 없는 유형. 유형이 비어 있다고 허락으로 보지 않는다.
 - **유형 변경:** 다른 유형으로 명시적으로 바뀌면 그 주소를 끈다. 빈 값이 오면 기존 사진을 유지한다.
-- **주소 형식:** `^https?://tong.visitkorea.or.kr/cms/resource/숫자/숫자_image숫자_숫자.(jpg|jpeg|png)$`인 것만 받고, https로 바꿔서 쓴다.
+- **주소 형식:** `^https?://tong.visitkorea.or.kr/cms/resource/숫자/숫자_image숫자_숫자.(jpg|jpeg|png)$`인 것만 받고, https로 바꿔서 쓴다. 확장자는 대소문자를 가리지 않는다(2026-12-18 `.JPG` 확인).
 - **파일:** 내려받지 않는다. 크롭·필터·글자 합성·AI 편집도 하지 않는다. 목록 썸네일만 CSS cover로 가장자리를 잘라 보여 준다(2026-10 사용자 결정).
 - **출처 표시:** '한국관광공사 TourAPI', 공공누리 제1유형, 데이터셋 링크. 제공기관을 촬영자로 추정하지 않는다.
 - **조심할 사진**
