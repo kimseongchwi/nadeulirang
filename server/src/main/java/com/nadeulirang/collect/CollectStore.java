@@ -184,9 +184,9 @@ public class CollectStore {
 
 	// ---- 원천끼리 잇기 ----
 
-	/** 한 원천의 박물관 전부(이름순). */
-	public List<SourceItem> museums(String source) {
-		return jdbc.sql("select * from source_item where source = :source and kind = 'MUSEUM' order by title, id")
+	/** 한 원천의 대상 전부(이름순). */
+	public List<SourceItem> items(String source) {
+		return jdbc.sql("select * from source_item where source = :source order by title, id")
 				.param("source", source).query(CollectStore::mapItem).list();
 	}
 

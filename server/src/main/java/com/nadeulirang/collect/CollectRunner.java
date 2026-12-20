@@ -11,7 +11,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
- * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
+ * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum·festival(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
  * (scripts/collect.ps1과 scripts/link.ps1이 그렇게 부른다).
  *
  * 선택: 방문자 요청과 수집을 섞지 않으려고, 웹 서버 안의 주소가 아니라 따로 실행하는 명령으로 두었다.
@@ -24,8 +24,9 @@ public class CollectRunner implements ApplicationRunner {
 	private static final Logger log = LoggerFactory.getLogger(CollectRunner.class);
 
 	private final TourApiCollector tourApi;
-	private final MuseumCollector museum;
-	private final MuseumLinker linker;
+	private final StandardCollector standard;
+	private final SourceLinker linker;
+	private final String linkTarget;
 	private final ConfigurableApplicationContext context;
 	private final String source;
 	private final int listPages;
@@ -35,14 +36,16 @@ public class CollectRunner implements ApplicationRunner {
 	private final boolean reprocess;
 	private final String key;
 
-	public CollectRunner(TourApiCollector tourApi, MuseumCollector museum, MuseumLinker linker, ConfigurableApplicationContext context,
-			@Value("${collect.run}") String source, @Value("${collect.list-pages:1000}") int listPages,
+	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, SourceLinker linker, ConfigurableApplicationContext context,
+			@Value("${collect.run}") String source, @Value("${collect.link-target:museum}") String linkTarget,
+			@Value("${collect.list-pages:1000}") int listPages,
 			@Value("${collect.detail-items:0}") int detailItems, @Value("${collect.daily-limit:800}") int dailyLimit,
 			@Value("${collect.force:false}") boolean force, @Value("${collect.reprocess:false}") boolean reprocess,
 			@Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
 		this.tourApi = tourApi;
-		this.museum = museum;
+		this.standard = standard;
 		this.linker = linker;
+		this.linkTarget = linkTarget;
 		this.context = context;
 		this.source = source;
 		this.listPages = listPages;
@@ -59,11 +62,12 @@ public class CollectRunner implements ApplicationRunner {
 		try {
 			switch (source) {
 				case "tourapi" -> runTourApi();
-				case "museum" -> runMuseum();
+				case "museum" -> runStandard(StandardCollector.Dataset.MUSEUM);
+				case "festival" -> runStandard(StandardCollector.Dataset.FESTIVAL);
 				case "link-candidates" -> runCandidates();
 				case "link-apply" -> runApply();
 				default -> {
-					log.error("모르는 명령: {} (tourapi, museum, link-candidates, link-apply)", source);
+					log.error("모르는 명령: {} (tourapi, museum, festival, link-candidates, link-apply)", source);
 					exitCode = 1;
 				}
 			}
@@ -87,18 +91,18 @@ public class CollectRunner implements ApplicationRunner {
 				stopped(result.stoppedBy()));
 	}
 
-	private void runMuseum() {
+	private void runStandard(StandardCollector.Dataset dataset) {
 		if (reprocess) {
-			log.info("박물관 표준데이터 다시 가공 끝: {}곳(원천 호출 없음)", museum.reprocess());
+			log.info("{} 다시 가공 끝: {}건(원천 호출 없음)", dataset.label(), standard.reprocess(dataset));
 			return;
 		}
-		MuseumCollector.Result result = museum.run(listPages, dailyLimit, force);
-		log.info("박물관 표준데이터 수집 끝: 호출 {}회, {}행, 시설 {}곳{}", result.calls(), result.rows(), result.items(),
-				stopped(result.stoppedBy()));
+		StandardCollector.Result result = standard.run(dataset, listPages, dailyLimit, force);
+		log.info("{} 수집 끝: 호출 {}회, 담은 행 {}, 건너뛴 행 {}, 대상 {}건{}", dataset.label(), result.calls(), result.rows(),
+				result.skipped(), result.items(), stopped(result.stoppedBy()));
 	}
 
 	private void runCandidates() {
-		MuseumLinker.Candidates result = linker.candidates();
+		SourceLinker.Candidates result = linker.candidates(pairing());
 		for (Links.Grade grade : Links.Grade.values()) {
 			log.info("잇기 후보 {}: {}쌍", grade, result.counts().getOrDefault(grade, 0));
 		}
@@ -106,10 +110,18 @@ public class CollectRunner implements ApplicationRunner {
 	}
 
 	private void runApply() {
-		MuseumLinker.Applied result = linker.apply();
+		SourceLinker.Applied result = linker.apply(pairing());
 		log.info("잇기 적용 끝: 새로 묶음 {}곳, 풀어 줌 {}곳, DB에 없어 건너뜀 {}곳", result.linked(), result.unlinked(), result.missing());
-		log.info("두 원천이 묶인 place {}곳 가운데 요금이 서로 다른 곳 {}, 주소가 서로 다른 곳 {}", result.linkedPlaces(),
-				result.feeConflicts(), result.addressConflicts());
+		log.info("두 원천이 묶인 place {}곳 가운데 요금이 서로 다른 곳 {}, 주소가 서로 다른 곳 {}, 일정이 서로 다른 곳 {}", result.linkedPlaces(),
+				result.feeConflicts(), result.addressConflicts(), result.scheduleConflicts());
+	}
+
+	private SourceLinker.Pairing pairing() {
+		return switch (linkTarget) {
+			case "museum" -> SourceLinker.Pairing.MUSEUM;
+			case "festival" -> SourceLinker.Pairing.FESTIVAL;
+			default -> throw new IllegalArgumentException("모르는 잇기 대상: " + linkTarget + " (museum 또는 festival)");
+		};
 	}
 
 	private static String stopped(String reason) {

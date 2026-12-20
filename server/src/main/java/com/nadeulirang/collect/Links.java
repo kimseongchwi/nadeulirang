@@ -48,14 +48,17 @@ public final class Links {
 	public record Member(String source, SourceItem item) {
 	}
 
-	/** 묶인 원천끼리 요금이나 주소가 다른가. */
-	public record Conflict(boolean fee, boolean address) {
+	/** 묶인 원천끼리 요금·주소·일정이 다른가. */
+	public record Conflict(boolean fee, boolean address, boolean schedule) {
 	}
 
 	public static Optional<Grade> grade(SourceItem a, SourceItem b) {
 		String nameA = Identity.normalize(a.title());
 		String nameB = Identity.normalize(b.title());
-		if (nameA.isEmpty() || nameB.isEmpty()) {
+		// 둘 다 기간이 있는데 하루도 겹치지 않으면 다른 회차다(같은 축제의 작년과 올해).
+		boolean otherRound = a.startDate() != null && a.endDate() != null && b.startDate() != null && b.endDate() != null
+				&& (a.endDate().isBefore(b.startDate()) || b.endDate().isBefore(a.startDate()));
+		if (otherRound || nameA.isEmpty() || nameB.isEmpty()) {
 			return Optional.empty();
 		}
 		String addressA = Identity.normalize(a.addr1());
@@ -114,7 +117,10 @@ public final class Links {
 				m.item().sourceModified() == null ? null : m.item().sourceModified().toLocalDate(), m.item().feeText())).toList();
 		boolean fee = Fees.resolve(Fee.UNKNOWN, claims).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
 		long addresses = members.stream().map(m -> Identity.normalize(m.item().addr1())).filter(a -> !a.isEmpty()).distinct().count();
-		return new Conflict(fee, addresses > 1);
+		// 일정: 날짜를 준 원천끼리 시작일·종료일이 다르면 충돌이다(docs/data.md 날짜: 서로 다른 쌍이 둘 이상이면 미확인).
+		long schedules = members.stream().map(Member::item).filter(i -> i.startDate() != null && i.endDate() != null)
+				.map(i -> i.startDate() + "~" + i.endDate()).distinct().count();
+		return new Conflict(fee, addresses > 1, schedules > 1 || members.stream().anyMatch(m -> m.item().scheduleConflict()));
 	}
 
 	private static double radians(BigDecimal degrees) {

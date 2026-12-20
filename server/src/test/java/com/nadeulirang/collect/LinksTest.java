@@ -105,14 +105,14 @@ class LinksTest {
 		Member tour = new Member("TOURAPI", item("클레이아크 김해미술관", "경상남도 김해시 진례면 분청로 25",
 				"128.7457", "35.2508", "- 돔하우스 5,000원(공사에 따른 휴관)- 큐빅하우스 3,000원"));
 		Member standard = new Member("MUSEUM_STD", item("클레이아크 김해미술관", "경상남도 김해시 진례면 분청로 21", "128.7458", "35.2509", "1000"));
-		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(true, true));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(true, true, false));
 	}
 
 	@Test
 	void 숫자_금액끼리_달라도_충돌이다() {
 		Member tour = new Member("TOURAPI", item("가", "가로 1", null, null, "3000"));
 		Member standard = new Member("MUSEUM_STD", item("가", "가로 1 (나동)", null, null, "1000"));
-		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(true, false));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(true, false, false));
 	}
 
 	@Test
@@ -120,15 +120,42 @@ class LinksTest {
 		// 모르는 것과 다른 것은 다르다. TourAPI 요금을 아직 받지 않은 곳은 표준의 값만 있다.
 		Member tour = new Member("TOURAPI", item("가", null, null, null, null));
 		Member standard = new Member("MUSEUM_STD", item("가", "가로 1", null, null, "0"));
-		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false));
-		assertThat(Links.conflict(List.of(standard))).isEqualTo(new Conflict(false, false));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false, false));
+		assertThat(Links.conflict(List.of(standard))).isEqualTo(new Conflict(false, false, false));
 	}
 
 	@Test
 	void 값이_같으면_충돌이_아니다() {
 		Member tour = new Member("TOURAPI", item("가", "가로 1 (나동)", null, null, "1000"));
 		Member standard = new Member("MUSEUM_STD", item("가", "가로 1", null, null, "1000"));
-		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false, false));
+	}
+
+	// ---- 기간이 있는 대상(축제·행사) ----
+
+	private static SourceItem dated(String title, String address, String start, String end) {
+		return new SourceItem("id", null, null, null, null, Kind.FESTIVAL, title, address, null, null, null, new BigDecimal("127.0"),
+				new BigDecimal("37.0"), null, null, java.time.LocalDate.parse(start), java.time.LocalDate.parse(end), false, null, null,
+				Fees.FeeStatus.UNKNOWN, false, LocalDateTime.of(2026, 1, 1, 0, 0));
+	}
+
+	@Test
+	void 기간이_하루도_겹치지_않으면_같은_이름이어도_다른_회차라_후보가_아니다() {
+		SourceItem tour = dated("겨울빛축제", "가로 1", "2026-12-18", "2026-12-31");
+		assertThat(Links.grade(tour, dated("겨울빛축제", "가로 1", "2025-12-01", "2026-01-01"))).isEmpty();
+		// 기간이 다르게 적혀 있어도 겹치면 후보다(함평 겨울빛축제: TourAPI 12-18~12-31, 표준 12-01~01-01).
+		assertThat(Links.grade(tour, dated("겨울빛축제", "가로 1", "2026-12-01", "2027-01-01"))).contains(Grade.SAME_NAME_ADDRESS);
+		// 한쪽에 기간이 없으면 기간으로 거르지 않는다.
+		assertThat(Links.grade(tour, at("겨울빛축제", "가로 1", "127.0", "37.0"))).contains(Grade.SAME_NAME_ADDRESS);
+	}
+
+	@Test
+	void 묶인_두_원천의_기간이_다르면_일정_충돌이다() {
+		Member tour = new Member("TOURAPI", dated("겨울빛축제", "가로 1", "2026-12-18", "2026-12-31"));
+		Member standard = new Member("FESTIVAL_STD", dated("겨울빛축제", "가로 1", "2026-12-01", "2027-01-01"));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false, true));
+		Member same = new Member("FESTIVAL_STD", dated("겨울빛축제", "가로 1", "2026-12-18", "2026-12-31"));
+		assertThat(Links.conflict(List.of(tour, same))).isEqualTo(new Conflict(false, false, false));
 	}
 
 }

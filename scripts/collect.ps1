@@ -5,11 +5,12 @@
 #   .\scripts\collect.ps1 -ListPages 0 -DetailItems 100 TourAPI 목록 없이 상세만 100건(대상마다 4회 호출)
 #   .\scripts\collect.ps1 -Source museum       전국박물관미술관정보표준데이터를 끝까지(약 54회 호출, 1분쯤)
 #   .\scripts\collect.ps1 -Source museum -ListPages 1   박물관 표준데이터 1쪽만(시험용)
+#   .\scripts\collect.ps1 -Source festival     전국문화축제표준데이터를 끝까지(약 70회 호출, 1분 반쯤). 끝난 회차는 담지 않는다
 #
-# 24시간 상한(-DailyLimit)을 넘기지 않는다. 기본은 TourAPI 800회, 표준데이터 8,000회다.
+# 24시간 상한(-DailyLimit)을 넘기지 않는다. 기본은 TourAPI 800회, 표준데이터는 원천마다 8,000회다.
 # 키는 저장소 루트의 .env(DATA_GO_KR_SERVICE_KEY)에서 읽는다.
 param(
-    [ValidateSet('tourapi', 'museum')]
+    [ValidateSet('tourapi', 'museum', 'festival')]
     [string]$Source = 'tourapi',
     [int]$ListPages = 1000,
     [int]$DetailItems = 0,       # TourAPI에만 쓴다. 표준데이터는 목록이 전부다
