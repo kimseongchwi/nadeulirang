@@ -88,7 +88,7 @@ class MuseumMapperTest {
 
 	@Test
 	void 숫자가_아닌_관람료는_미확인이고_원문만_남긴다() {
-		for (String raw : new String[] { "3,000", "무료", "1000원" }) {
+		for (String raw : new String[] { "3,000", "무료 관람", "1000원" }) {
 			SourceItem item = item(row("\"adultChrge\":\"1000\"", "\"adultChrge\":\"" + raw + "\""));
 			assertThat(item.feeStatus()).as(raw).isEqualTo(FeeStatus.UNKNOWN);
 			assertThat(item.feeAmount()).as(raw).isNull();

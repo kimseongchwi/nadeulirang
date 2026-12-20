@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * 요금 상태 규칙(docs/data.md '요금 상태', '최신 값 고르기').
  *
  * 문제: 요금 칸에는 "3000"도, "군민 무료"도, "셔틀버스 3,000원"도 온다. 잘못 읽으면 유료를 무료로 보여 주게 된다.
- * 선택: 숫자만 있는 값만 금액으로 인정한다. 빈 값은 무료가 아니라 미확인이다. 값이 서로 다르면 고르지 않고 충돌로 둔다.
+ * 선택: 숫자만 있는 값과, 글자가 정확히 '무료'인 값만 인정한다. 빈 값은 무료가 아니라 미확인이다. 뜻이 서로 다른 값이 있으면 고르지 않고 충돌로 둔다.
  */
 public final class Fees {
 
@@ -35,6 +35,10 @@ public final class Fees {
 	}
 
 	public static Fee parse(String raw) {
+		// 글자가 정확히 '무료' 하나면 무료다(2026-12-20 결정). '군민 무료', '무료 전시'처럼 다른 말이 붙으면 아니다.
+		if (raw != null && raw.trim().equals("무료")) {
+			return new Fee(FeeStatus.FREE, BigDecimal.ZERO, false);
+		}
 		if (raw == null || !AMOUNT.matcher(raw.trim()).matches()) {
 			return Fee.UNKNOWN;
 		}
@@ -63,10 +67,14 @@ public final class Fees {
 		if (values.isEmpty()) {
 			return existing;
 		}
-		if (values.size() > 1) {
+		Fee first = parse(values.get(0));
+		// 글자는 달라도 뜻이 같은 값('무료'와 '0', '3000'과 '3000.00')은 충돌이 아니다. 하나라도 읽지 못하는 문장이면 견줄 수 없으니 충돌이다.
+		boolean same = values.stream().map(Fees::parse)
+				.allMatch(fee -> fee.amount() != null && first.amount() != null && fee.amount().compareTo(first.amount()) == 0);
+		if (values.size() > 1 && !same) {
 			return new Fee(FeeStatus.UNKNOWN, null, true);
 		}
-		return parse(values.get(0));
+		return first;
 	}
 
 }

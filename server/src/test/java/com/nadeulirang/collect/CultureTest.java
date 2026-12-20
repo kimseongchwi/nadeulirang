@@ -130,10 +130,16 @@ class CultureTest {
 		SourceItem item = CultureMapper.toItem("396296", List.of(row(LIST_ITEM)), List.of(row(DETAIL_ITEM)));
 		assertThat(item.addr1()).isEqualTo("경기도 하남시 덕풍동 617 하남역사박물관");
 		assertThat(item.tel()).isEqualTo("031-790-7990");
-		// '무료'라는 글자는 금액이 아니다. 무료로 볼지는 정하지 않았으므로 미확인이고 원문만 남긴다.
-		assertThat(item.feeStatus()).isEqualTo(FeeStatus.UNKNOWN);
-		assertThat(item.feeAmount()).isNull();
+		// 글자가 정확히 '무료'면 무료다. 원문도 남긴다.
+		assertThat(item.feeStatus()).isEqualTo(FeeStatus.FREE);
+		assertThat(item.feeAmount()).isEqualByComparingTo("0");
 		assertThat(item.feeText()).isEqualTo("무료");
+		// 다른 말이 붙은 문장은 금액으로 바꾸지 않고 미확인으로 둔다.
+		SourceItem sentence = CultureMapper.toItem("396296", List.of(),
+				List.of(row(DETAIL_ITEM, "<price>무료</price>", "<price>무료 / ※ 경복궁 관람료 별도</price>")));
+		assertThat(sentence.feeStatus()).isEqualTo(FeeStatus.UNKNOWN);
+		assertThat(sentence.feeAmount()).isNull();
+		assertThat(sentence.feeText()).isEqualTo("무료 / ※ 경복궁 관람료 별도");
 	}
 
 	@Test

@@ -86,11 +86,16 @@ class DataRulesTest {
 	// ---- 요금 상태 ----
 
 	@Test
-	void 요금은_숫자만_금액으로_인정한다() {
+	void 요금은_숫자와_글자_무료만_인정한다() {
 		assertThat(Fees.parse("3000")).isEqualTo(new Fee(FeeStatus.PAID, new BigDecimal("3000"), false));
 		assertThat(Fees.parse("0")).isEqualTo(new Fee(FeeStatus.FREE, new BigDecimal("0"), false));
 		assertThat(Fees.parse("1500.50").status()).isEqualTo(FeeStatus.PAID);
-		for (String raw : Arrays.asList("", null, "3,000", "셔틀버스 3,000원", "군민 무료", "무료", "1234567890")) {
+		// 글자가 정확히 '무료' 하나일 때만 무료다(2026-12-20 결정). 앞뒤 공백은 본다.
+		assertThat(Fees.parse("무료")).isEqualTo(new Fee(FeeStatus.FREE, BigDecimal.ZERO, false));
+		assertThat(Fees.parse(" 무료 ")).isEqualTo(new Fee(FeeStatus.FREE, BigDecimal.ZERO, false));
+		// 다른 말이 조금이라도 붙으면 무료로 보지 않는다.
+		for (String raw : Arrays.asList("", null, "3,000", "셔틀버스 3,000원", "군민 무료", "무료 전시", "무료(김치체험학교 유료)",
+				"무료 / ※ 경복궁 관람료 별도", "무료입장", "유료", "미정", "1234567890")) {
 			assertThat(Fees.parse(raw)).as("입력 %s", raw).isEqualTo(Fee.UNKNOWN);
 		}
 	}
@@ -101,6 +106,23 @@ class DataRulesTest {
 				new FeeClaim("TOURAPI", LocalDate.of(2026, 12, 1), "3000"),
 				new FeeClaim("MUSEUM", LocalDate.of(2026, 1, 1), "1000")));
 		assertThat(fee).isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
+	}
+
+	@Test
+	void 글자_무료와_숫자_0은_같은_말이라_충돌이_아니다() {
+		// 가천박물관 130105: TourAPI는 '무료', 박물관 표준데이터는 '0'이다(2026-12-20 실측).
+		Fee fee = Fees.resolve(Fee.UNKNOWN, List.of(
+				new FeeClaim("TOURAPI", LocalDate.of(2026, 12, 1), "무료"),
+				new FeeClaim("MUSEUM", LocalDate.of(2026, 1, 1), "0")));
+		assertThat(fee.status()).isEqualTo(FeeStatus.FREE);
+		assertThat(fee.amount()).isEqualByComparingTo(BigDecimal.ZERO);
+		assertThat(fee.conflict()).isFalse();
+		// 무료와 유료 금액은 충돌이다.
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "무료"), new FeeClaim("MUSEUM", null, "1000"))))
+				.isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
+		// 무료와 '무료 전시'처럼 읽지 못하는 문장도 고르지 않고 충돌로 둔다.
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "무료"), new FeeClaim("MUSEUM", null, "무료 전시"))))
+				.isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
 	}
 
 	@Test
