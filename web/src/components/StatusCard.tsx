@@ -1,0 +1,72 @@
+import type { ReactNode } from "react";
+import styles from "./StatusCard.module.css";
+
+/*
+ * 상태 카드(목업 '상태 모음'): 아이콘, 제목, 설명, 버튼 하나. 목록·상세 자리에 그대로 들어간다.
+ *
+ * 선택: 서버 화면과 브라우저 부품 어디서나 쓰도록 상태(훅)를 두지 않는다. 버튼은 부르는 쪽이 넣는다
+ *       (서버가 그린 화면은 RetryButton, 브라우저에서 받다 실패한 것은 그 부품의 다시 받기).
+ *       문장은 OFFLINE·FAILED에 모아 둬서 화면마다 같은 말을 쓴다.
+ *       목업의 '위치 권한 없음'은 내 주변을 만드는 단계(7단계)에서 더한다.
+ */
+
+const ICONS = {
+  offline: "M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M12 19.5h.01M4 4l16 16",
+  error: "M12 4l9 16H3zM12 10v4M12 17h.01",
+};
+
+/** 인터넷이 끊겼을 때와 서버에서 받지 못했을 때의 문장. */
+export const OFFLINE = { icon: "offline", title: "인터넷에 연결되지 않았어요", text: "연결된 뒤 다시 시도해 주세요." } as const;
+export const FAILED = { icon: "error", title: "정보를 불러오지 못했어요", text: "잠시 뒤 다시 시도해 주세요." } as const;
+
+type Props = { icon: keyof typeof ICONS; title: string; text: string; children?: ReactNode };
+
+export function StatusCard({ icon, title, text, children }: Props) {
+  return (
+    <div className={styles.card} role="status">
+      <span className={styles.icon}>
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d={ICONS[icon]} />
+        </svg>
+      </span>
+      <h2 className={styles.title}>{title}</h2>
+      <p className={styles.text}>{text}</p>
+      {children}
+    </div>
+  );
+}
+
+/** 상태 카드의 버튼 모양. 버튼·링크 어디에나 className으로 쓴다. */
+export const statusButton = styles.button;
+
+/** 행사 정보가 늦어질 때 목록과 상세 위쪽에 두는 안내(목업 '갱신 지연'). */
+export function StaleNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className={styles.stale} role="note">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d={ICONS.error} />
+      </svg>
+      <p>{children}</p>
+    </div>
+  );
+}

@@ -102,3 +102,15 @@ export function fullDate(date: string): string {
   const [year, month, day] = date.split("-");
   return `${year}.${Number(month)}.${Number(day)} (${WEEKDAYS[weekday(date)]})`;
 }
+
+/** "12.13 (일) 09:00". 받은 시각(ISO 시각)을 서울 시각으로 적는다. */
+export function checkedTime(iso: string): string {
+  const at = new Date(iso);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+  return `${shortDate(seoulToday(at))} ${time}`;
+}

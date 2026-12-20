@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HomeControls, type When } from "@/components/HomeControls";
 import { PlaceCard, PlaceCardSkeleton } from "@/components/PlaceCard";
+import { LoadFailed } from "@/components/Retry";
+import { StaleEvents } from "@/components/StaleEvents";
 import { DATED_KINDS, PERMANENT_KINDS, fetchPlaces, fetchRegions, type Kind, type Page } from "@/lib/api";
 import { dateRange, isDate, seoulToday, thisWeekend } from "@/lib/dates";
 import styles from "./page.module.css";
@@ -69,6 +71,9 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Query> }) {
       <div className={styles.controls}>
         <HomeControls today={today} when={when} region={region} regions={regions} />
       </div>
+      <Suspense fallback={null}>
+        <StaleEvents />
+      </Suspense>
       <Suspense fallback={<SectionSkeleton title={`${whenTitle} 열리는 것`} />}>
         <Section
           title={`${whenTitle} 열리는 것`}
@@ -142,9 +147,7 @@ async function Section({ title, unit, empty, today, limit, kinds, page, more }: 
         )}
       </div>
       {result === null ? (
-        <p className={styles.notice} role="status">
-          목록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
-        </p>
+        <LoadFailed />
       ) : result.items.length === 0 ? (
         <p className={styles.notice}>{empty}</p>
       ) : (

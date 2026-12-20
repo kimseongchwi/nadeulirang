@@ -135,3 +135,10 @@ export async function fetchPlace(id: number): Promise<Detail | "missing" | null>
 export function fetchRegions(): Promise<Region[] | null> {
   return read<Region[]>("/api/regions");
 }
+
+/** 수집 상태. 가장 최근에 받은 행사도 48시간을 넘었으면 eventsStale이다(서버의 PlaceQueries.Status). */
+export type Status = { eventsCheckedAt: string | null; eventsStale: boolean };
+
+export function fetchStatus(): Promise<Status | null> {
+  return read<Status>("/api/status");
+}

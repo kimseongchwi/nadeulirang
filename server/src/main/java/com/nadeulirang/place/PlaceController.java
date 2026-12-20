@@ -21,9 +21,10 @@ import com.nadeulirang.place.PlaceQueries.Detail;
 import com.nadeulirang.place.PlaceQueries.Page;
 import com.nadeulirang.place.PlaceQueries.Search;
 import com.nadeulirang.place.PlaceQueries.Sort;
+import com.nadeulirang.place.PlaceQueries.Status;
 
 /**
- * 화면이 부르는 조회 API(기획서 7장 5단계): 목록·검색, 상세, 지역 목록.
+ * 화면이 부르는 조회 API(기획서 7장 5단계): 목록·검색, 상세, 지역 목록, 수집 상태.
  *
  * 흐름: 웹 서버(Next.js)가 부른다 → 조건을 확인한다 → {@link PlaceQueries}가 저장해 둔 값으로 답한다. 원천 API는 부르지 않는다.
  * 선택: 조건이 잘못되면 고쳐서 답하지 않고 400으로 알린다. 위치(near)는 받자마자 소수 셋째 자리(약 100m)로 뭉개고,
@@ -100,6 +101,12 @@ public class PlaceController {
 	@GetMapping("/api/places/{id}")
 	public Detail detail(@PathVariable long id) {
 		return queries.detail(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	/** 수집 상태(행사 정보가 늦어지고 있는지). 목록 위쪽의 '갱신 지연' 안내에 쓴다. */
+	@GetMapping("/api/status")
+	public Status status() {
+		return queries.status();
 	}
 
 	/** 지역 고르기에 쓰는 시도 16개(보여 주는 순서대로). */

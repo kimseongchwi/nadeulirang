@@ -13,13 +13,14 @@
 - 2026-12-20에 세 번째 원천 전국문화축제표준데이터를 붙였다(`.\scripts\collect.ps1 -Source festival`). 전체 1,384행 중 끝나지 않은 회차 28건만 담았다. TourAPI 축제·행사와의 잇기 후보 5쌍은 모두 같음으로 확정해 묶었다(주소 충돌 5곳, 일정 충돌 1곳).
 - 2026-12-20에 네 번째 원천 한눈에보는문화정보를 붙였다(`.\scripts\collect.ps1 -Source culture -DetailItems 200`). 전시 201건을 상세까지 받았다. 네 원천이 모두 붙었다. 요금은 무료 156건, 미확인 45건이다.
 - 2026-12-20에 기간(`Periods`)·신선도(`Freshness`) 규칙과 TourAPI 비표출 숨김(`.\scripts\collect.ps1 -Hidden`, `source_item.hidden`, 마이그레이션 V2)을 만들었다. 숨김은 2건이고, 행사 범위는 예산이 모자라 끝까지 확인하지 못했다.
-- 2026-12-20에 5단계 조회 API를 만들었다. `GET /api/places`(목록·검색), `/api/places/{id}`(상세), `/api/regions`. 목록 카드 값은 `place` 테이블에 두고(마이그레이션 V3) 수집·잇기 명령이 끝날 때마다 다시 만든다. 운영시간·소개·홈페이지 등은 아직 주지 않는다.
+- 2026-12-20에 5단계 조회 API를 만들었다. `GET /api/places`(목록·검색), `/api/places/{id}`(상세), `/api/regions`, `/api/status`(수집 상태). 목록 카드 값은 `place` 테이블에 두고(마이그레이션 V3) 수집·잇기 명령이 끝날 때마다 다시 만든다. 운영시간·소개·홈페이지 등은 아직 주지 않는다.
 - 2026-12-20에 6단계 화면 만들기를 바탕과 홈부터 시작했다. 하단 탭 4칸, 목록 카드, 홈(언제·어디 버튼과 날짜·지역 시트, 구간 셋)이 있다. 찾기·저장·더보기는 '준비 중' 자리만 있다. 목업에 있지만 아직 넣지 않은 것: 카드의 저장 버튼·'내 주변'(7단계), 광고 칸(9단계), 시트의 '실제로 있는 지역만' 안내. 목업에 없는데 더한 것: '곧 시작하는 것' 구간과 구간마다 '모두 보기'.
 - 2026-12-20에 상세 화면을 만들었다(`/places/{id}`). 사진 넘겨 보기, 정보 행(일정·장소·주소·운영시간·휴무·요금·주차·교통·연락처·홈페이지), 소개, 마지막 확인, 이 근처 다른 곳, 없는 곳 화면이 있다. 운영시간·소개 등은 서버가 원문에서 꺼내 준다(`Extras`). 목업에 있지만 아직 넣지 않은 것: 길찾기·주소 복사·일정에 넣기·공유·저장(7단계), '정보가 달라요'(문의와 함께), 광고 칸(9단계).
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
 - 2026-12-20에 찾기 화면을 만들었다(`/search`). 이름 검색칸(멈추면 0.5초 뒤 찾기), 조건 버튼 한 줄(종류·지역·날짜·무료만), 결과 수와 정렬, 조건 시트(종류·지역·날짜·요금·정렬, 고르는 동안 곳 수), 무한 스크롤(20곳씩), 결과 없음(조건 하나를 풀면 나오는 곳 수)이 있다. 홈의 달력과 시트 모양은 `Calendar`·`Sheet.module.css`로 떼어 함께 쓴다. 목업에 있지만 아직 넣지 않은 것: 카드의 저장 버튼·시트의 '내 주변'·'가까운 순'(7단계, 가까운 순은 누를 수 없게 보여 준다), 광고 칸(9단계). 목록 위치 유지(상세에 갔다 돌아올 때)는 아직 하지 않았다. 목업과 다르게 한 것: 결과 없음에서 풀어도 0곳인 조건은 권하지 않고, 종류 조건 풀기를 더했다.
 - 2026-12-20에 더보기(`/more`), 데이터 출처(`/more/sources`), 개인정보 처리방침(`/more/privacy`)을 만들었다. 더보기에는 화면 밝기(기기 설정 따름·밝게·어둡게, 이 기기에만 저장)와 안내 두 줄, 버전이 있다. 목업에 있지만 아직 넣지 않은 것: 문의하기(문의 수단 미정), 오픈소스 라이선스, 앱 공유하기·Google Play 평가(공개 주소·스토어 등록 뒤). 목업과 다르게 한 것: 데이터 출처의 표준데이터 2종 제공기관은 항목마다 달라 '지방자치단체 등(항목마다 달라요)'으로 적었다. 개인정보 처리방침은 초안이다. 날짜·지역은 기기에 저장하지 않아 그 문장을 뺐고, 위치를 약 100m로 뭉갠다는 문장을 더했다. 광고·문의 항목은 '정한 뒤 적어요'로 두었다.
-- 다음 순서: 상태 화면(6단계) → 기기 기능(7단계).
+- 2026-12-20에 상태 화면(목업 '상태 모음')을 만들었다. 불러오는 중 카드는 목업의 막대 넷으로 맞췄다. 홈·찾기·상세·무한 스크롤에서 받지 못하면 상태 카드와 '다시 시도'를 보이고, 기기가 끊겨 있으면 '인터넷에 연결되지 않았어요'로 바뀐다. 예상하지 못한 오류는 `app/error.tsx`가 같은 카드로 받는다. 갱신 지연은 목록(홈·찾기) 위쪽과 상세 위쪽에 안내 칸으로 보인다. 목록 쪽은 새 API `GET /api/status`(가장 최근에 받은 행사가 48시간을 넘었는지)로 정한다. 목업에 있지만 아직 넣지 않은 것: 위치 권한 없음(7단계 내 주변과 함께). 목업과 다르게 한 것: 인터넷 끊김의 '저장한 곳은 볼 수 있다'와 오류의 '문의하기로 알려 준다'는 아직 사실이 아니라 뺐다. 끊긴 상태에서 다른 화면으로 넘어가는 것은 화면을 기기에 담아 두는 기능(서비스 워커)이 있어야 해서 아직 브라우저의 끊김 화면이 나온다.
+- 다음 순서: 기기 기능(7단계).
 
 ## 먼저 볼 것
 
@@ -43,7 +44,7 @@
 | `Search`, `SearchSheet`, `SearchEmpty` | 찾기 결과, 조건 시트, 결과 없음 | `/search` | 만듦 |
 | `Saved` | 저장 | `/saved` | 화면은 6단계, 저장 기능은 7단계 |
 | `More`, `Sources`, `Privacy` | 더보기, 데이터 출처, 개인정보 처리방침 | `/more` 아래 | 만듦(문의·라이선스·공유·평가 빼고) |
-| `States` | 상태 모음(불러오는 중·실패·끊김 등) | 여러 화면 | 일부(스켈레톤·불러오지 못함·없는 곳) |
+| `States` | 상태 모음(불러오는 중·실패·끊김 등) | 여러 화면 | 만듦(위치 권한 없음은 7단계) |
 | `AppIcon`, `Favicon`, `FeatureGraphic` | 그림 3장 | | 10단계 |
 
 - 옮길 때: 배치·크기·색은 목업의 값을 디자인 토큰 변수로 쓴다. 문장은 존댓말로 바꾼다('일하는 방식'). 이름·날짜·요금·거리는 예시 값이니 실제 데이터로 채운다.
@@ -70,7 +71,7 @@
 ## 구조와 실행
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
-- `web/src/`: `app/`은 주소마다의 화면(`page.tsx`가 홈), `components/`는 부품(`TabBar` 하단 탭, `PlaceCard` 목록 카드, `HomeControls` 홈의 언제·어디와 시트, `SearchControls` 찾기의 검색칸·조건 버튼·조건 시트, `MoreResults` 무한 스크롤, `Calendar` 달력, `Sheet.module.css` 조건 버튼·시트 모양, `BackButton` 뒤로, `Theme` 화면 밝기 고르기와 그리기 전 스크립트, `PhotoStrip` 사진 넘겨 보기, `MoreText` 소개 접기), `app/api/`는 브라우저가 부르는 Next.js 서버의 통로(`home-count` 홈 시트의 곳 수, `search` 찾기의 다음 쪽과 시트의 곳 수), `lib/`는 `api.ts`(조회 API 부르기, 서버에서만)·`dates.ts`(서울 날짜 계산)·`search.ts`(찾기 조건을 주소에서 읽고 쓰기)·`theme.ts`(화면 밝기 저장)·`sources.ts`(데이터 출처 목록)다. 홈의 조건은 주소에 둔다(`/?when=weekend`, `/?from=…&to=…&region=48`). 찾기도 같다(`/search?q=…&kinds=EXHIBITION,MUSEUM&region=48&when=month&free=1&sort=starting`).
+- `web/src/`: `app/`은 주소마다의 화면(`page.tsx`가 홈), `components/`는 부품(`TabBar` 하단 탭, `PlaceCard` 목록 카드, `HomeControls` 홈의 언제·어디와 시트, `SearchControls` 찾기의 검색칸·조건 버튼·조건 시트, `MoreResults` 무한 스크롤, `Calendar` 달력, `Sheet.module.css` 조건 버튼·시트 모양, `BackButton` 뒤로, `Theme` 화면 밝기 고르기와 그리기 전 스크립트, `StatusCard` 상태 카드와 갱신 지연 안내, `Retry` 받지 못함·끊김 카드와 다시 시도, `StaleEvents` 목록 위쪽 갱신 지연, `PhotoStrip` 사진 넘겨 보기, `MoreText` 소개 접기), `app/api/`는 브라우저가 부르는 Next.js 서버의 통로(`home-count` 홈 시트의 곳 수, `search` 찾기의 다음 쪽과 시트의 곳 수), `lib/`는 `api.ts`(조회 API 부르기, 서버에서만)·`dates.ts`(서울 날짜 계산)·`search.ts`(찾기 조건을 주소에서 읽고 쓰기)·`theme.ts`(화면 밝기 저장)·`sources.ts`(데이터 출처 목록)다. 홈의 조건은 주소에 둔다(`/?when=weekend`, `/?from=…&to=…&region=48`). 찾기도 같다(`/search?q=…&kinds=EXHIBITION,MUSEUM&region=48&when=month&free=1&sort=starting`).
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
 - `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`·`Periods`·`Freshness`·`Texts`·`Extras`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
 - `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, `-Hidden`은 비표출 대상 숨김만, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). `-Source places`는 원천을 부르지 않고 목록 카드 값만 다시 만든다(다른 수집·잇기 명령도 끝날 때 함께 한다). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
@@ -166,3 +167,5 @@
 - 2026-12-20 · 운영시간·휴무·주차·교통·홈페이지·소개·추가 사진은 테이블에 두지 않고 상세를 조회할 때 원문에서 꺼낸다(`Extras`·`Texts`, 마이그레이션 없음). 원천 문장을 해석하지 않고 글자로만 다듬는다. 문장으로 오는 값(운영시간·휴무)은 원천끼리 달라도 충돌로 세지 않고 출처 꼬리표를 달아 둘 다 보여 준다. '출처마다 다름'은 주소·요금·일정에만 단다.
 - 2026-12-20 · 찾기 조건은 주소에 둔다. 오늘·이번 주말·이번 달은 이름(`when=`)으로 두어 링크를 나중에 열어도 그때의 날짜로 계산하고, 직접 고른 날짜만 `from`·`to`로 둔다. 이번 달은 오늘부터 그 달 말일까지다. 검색칸은 기록이 쌓이지 않게 주소를 바꿔 쓰고(replace), 시트의 '보기'는 새 기록으로 간다(push). 결과 없음 화면은 조건을 하나씩 푼 곳 수를 서버가 세어 0곳이 아닌 것만 권한다.
 - 2026-12-20 · 화면 밝기는 localStorage의 `theme`(`light`·`dark`, 없으면 기기 설정)에 두고, `<head>`의 스크립트가 그리기 전에 `<html data-theme>`을 붙인다(Next.js 16 안내 'Preventing flash before hydration'). 색 토큰은 `light-dark()`로 두 벌을 함께 적고 `color-scheme`으로 고른다. 시트 뒤 어둡게 하는 색도 토큰(`--dim`)이 됐다.
+- 2026-12-20 · 목록 위쪽의 갱신 지연은 한 곳씩이 아니라 수집 전체가 멈췄을 때만 보인다. 기준은 숨기지 않은 축제·행사·전시 가운데 가장 최근에 받은 시각이 48시간(`Freshness` 행사 기준)을 넘었는가다(`GET /api/status`). 한 곳씩 늦은 것은 카드의 '갱신 지연' 꼬리표와 상세 위쪽 안내가 알린다. 상세 아래의 '이틀이 넘은 정보' 문장은 위쪽 안내로 옮겼다.
+- 2026-12-20 · 받지 못했을 때 Spring 서버 문제인지 기기의 인터넷이 끊긴 것인지는 브라우저의 `navigator.onLine`으로 가른다. 서버가 그린 화면의 '다시 시도'는 `router.refresh()`, 예상하지 못한 오류는 `error.tsx`의 `retry()`다.

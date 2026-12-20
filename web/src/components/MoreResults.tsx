@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Card, Page } from "@/lib/api";
 import { PlaceCard, PlaceCardSkeleton } from "./PlaceCard";
+import { LoadFailed } from "./Retry";
 import styles from "./MoreResults.module.css";
 
 /*
@@ -10,7 +11,7 @@ import styles from "./MoreResults.module.css";
  *
  * 흐름: 첫 쪽은 서버가 그려 보낸다 → 목록 끝의 표식이 화면에 가까워지면 /api/search?{조건}&offset=… 를 부른다
  *       → 받은 카드를 아래에 붙인다 → 다음 쪽이 없을 때까지 되풀이한다.
- * 선택: 표식이 보이기 조금 전(아래 600px)부터 부른다. 실패하면 저절로 다시 부르지 않고 '다시 시도' 버튼을 둔다.
+ * 선택: 표식이 보이기 조금 전(아래 600px)부터 부른다. 실패하면 저절로 다시 부르지 않고 상태 카드(인터넷 끊김·오류)와 '다시 시도'를 둔다.
  *       조건이 바뀌면 부모가 이 부품을 새로 그려(key) 붙여 둔 카드를 버린다.
  */
 
@@ -58,12 +59,7 @@ export function MoreResults({ query, nextOffset, today, firstIds }: Props) {
         </div>
       )}
       {status === "failed" && (
-        <div className={styles.failed} role="status">
-          <p>목록을 더 불러오지 못했어요.</p>
-          <button type="button" className={styles.retry} onClick={load}>
-            다시 시도
-          </button>
-        </div>
+        <LoadFailed onRetry={load} />
       )}
       <div ref={sentinel} aria-hidden="true" />
     </>

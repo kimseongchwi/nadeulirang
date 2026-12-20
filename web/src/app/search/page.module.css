@@ -15,14 +15,9 @@
   gap: var(--space-3);
 }
 
-.notice {
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  color: var(--ink-2);
+/* 목록 위쪽 안내(갱신 지연). 보일 것이 없으면 자리를 차지하지 않는다. */
+.notices:not(:empty) {
+  padding: 0 var(--space-4) var(--space-3);
 }
 
 .empty {

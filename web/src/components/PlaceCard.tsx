@@ -110,10 +110,10 @@ export function PlaceCardSkeleton() {
   return (
     <div className={styles.card} aria-hidden="true">
       <div className={styles.thumb} />
-      <div className={styles.body}>
-        <span className={`${styles.bone} ${styles.boneShort}`} />
-        <span className={styles.bone} />
-        <span className={`${styles.bone} ${styles.boneMid}`} />
+      <div className={styles.bones}>
+        {[30, 80, 60, 50].map((width) => (
+          <span key={width} className={styles.bone} style={{ width: `${width}%` }} />
+        ))}
       </div>
     </div>
   );

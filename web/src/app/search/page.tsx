@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MoreResults } from "@/components/MoreResults";
 import { PlaceCard, PlaceCardSkeleton } from "@/components/PlaceCard";
+import { LoadFailed } from "@/components/Retry";
 import { SearchControls } from "@/components/SearchControls";
+import { StaleEvents } from "@/components/StaleEvents";
 import { fetchPlaces, fetchRegions, type Page } from "@/lib/api";
 import { seoulToday } from "@/lib/dates";
 import {
@@ -73,6 +75,11 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Query> })
           </Suspense>
         }
       />
+      <Suspense fallback={null}>
+        <div className={styles.notices}>
+          <StaleEvents />
+        </div>
+      </Suspense>
       <Suspense key={key} fallback={<ListSkeleton />}>
         <Results state={state} page={page} today={today} query={key} />
       </Suspense>
@@ -92,9 +99,7 @@ async function Results({ state, page, today, query }: ResultsProps) {
   if (result === null) {
     return (
       <div className={styles.list}>
-        <p className={styles.notice} role="status">
-          목록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
-        </p>
+        <LoadFailed />
       </div>
     );
   }

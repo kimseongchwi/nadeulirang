@@ -55,6 +55,15 @@ public class PlaceQueries {
 	public record Page(int total, List<Card> items, Integer nextOffset) {
 	}
 
+	/**
+	 * 수집 상태. 목록 위쪽의 '갱신 지연' 안내에 쓴다.
+	 *
+	 * @param eventsCheckedAt 축제·행사·전시 가운데 가장 최근에 받은 시각. 하나도 없으면 null
+	 * @param eventsStale 그 시각이 행사 기준(48시간)을 넘었는가. 수집이 멈추면 참이 된다
+	 */
+	public record Status(OffsetDateTime eventsCheckedAt, boolean eventsStale) {
+	}
+
 	/** 한 원천이 이 대상에 대해 말한 값. 상세에서 출처와 함께 보여 준다. */
 	public record SourceValue(String source, String sourceName, String title, String addr1, String addr2, String tel, LocalDate startDate,
 			LocalDate endDate, boolean scheduleConflict, String feeText, String feeStatus, BigDecimal feeAmount, boolean feeConflict,
@@ -144,6 +153,18 @@ public class PlaceQueries {
 				+ " limit :limit offset :offset").params(params).query((rs, rowNum) -> card(rs, today, now)).list();
 		int next = search.offset() + items.size();
 		return new Page(total, items, next < total ? next : null);
+	}
+
+	/**
+	 * 행사 정보가 늦어지고 있는지. 한 곳씩의 '갱신 지연'(카드의 stale)과 달리, 가장 최근에 받은 행사도 48시간을 넘었으면
+	 * 수집 자체가 멈춘 것으로 본다. 숨긴 곳은 세지 않는다.
+	 */
+	public Status status() {
+		OffsetDateTime last = jdbc.sql("""
+				select max(last_fetched_at) from place
+				where kind in ('FESTIVAL', 'EVENT', 'EXHIBITION') and not hidden""")
+				.query((rs, rowNum) -> rs.getObject(1, OffsetDateTime.class)).optional().orElse(null);
+		return new Status(last, Freshness.stale(Kind.FESTIVAL, last, OffsetDateTime.now()));
 	}
 
 	/** 검토 대기(종류 없음)인 곳은 없는 것으로 본다. 숨긴 곳은 주되 hidden으로 알린다(저장해 둔 사람이 열 수 있다). */

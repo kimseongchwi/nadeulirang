@@ -4,9 +4,11 @@ import { Suspense, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
+import { LoadFailed } from "@/components/Retry";
+import { StaleNotice } from "@/components/StatusCard";
 import { KIND_ICONS, KIND_NAMES, PlaceCard, whereText } from "@/components/PlaceCard";
 import { fetchPlace, fetchPlaces, type SourceValue } from "@/lib/api";
-import { fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
+import { checkedTime, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import styles from "./page.module.css";
 
 /*
@@ -90,9 +92,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   if (detail === null) {
     return (
       <main className={styles.main}>
-        <p className={styles.notice} role="status">
-          정보를 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
-        </p>
+        <LoadFailed />
       </main>
     );
   }
@@ -116,6 +116,15 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <main>
+      {card.stale && (
+        // 갱신 지연(목업 '상태 모음'): 행사는 받은 지 48시간, 시설은 30일이 넘었을 때 위쪽에 알린다.
+        <div className={styles.staleTop}>
+          <StaleNotice>
+            {dated ? "행사 정보 갱신이 늦어지고 있어요." : "확인한 지 30일이 넘은 정보예요."} 마지막 확인{" "}
+            {detail.lastFetchedAt ? checkedTime(detail.lastFetchedAt) : "미확인"}
+          </StaleNotice>
+        </div>
+      )}
       {images.length > 0 ? (
         <PhotoStrip images={images} />
       ) : (
@@ -230,7 +239,6 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             {fetched ? `마지막 확인 ${fetched.replaceAll("-", ".")}` : "마지막 확인 미확인"} ·{" "}
             {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")}
           </p>
-          {card.stale && <p className={styles.stale}>{dated ? "확인한 지 이틀이 넘은 정보예요" : "확인한 지 30일이 넘은 오래된 정보예요"}</p>}
         </div>
 
         {detail.latitude !== null && detail.longitude !== null && (
