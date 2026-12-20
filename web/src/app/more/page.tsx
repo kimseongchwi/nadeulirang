@@ -1,5 +1,77 @@
-import { ComingSoon } from "@/components/ComingSoon";
+import Link from "next/link";
+import { ThemePicker } from "@/components/Theme";
+import packageJson from "../../../package.json";
+import { SOURCES } from "@/lib/sources";
+import styles from "./more.module.css";
 
-export default function Page() {
-  return <ComingSoon title="더보기" note="설정과 안내 화면이에요. 아직 준비 중이에요." />;
+/*
+ * 더보기(목업 '더보기'): 화면 밝기, 안내(데이터 출처·개인정보 처리방침), 앱 버전.
+ *
+ * 선택: 화면 밝기는 이 기기에만 둔다(lib/theme.ts). 글자 크기는 따로 고르지 않고 기기 설정을 따른다(rem).
+ *       목업의 문의하기·오픈소스 라이선스·앱 공유하기·Google Play 평가는 아직 넣지 않았다.
+ *       문의 수단이 정해지지 않았고, 공유·평가는 공개 주소와 스토어 등록이 있어야 해서다(CLAUDE.md '지금 단계').
+ *       버전은 web/package.json의 version이다.
+ */
+
+export default function MorePage() {
+  return (
+    <main>
+      <header className={styles.head}>
+        <h1 className={styles.title}>더보기</h1>
+      </header>
+      <div className={styles.page}>
+        <section className={styles.group}>
+          <h2 className={styles.groupTitle}>화면</h2>
+          <ThemePicker />
+          <p className={styles.small}>글자 크기는 기기 설정을 따라요.</p>
+        </section>
+
+        <section className={styles.group}>
+          <h2 className={styles.groupTitle}>안내</h2>
+          <ul className={styles.menu}>
+            <li>
+              <MenuLink href="/more/sources" label="데이터 출처" value={`${SOURCES.length}곳`} />
+            </li>
+            <li>
+              <MenuLink href="/more/privacy" label="개인정보 처리방침" />
+            </li>
+          </ul>
+        </section>
+
+        <section className={styles.group}>
+          <h2 className={styles.groupTitle}>앱</h2>
+          <ul className={styles.menu}>
+            <li className={styles.item}>
+              <span>버전</span>
+              <span className={styles.value}>{packageJson.version}</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function MenuLink({ href, label, value }: { href: string; label: string; value?: string }) {
+  return (
+    <Link href={href} className={styles.item}>
+      <span>{label}</span>
+      <span className={styles.value}>
+        {value}
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </span>
+    </Link>
+  );
 }

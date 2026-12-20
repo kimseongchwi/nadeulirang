@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_KR } from "next/font/google";
 import { TabBar } from "@/components/TabBar";
+import { ThemeScript, ThemeSync } from "@/components/Theme";
 import "./globals.css";
 
 // 디자인 시스템의 글자: IBM Plex Sans KR 한 가지를 굵기로 나눠 쓴다.
@@ -19,11 +20,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={sans.variable}>
+    // suppressHydrationWarning: 아래 스크립트가 React보다 먼저 <html>에 data-theme을 붙이므로 그 차이는 경고하지 않게 한다.
+    <html lang="ko" className={sans.variable} suppressHydrationWarning>
+      <head>
+        {/* 고른 화면 밝기를 그리기 전에 붙인다(lib/theme.ts). */}
+        <ThemeScript />
+      </head>
       <body>
         {/* 화면은 휴대폰 너비의 한 단이다. 넓은 화면에서는 가운데에 둔다. 하단 탭은 모든 화면에 붙는다. */}
         <div className="app">{children}</div>
         <TabBar />
+        <ThemeSync />
       </body>
     </html>
   );
