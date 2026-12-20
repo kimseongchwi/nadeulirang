@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Card, Page } from "@/lib/api";
+import type { Card } from "@/lib/api";
+import { fetchPage } from "@/lib/near";
 import { PlaceCard, PlaceCardSkeleton } from "./PlaceCard";
 import { LoadFailed } from "./Retry";
 import styles from "./MoreResults.module.css";
@@ -13,11 +14,12 @@ import styles from "./MoreResults.module.css";
  *       → 받은 카드를 아래에 붙인다 → 다음 쪽이 없을 때까지 되풀이한다.
  * 선택: 표식이 보이기 조금 전(아래 600px)부터 부른다. 실패하면 저절로 다시 부르지 않고 상태 카드(인터넷 끊김·오류)와 '다시 시도'를 둔다.
  *       조건이 바뀌면 부모가 이 부품을 새로 그려(key) 붙여 둔 카드를 버린다.
+ *       내 주변(near)이면 좌표를 요청 본문에 실어 POST로 받는다(lib/near.ts).
  */
 
-type Props = { query: string; nextOffset: number; today: string; firstIds: number[] };
+type Props = { query: string; near?: string; nextOffset: number; today: string; firstIds: number[] };
 
-export function MoreResults({ query, nextOffset, today, firstIds }: Props) {
+export function MoreResults({ query, near, nextOffset, today, firstIds }: Props) {
   const [cards, setCards] = useState<Card[]>([]);
   const [next, setNext] = useState<number | null>(nextOffset);
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
@@ -26,8 +28,7 @@ export function MoreResults({ query, nextOffset, today, firstIds }: Props) {
   const load = useCallback(() => {
     if (next === null || status === "loading") return;
     setStatus("loading");
-    fetch(`/api/search?${query}${query ? "&" : ""}offset=${next}&limit=20`)
-      .then((res) => (res.ok ? (res.json() as Promise<Page>) : Promise.reject(new Error(String(res.status)))))
+    fetchPage(query, next, 20, near ?? null)
       .then((page) => {
         // 그사이 목록이 바뀌어 겹친 카드는 한 번만 보여 준다.
         setCards((shown) => [...shown, ...page.items.filter((card) => !firstIds.includes(card.id) && !shown.some((s) => s.id === card.id))]);
@@ -35,7 +36,7 @@ export function MoreResults({ query, nextOffset, today, firstIds }: Props) {
         setStatus("idle");
       })
       .catch(() => setStatus("failed"));
-  }, [query, next, status, firstIds]);
+  }, [query, near, next, status, firstIds]);
 
   useEffect(() => {
     const target = sentinel.current;

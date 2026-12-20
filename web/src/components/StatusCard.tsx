@@ -7,17 +7,41 @@ import styles from "./StatusCard.module.css";
  * 선택: 서버 화면과 브라우저 부품 어디서나 쓰도록 상태(훅)를 두지 않는다. 버튼은 부르는 쪽이 넣는다
  *       (서버가 그린 화면은 RetryButton, 브라우저에서 받다 실패한 것은 그 부품의 다시 받기).
  *       문장은 OFFLINE·FAILED에 모아 둬서 화면마다 같은 말을 쓴다.
- *       목업의 '위치 권한 없음'은 내 주변을 만드는 단계(7단계)에서 더한다.
  */
 
 const ICONS = {
   offline: "M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M12 19.5h.01M4 4l16 16",
   error: "M12 4l9 16H3zM12 10v4M12 17h.01",
+  location: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 
 /** 인터넷이 끊겼을 때와 서버에서 받지 못했을 때의 문장. */
 export const OFFLINE = { icon: "offline", title: "인터넷에 연결되지 않았어요", text: "연결된 뒤 다시 시도해 주세요." } as const;
 export const FAILED = { icon: "error", title: "정보를 불러오지 못했어요", text: "잠시 뒤 다시 시도해 주세요." } as const;
+
+/** 내 주변을 볼 수 없을 때(목업 '위치 권한 없음'과, 위치를 찾지 못했거나 우리나라 밖일 때). */
+export const LOCATION = {
+  denied: {
+    icon: "location",
+    title: "위치를 쓸 수 없어요",
+    text: "내 주변을 보려면 기기 설정에서 위치를 허용해 주세요. 지역을 골라서 볼 수도 있어요.",
+  },
+  unsupported: {
+    icon: "location",
+    title: "위치를 쓸 수 없어요",
+    text: "이 브라우저에서는 위치를 쓸 수 없어요. 지역을 골라서 볼 수 있어요.",
+  },
+  outside: {
+    icon: "location",
+    title: "우리나라 밖에 있어요",
+    text: "내 주변은 우리나라 안에서만 볼 수 있어요. 지역을 골라서 볼 수 있어요.",
+  },
+  unavailable: {
+    icon: "location",
+    title: "위치를 찾지 못했어요",
+    text: "잠시 뒤 다시 시도해 주세요. 지역을 골라서 볼 수도 있어요.",
+  },
+} as const;
 
 type Props = { icon: keyof typeof ICONS; title: string; text: string; children?: ReactNode };
 

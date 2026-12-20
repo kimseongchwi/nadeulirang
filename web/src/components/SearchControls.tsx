@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Kind, Region } from "@/lib/api";
 import { dateRange } from "@/lib/dates";
+import { locate } from "@/lib/location";
+import { fetchPage } from "@/lib/near";
 import {
   EMPTY_SEARCH,
   KINDS,
@@ -19,6 +21,7 @@ import {
   type Sort,
 } from "@/lib/search";
 import { Calendar } from "./Calendar";
+import { PICK_REGION, useLocation } from "./Near";
 import { KIND_NAMES } from "./PlaceCard";
 import styles from "./SearchControls.module.css";
 import sheet from "./Sheet.module.css";
@@ -32,7 +35,8 @@ import sheet from "./Sheet.module.css";
  *       - 무료만: 바로 켜고 끄는 링크다.
  * 선택: 검색칸은 기록을 남기지 않게 router.replace로 바꾼다(글자마다 뒤로 가기가 쌓이지 않는다). 시트의 '보기'는 push다.
  *       결과 수는 서버가 목록을 받아야 알 수 있어, 서버가 만든 조각(count)을 받아 그 자리에 끼운다.
- *       '내 주변'과 '가까운 순'은 위치 기능을 만드는 단계(7단계)에서 켠다. 지금은 가까운 순을 누를 수 없게 둔다.
+ *       지역의 '내 주변'을 누르면 그때 위치를 얻고(처음이면 브라우저가 허용을 묻는다) 정렬을 가까운 순으로 바꾼다.
+ *       가까운 순은 내 주변일 때만 누를 수 있다. 내 주변을 풀면 정렬도 곧 끝나는 순으로 돌아간다.
  */
 
 type Props = { today: string; state: SearchState; regions: Region[]; count: ReactNode };
@@ -75,7 +79,18 @@ export function SearchControls({ today, state, regions, count }: Props) {
     dialog.current?.showModal();
   }
 
-  const regionName = regions.find((r) => r.code === state.region)?.name;
+  // 내 주변을 볼 수 없다는 카드의 '지역 고르기'가 이 시트를 연다.
+  const openRef = useRef(open);
+  useEffect(() => {
+    openRef.current = open;
+  });
+  useEffect(() => {
+    const listener = () => openRef.current();
+    window.addEventListener(PICK_REGION, listener);
+    return () => window.removeEventListener(PICK_REGION, listener);
+  }, []);
+
+  const regionName = state.near ? "내 주변" : regions.find((r) => r.code === state.region)?.name;
   const kindsLabel =
     state.kinds.length === 0
       ? null
@@ -216,7 +231,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
           className={styles.clear}
           onClick={() => {
             setCalendar(false);
-            setDraft({ ...EMPTY_SEARCH, q: draft.q, sort: draft.sort });
+            setDraft({ ...EMPTY_SEARCH, q: draft.q, sort: draft.sort === "near" ? "ending" : draft.sort });
           }}
         >
           모두 지우기
@@ -232,11 +247,20 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
       </Group>
 
       <Group title="지역">
-        <Chip on={draft.region === null} onClick={() => setDraft({ ...draft, region: null })}>
+        <Chip on={!draft.near && draft.region === null} onClick={() => setDraft(leaveNear({ ...draft, region: null }))}>
           전국
         </Chip>
+        <Chip
+          on={draft.near}
+          onClick={() => {
+            locate();
+            setDraft({ ...draft, near: true, region: null, sort: "near" });
+          }}
+        >
+          내 주변
+        </Chip>
         {shownRegions.map((r) => (
-          <Chip key={r.code} on={draft.region === r.code} onClick={() => setDraft({ ...draft, region: r.code })}>
+          <Chip key={r.code} on={!draft.near && draft.region === r.code} onClick={() => setDraft(leaveNear({ ...draft, region: r.code }))}>
             {r.name}
           </Chip>
         ))}
@@ -276,15 +300,21 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         </Chip>
       </Group>
 
-      <Group title="정렬" note="가까운 순은 위치를 허용했을 때만 고를 수 있어요.">
-        {(Object.keys(SORT_NAMES) as Sort[]).map((sort) => (
+      <Group title="정렬" note={draft.near ? undefined : "가까운 순은 지역에서 내 주변을 골랐을 때 고를 수 있어요."}>
+        {(["ending", "starting"] as Sort[]).map((sort) => (
           <Chip key={sort} on={draft.sort === sort} onClick={() => setDraft({ ...draft, sort })}>
             {SORT_NAMES[sort]}
           </Chip>
         ))}
-        <button type="button" className={sheet.pill} disabled>
-          가까운 순
-        </button>
+        {draft.near ? (
+          <Chip on={draft.sort === "near"} onClick={() => setDraft({ ...draft, sort: "near" })}>
+            {SORT_NAMES.near}
+          </Chip>
+        ) : (
+          <button type="button" className={sheet.pill} disabled>
+            {SORT_NAMES.near}
+          </button>
+        )}
       </Group>
 
       <button type="button" className={sheet.apply} onClick={onApply}>
@@ -294,20 +324,29 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
   );
 }
 
-/** 시트에서 고르는 조건의 곳 수. 고를 때마다 Next.js 서버(/api/search)에 묻고, 답이 오기 전이나 실패하면 null이다. */
+/** 내 주변을 풀면 가까운 순도 푼다. */
+function leaveNear(state: SearchState): SearchState {
+  return { ...state, near: false, sort: state.sort === "near" ? "ending" : state.sort };
+}
+
+/**
+ * 시트에서 고르는 조건의 곳 수. 고를 때마다 Next.js 서버(/api/search)에 묻고, 답이 오기 전이나 실패하면 null이다.
+ * 내 주변이면 위치를 얻은 뒤에 좌표를 실어 묻는다.
+ */
 function useCount(draft: SearchState): number | null {
-  const key = toParams(draft).toString();
+  const located = useLocation();
+  const near = draft.near ? (located.status === "ok" ? located.near : null) : null;
+  const key = `${toParams(draft).toString()}|${near ?? ""}`;
+  const ready = !draft.near || near !== null;
   const [count, setCount] = useState<{ key: string; total: number } | null>(null);
   useEffect(() => {
+    if (!ready) return;
     const abort = new AbortController();
-    fetch(`/api/search?${key}${key ? "&" : ""}limit=1`, { signal: abort.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<{ total: number }>) : null))
-      .then((body) => {
-        if (body) setCount({ key, total: body.total });
-      })
+    fetchPage(key.split("|")[0], 0, 1, near, abort.signal)
+      .then((page) => setCount({ key, total: page.total }))
       .catch(() => {});
     return () => abort.abort();
-  }, [key]);
+  }, [key, near, ready]);
   return count?.key === key ? count.total : null;
 }
 

@@ -35,6 +35,10 @@ public class PlaceController {
 
 	private static final int MAX_LIMIT = 50;
 
+	/** '내 주변'으로 볼 수 있는 가장 먼 거리(m). */
+
+	private static final int MAX_WITHIN = 100_000;
+
 	private final PlaceQueries queries;
 
 	public PlaceController(PlaceQueries queries) {
@@ -53,6 +57,7 @@ public class PlaceController {
 	 * @param q 이름에 들어 있는 글자
 	 * @param sort ending(곧 끝나는 순, 기본)·starting(시작일 순)·near(가까운 순, near가 있어야 한다)
 	 * @param near "위도,경도". 주면 카드마다 거리(distanceMeters)가 붙는다
+	 * @param within 이 거리(m) 안에 있는 곳만('내 주변'). near가 있어야 하고, 좌표가 없는 곳은 빠진다
 	 */
 	@GetMapping("/api/places")
 	public Page list(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -60,7 +65,8 @@ public class PlaceController {
 			@RequestParam(defaultValue = "false") boolean soon, @RequestParam(required = false) String region,
 			@RequestParam(required = false) List<String> kinds, @RequestParam(defaultValue = "false") boolean free,
 			@RequestParam(required = false) String q, @RequestParam(defaultValue = "ending") String sort,
-			@RequestParam(required = false) String near, @RequestParam(defaultValue = "0") int offset,
+			@RequestParam(required = false) String near, @RequestParam(required = false) Integer within,
+			@RequestParam(defaultValue = "0") int offset,
 			@RequestParam(defaultValue = "20") int limit) {
 		if (from != null && to != null && from.isAfter(to)) {
 			throw bad("from이 to보다 늦다");
@@ -90,12 +96,15 @@ public class PlaceController {
 		if (order == Sort.NEAR && position == null) {
 			throw bad("가까운 순은 near가 있어야 한다");
 		}
+		if (within != null && (position == null || within < 100 || within > MAX_WITHIN)) {
+			throw bad("within은 near와 함께, 100~" + MAX_WITHIN + "m");
+		}
 		String name = q == null || q.isBlank() ? null : q.trim();
 		if (name != null && name.length() > 50) {
 			throw bad("q는 50자까지");
 		}
 		return queries.list(new Search(from, to, soon, region, kindSet, free, name, order, position == null ? null : position[0],
-				position == null ? null : position[1], offset, limit));
+				position == null ? null : position[1], within, offset, limit));
 	}
 
 	@GetMapping("/api/places/{id}")

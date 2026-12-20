@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MoreResults } from "@/components/MoreResults";
+import { NearCount, NearResults } from "@/components/Near";
 import { PlaceCard, PlaceCardSkeleton } from "@/components/PlaceCard";
 import { LoadFailed } from "@/components/Retry";
 import { SearchControls } from "@/components/SearchControls";
@@ -28,7 +29,8 @@ import styles from "./page.module.css";
  * 선택: 조건을 주소에 두어 새로 고침·뒤로 가기·링크 공유가 그대로 된다. 홈의 '모두 보기'도 이 주소로 온다.
  *       첫 쪽을 기다리는 동안에도 검색칸과 조건 버튼은 먼저 보이고, 목록 자리에는 카드 모양 자리를 둔다.
  *       조건이 바뀌면 <Suspense key>가 바뀌어 지난 결과 대신 카드 모양 자리를 다시 보여 준다.
- *       광고 자리(9단계)와 카드의 저장 버튼(7단계)은 그 단계에서 넣는다.
+ *       내 주변(near=1)은 내 위치가 있어야 해서 서버가 미리 그리지 않고 브라우저가 받는다(components/Near.tsx).
+ *       광고 자리(9단계)는 그 단계에서 넣는다.
  */
 
 const PAGE_SIZE = 20;
@@ -61,6 +63,21 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Query> })
   if (state.region && regions.length > 0 && !regions.some((r) => r.code === state.region)) state.region = null;
 
   const key = toParams(state).toString();
+
+  if (state.near) {
+    return (
+      <>
+        <SearchControls today={today} state={state} regions={regions} count={<NearCount key={key} query={key} />} />
+        <Suspense fallback={null}>
+          <div className={styles.notices}>
+            <StaleEvents />
+          </div>
+        </Suspense>
+        <NearResults key={key} query={key} state={state} today={today} />
+      </>
+    );
+  }
+
   const page = fetchPlaces({ ...toPlaceQuery(state), limit: PAGE_SIZE });
 
   return (

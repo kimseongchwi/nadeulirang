@@ -48,6 +48,8 @@ export type PlaceQuery = {
   sort?: "ending" | "starting" | "near";
   /** "위도,경도". 서버가 약 100m로 뭉개 거리 계산에만 쓴다. */
   near?: string;
+  /** 이 거리(m) 안만. near와 함께 쓴다('내 주변'). */
+  within?: number;
   offset?: number;
   limit?: number;
 };

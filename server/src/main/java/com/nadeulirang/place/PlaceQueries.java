@@ -39,7 +39,7 @@ public class PlaceQueries {
 
 	/** 묻는 조건. 비어 있는 것은 그 조건이 없다는 뜻이다. */
 	public record Search(LocalDate from, LocalDate to, boolean soon, String region, Set<Kind> kinds, boolean free, String q, Sort sort,
-			BigDecimal latitude, BigDecimal longitude, int offset, int limit) {
+			BigDecimal latitude, BigDecimal longitude, Integer within, int offset, int limit) {
 	}
 
 	public enum Sort {
@@ -135,9 +135,13 @@ public class PlaceQueries {
 			params.put("lat", search.latitude().doubleValue());
 			params.put("lng", search.longitude().doubleValue());
 		}
-		if (search.sort() == Sort.NEAR) {
-			// 좌표가 없는 곳은 가까운 순 목록에 나오지 않는다.
+		if (search.sort() == Sort.NEAR || search.within() != null) {
+			// 좌표가 없는 곳은 가까운 순 목록과 '내 주변'에 나오지 않는다.
 			where.append(" and longitude is not null and latitude is not null");
+		}
+		if (located && search.within() != null) {
+			where.append(" and ").append(DISTANCE).append(" <= :within");
+			params.put("within", search.within().doubleValue());
 		}
 		String distance = located ? "case when longitude is null or latitude is null then null else " + DISTANCE + " end" : "null::float8";
 		String order = switch (search.sort()) {

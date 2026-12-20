@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeControls, type When } from "@/components/HomeControls";
+import { NearHome } from "@/components/Near";
 import { PlaceCard, PlaceCardSkeleton } from "@/components/PlaceCard";
 import { LoadFailed } from "@/components/Retry";
 import { StaleEvents } from "@/components/StaleEvents";
@@ -17,6 +18,8 @@ import styles from "./page.module.css";
  * 선택: 조건이 없으면 '오늘·전국'이다. 조건을 주소에 두어서 새로 고침·뒤로 가기·링크 공유가 그대로 된다.
  *       주소를 읽는 부분은 요청마다 달라지므로 <Suspense> 안에 둔다. 제목은 그 밖에 있어 먼저 보인다(Next.js 16 Cache Components).
  *       구간마다 따로 <Suspense>를 두어, 먼저 온 구간부터 보이고 늦는 구간은 카드 모양 자리를 보여 준다.
+ *       '내 주변'(near=1)은 내 위치가 있어야 해서 브라우저가 받아 그린다(components/Near.tsx, 목업 '홈 내 주변').
+ *       목업대로 '가까운 곳부터'와 '늘 여는 곳' 두 구간이고, '곧 시작하는 것'은 없다.
  */
 
 /** 홈의 구간마다 보여 주는 카드 수. 전부는 찾기에서 본다. */
@@ -60,8 +63,9 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Query> }) {
   const today = seoulToday();
   const when = readWhen(query, today);
   const regions = (await fetchRegions()) ?? [];
+  const near = one(query.near) === "1";
   const regionCode = one(query.region);
-  const region = regions.some((r) => r.code === regionCode) ? (regionCode as string) : null;
+  const region = !near && regions.some((r) => r.code === regionCode) ? (regionCode as string) : null;
 
   const whenTitle =
     when.mode === "today" ? "오늘" : when.mode === "weekend" ? "이번 주말에" : `${dateRange(when.from, when.to)}에`;
@@ -69,11 +73,26 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Query> }) {
   return (
     <>
       <div className={styles.controls}>
-        <HomeControls today={today} when={when} region={region} regions={regions} />
+        <HomeControls today={today} when={when} region={region} near={near} regions={regions} />
       </div>
       <Suspense fallback={null}>
         <StaleEvents />
       </Suspense>
+      {near ? (
+        <NearHome from={when.from} to={when.to} today={today} />
+      ) : (
+        <RegionSections today={today} when={when} region={region} whenTitle={whenTitle} />
+      )}
+    </>
+  );
+}
+
+type RegionProps = { today: string; when: When; region: string | null; whenTitle: string };
+
+/** 전국·시도의 세 구간. */
+function RegionSections({ today, when, region, whenTitle }: RegionProps) {
+  return (
+    <>
       <Suspense fallback={<SectionSkeleton title={`${whenTitle} 열리는 것`} />}>
         <Section
           title={`${whenTitle} 열리는 것`}

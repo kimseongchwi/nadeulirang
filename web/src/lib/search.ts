@@ -12,13 +12,15 @@ import { dateRange, isDate, thisMonth, thisWeekend } from "./dates";
  *       링크를 다음 주에 열어도 '이번 주말'은 그 주의 주말이다. 직접 고른 날짜만 from·to로 둔다.
  *       홈의 '모두 보기'가 넘기는 from·to도 받는다. 그 날짜가 오늘·이번 주말·이번 달과 같으면 그 이름으로 본다.
  *       이 파일은 브라우저에서도 쓰므로 api.ts에서는 타입만 가져온다(api.ts는 서버에서만 쓴다).
+ *       '내 주변'은 주소에 near=1이라는 표시만 둔다. 좌표는 주소에 넣지 않고 브라우저가 요청 본문으로 보낸다(lib/near.ts).
+ *       내 주변과 시도는 함께 고를 수 없고, 가까운 순은 내 주변일 때만 고른다.
  */
 
 export const KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION", "MUSEUM", "CULTURAL_SITE"];
 
-export type Sort = "ending" | "starting";
+export type Sort = "ending" | "starting" | "near";
 
-export const SORT_NAMES: Record<Sort, string> = { ending: "곧 끝나는 순", starting: "시작일 순" };
+export const SORT_NAMES: Record<Sort, string> = { ending: "곧 끝나는 순", starting: "시작일 순", near: "가까운 순" };
 
 export type DateCond =
   | { mode: "any" }
@@ -28,6 +30,8 @@ export type SearchState = {
   q: string;
   kinds: Kind[];
   region: string | null;
+  /** 내 주변(내 위치에서 30km 안). 참이면 region은 null이다. */
+  near: boolean;
   date: DateCond;
   free: boolean;
   sort: Sort;
@@ -38,6 +42,7 @@ export const EMPTY_SEARCH: SearchState = {
   q: "",
   kinds: [],
   region: null,
+  near: false,
   date: { mode: "any" },
   free: false,
   sort: "ending",
@@ -57,16 +62,19 @@ export function dateFor(mode: "today" | "weekend" | "month", today: string): Dat
 export function readSearch(get: Get, today: string): SearchState {
   const q = (get("q") ?? "").trim().slice(0, MAX_Q);
   const kinds = KINDS.filter((kind) => (get("kinds") ?? "").split(",").includes(kind));
+  const near = get("near") === "1";
   const regionText = get("region");
-  const region = regionText && /^\d{1,5}$/.test(regionText) ? regionText : null;
+  const region = !near && regionText && /^\d{1,5}$/.test(regionText) ? regionText : null;
+  const sort = get("sort");
   return {
     q,
     // 다섯 종류를 다 고른 것은 고르지 않은 것과 같다.
     kinds: kinds.length === KINDS.length ? [] : kinds,
     region,
+    near,
     date: readDate(get, today),
     free: get("free") === "1",
-    sort: get("sort") === "starting" ? "starting" : "ending",
+    sort: sort === "starting" ? "starting" : sort === "near" && near ? "near" : "ending",
   };
 }
 
@@ -89,7 +97,8 @@ export function toParams(state: SearchState): URLSearchParams {
   const params = new URLSearchParams();
   if (state.q) params.set("q", state.q);
   if (state.kinds.length > 0) params.set("kinds", state.kinds.join(","));
-  if (state.region) params.set("region", state.region);
+  if (state.near) params.set("near", "1");
+  else if (state.region) params.set("region", state.region);
   if (state.date.mode === "custom") {
     params.set("from", state.date.from);
     params.set("to", state.date.to);
@@ -97,7 +106,7 @@ export function toParams(state: SearchState): URLSearchParams {
     params.set("when", state.date.mode);
   }
   if (state.free) params.set("free", "1");
-  if (state.sort !== "ending") params.set("sort", state.sort);
+  if (state.sort === "starting" || (state.sort === "near" && state.near)) params.set("sort", state.sort);
   return params;
 }
 
@@ -106,12 +115,12 @@ export function searchHref(state: SearchState): string {
   return query ? `/search?${query}` : "/search";
 }
 
-/** 조건 → Spring의 /api/places 조건. */
+/** 조건 → Spring의 /api/places 조건. 내 주변의 좌표와 거리는 부르는 쪽(/api/search의 POST)이 더한다. */
 export function toPlaceQuery(state: SearchState): PlaceQuery {
   return {
     q: state.q || undefined,
     kinds: state.kinds.length > 0 ? state.kinds : undefined,
-    region: state.region ?? undefined,
+    region: state.near ? undefined : (state.region ?? undefined),
     from: state.date.mode === "any" ? undefined : state.date.from,
     to: state.date.mode === "any" ? undefined : state.date.to,
     free: state.free,
