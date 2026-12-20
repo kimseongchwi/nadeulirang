@@ -1,0 +1,181 @@
+package com.nadeulirang.place;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import com.nadeulirang.collect.Freshness;
+import com.nadeulirang.collect.Kind;
+import com.nadeulirang.collect.Periods;
+import com.nadeulirang.collect.Periods.Period;
+import com.nadeulirang.collect.Regions;
+
+/**
+ * 화면이 쓰는 조회. 저장해 둔 값만 읽고 원천은 부르지 않는다.
+ *
+ * 흐름: 조건 → place 테이블(카드 값)을 거르고 정렬해 한 쪽 분량을 준다. 상세는 place 한 곳과 거기 묶인 원천별 값(source_item)이다.
+ * 선택(docs/data.md '조회 규칙'): 검토 대기(종류 없음)·숨김·끝난 행사는 목록에 내지 않는다. 박물관·문화관광지는 날짜 조건과 상관없이 나온다.
+ *       기간(진행 중 등)과 오래됨 표시는 저장하지 않고 응답을 만들 때 계산한다.
+ */
+@Repository
+public class PlaceQueries {
+
+	/** 묻는 조건. 비어 있는 것은 그 조건이 없다는 뜻이다. */
+	public record Search(LocalDate from, LocalDate to, boolean soon, String region, Set<Kind> kinds, boolean free, String q, Sort sort,
+			BigDecimal latitude, BigDecimal longitude, int offset, int limit) {
+	}
+
+	public enum Sort {
+		ENDING, STARTING, NEAR
+	}
+
+	/** 목록 카드 한 장. */
+	public record Card(long id, Kind kind, String title, String region, String regionName, String addr1, boolean addressConflict,
+			String imageUrl, LocalDate startDate, LocalDate endDate, boolean scheduleConflict, Period period, String feeStatus,
+			BigDecimal feeAmount, boolean feeConflict, Integer distanceMeters, boolean stale) {
+	}
+
+	public record Page(int total, List<Card> items, Integer nextOffset) {
+	}
+
+	/** 한 원천이 이 대상에 대해 말한 값. 상세에서 출처와 함께 보여 준다. */
+	public record SourceValue(String source, String sourceName, String title, String addr1, String addr2, String tel, LocalDate startDate,
+			LocalDate endDate, boolean scheduleConflict, String feeText, String feeStatus, BigDecimal feeAmount, boolean feeConflict,
+			LocalDateTime sourceModified, OffsetDateTime fetchedAt, boolean stale) {
+	}
+
+	public record Detail(Card card, BigDecimal longitude, BigDecimal latitude, String tel, boolean hidden, OffsetDateTime lastFetchedAt,
+			List<SourceValue> sources) {
+	}
+
+	private static final Map<String, String> SOURCE_NAMES = Map.of("TOURAPI", "한국관광공사 TourAPI", "MUSEUM_STD",
+			"전국박물관미술관정보표준데이터", "FESTIVAL_STD", "전국문화축제표준데이터", "CULTURE_INFO", "한눈에보는문화정보");
+
+	/** 거리(m). 좌표 두 쌍 사이를 구 위의 거리로 잰다(하버사인). */
+	private static final String DISTANCE = """
+			(6371000 * 2 * asin(sqrt(power(sin(radians(latitude::float8 - :lat) / 2), 2)
+			    + cos(radians(:lat)) * cos(radians(latitude::float8)) * power(sin(radians(longitude::float8 - :lng) / 2), 2))))""";
+
+	private final JdbcClient jdbc;
+
+	public PlaceQueries(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	public Page list(Search search) {
+		LocalDate today = Periods.today(java.time.Instant.now());
+		OffsetDateTime now = OffsetDateTime.now();
+		Map<String, Object> params = new HashMap<>();
+		params.put("today", today);
+		StringBuilder where = new StringBuilder("where kind is not null and not hidden");
+		if (!search.kinds().isEmpty()) {
+			where.append(" and kind in (:kinds)");
+			params.put("kinds", search.kinds().stream().map(Kind::name).toList());
+		}
+		if (search.region() != null) {
+			where.append(" and region = :region");
+			params.put("region", search.region());
+		}
+		if (search.free()) {
+			// 원천끼리 요금이 다른 곳은 무료로 치지 않는다.
+			where.append(" and fee_status = 'FREE' and not fee_conflict");
+		}
+		if (search.q() != null) {
+			// 띄어쓰기를 빼고 견준다. %와 _는 글자 그대로 찾는다.
+			where.append(" and replace(title, ' ', '') ilike :q escape '\\'");
+			params.put("q", "%" + search.q().replace(" ", "").replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+		}
+		String permanent = "kind in ('MUSEUM', 'CULTURAL_SITE')";
+		if (search.soon()) {
+			// 곧 시작: 기준일 다음 날부터 14일 뒤까지 시작하는 것. 늘 여는 곳은 해당하지 않는다.
+			where.append(" and not ").append(permanent).append(" and start_date > cast(:base as date) and start_date <= cast(:base as date) + 14");
+			params.put("base", search.from() != null ? search.from() : today);
+		}
+		else if (search.from() != null || search.to() != null) {
+			// 그 기간과 하루라도 겹치는 것. 날짜를 모르는 행사는 '그날 연다'고 할 수 없어 뺀다. 끝난 것도 뺀다.
+			where.append(" and (").append(permanent)
+					.append(" or (start_date <= :to and end_date >= :from and end_date >= :today))");
+			params.put("from", search.from() != null ? search.from() : search.to());
+			params.put("to", search.to() != null ? search.to() : search.from());
+		}
+		else {
+			// 날짜 조건이 없으면 끝난 것만 뺀다. 날짜를 모르는 행사는 '일정 미확인'으로 나온다.
+			where.append(" and (").append(permanent).append(" or end_date is null or end_date >= :today)");
+		}
+		boolean located = search.latitude() != null && search.longitude() != null;
+		if (located) {
+			params.put("lat", search.latitude().doubleValue());
+			params.put("lng", search.longitude().doubleValue());
+		}
+		if (search.sort() == Sort.NEAR) {
+			// 좌표가 없는 곳은 가까운 순 목록에 나오지 않는다.
+			where.append(" and longitude is not null and latitude is not null");
+		}
+		String distance = located ? "case when longitude is null or latitude is null then null else " + DISTANCE + " end" : "null::float8";
+		String order = switch (search.sort()) {
+			case NEAR -> "distance, id";
+			case STARTING -> "start_date nulls last, title, id";
+			// 곧 끝나는 순. 기간이 있는 것이 먼저, 늘 여는 곳과 날짜를 모르는 것은 뒤에 이름순이다.
+			case ENDING -> "end_date nulls last, title, id";
+		};
+		int total = jdbc.sql("select count(*) from place " + where).params(params).query(Integer.class).single();
+		params.put("limit", search.limit());
+		params.put("offset", search.offset());
+		List<Card> items = jdbc.sql("select *, " + distance + " as distance from place " + where + " order by " + order
+				+ " limit :limit offset :offset").params(params).query((rs, rowNum) -> card(rs, today, now)).list();
+		int next = search.offset() + items.size();
+		return new Page(total, items, next < total ? next : null);
+	}
+
+	/** 검토 대기(종류 없음)인 곳은 없는 것으로 본다. 숨긴 곳은 주되 hidden으로 알린다(저장해 둔 사람이 열 수 있다). */
+	public Optional<Detail> detail(long id) {
+		LocalDate today = Periods.today(java.time.Instant.now());
+		OffsetDateTime now = OffsetDateTime.now();
+		return jdbc.sql("select *, null::float8 as distance from place where id = :id and kind is not null").param("id", id)
+				.query((rs, rowNum) -> new Detail(card(rs, today, now), rs.getBigDecimal("longitude"), rs.getBigDecimal("latitude"),
+						rs.getString("tel"), rs.getBoolean("hidden"), rs.getObject("last_fetched_at", OffsetDateTime.class), List.of()))
+				.optional().map(detail -> new Detail(detail.card(), detail.longitude(), detail.latitude(), detail.tel(), detail.hidden(),
+						detail.lastFetchedAt(), sources(id, detail.card().kind(), now)));
+	}
+
+	private List<SourceValue> sources(long placeId, Kind kind, OffsetDateTime now) {
+		// TourAPI를 먼저 보여 준다.
+		return jdbc.sql("""
+				select *, greatest(list_fetched_at, detail_fetched_at) as fetched_at from source_item
+				where place_id = :placeId order by (source <> 'TOURAPI'), id""").param("placeId", placeId).query((rs, rowNum) -> {
+			OffsetDateTime fetchedAt = rs.getObject("fetched_at", OffsetDateTime.class);
+			return new SourceValue(rs.getString("source"), SOURCE_NAMES.getOrDefault(rs.getString("source"), rs.getString("source")),
+					rs.getString("title"), rs.getString("addr1"), rs.getString("addr2"), rs.getString("tel"),
+					rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class),
+					rs.getBoolean("schedule_conflict"), rs.getString("fee_text"), rs.getString("fee_status"),
+					rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), rs.getObject("source_modified", LocalDateTime.class),
+					fetchedAt, Freshness.stale(kind, fetchedAt, now));
+		}).list();
+	}
+
+	private static Card card(ResultSet rs, LocalDate today, OffsetDateTime now) throws SQLException {
+		Kind kind = Kind.valueOf(rs.getString("kind"));
+		LocalDate start = rs.getObject("start_date", LocalDate.class);
+		LocalDate end = rs.getObject("end_date", LocalDate.class);
+		double distance = rs.getDouble("distance");
+		// 거리는 100m 단위로만 준다. 받은 위치가 약 100m로 뭉개져 있어 그보다 자세한 값은 뜻이 없다.
+		Integer meters = rs.wasNull() ? null : (int) (Math.round(distance / 100) * 100);
+		return new Card(rs.getLong("id"), kind, rs.getString("title"), rs.getString("region"), Regions.name(rs.getString("region")),
+				rs.getString("addr1"), rs.getBoolean("address_conflict"), rs.getString("image_url"), start, end,
+				rs.getBoolean("schedule_conflict"), Periods.of(kind, start, end, today), rs.getString("fee_status"),
+				rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), meters,
+				Freshness.stale(kind, rs.getObject("last_fetched_at", OffsetDateTime.class), now));
+	}
+
+}

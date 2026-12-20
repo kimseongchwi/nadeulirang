@@ -11,6 +11,7 @@
 - 2026-12-20에 세 번째 원천 전국문화축제표준데이터를 붙였다(`.\scripts\collect.ps1 -Source festival`). 전체 1,384행 중 끝나지 않은 회차 28건만 담았다. TourAPI 축제·행사와의 잇기 후보 5쌍은 모두 같음으로 확정해 묶었다(주소 충돌 5곳, 일정 충돌 1곳).
 - 2026-12-20에 네 번째 원천 한눈에보는문화정보를 붙였다(`.\scripts\collect.ps1 -Source culture -DetailItems 200`). 전시 201건을 상세까지 받았다. 네 원천이 모두 붙었다. 요금은 무료 156건, 미확인 45건이다.
 - 2026-12-20에 기간(`Periods`)·신선도(`Freshness`) 규칙과 TourAPI 비표출 숨김(`.\scripts\collect.ps1 -Hidden`, `source_item.hidden`, 마이그레이션 V2)을 만들었다. 숨김은 2건이고, 행사 범위는 예산이 모자라 끝까지 확인하지 못했다.
+- 2026-12-20에 5단계 조회 API를 만들었다. `GET /api/places`(목록·검색), `/api/places/{id}`(상세), `/api/regions`. 목록 카드 값은 `place` 테이블에 두고(마이그레이션 V3) 수집·잇기 명령이 끝날 때마다 다시 만든다. 운영시간·소개·홈페이지 등은 아직 주지 않는다.
 - 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
 - 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 디자인 시스템과 목업은 첫판이며 사용자 확인 전이다.
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
@@ -45,7 +46,8 @@
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
 - `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`·`Periods`·`Freshness`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
-- `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, `-Hidden`은 비표출 대상 숨김만, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
+- `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, `-Hidden`은 비표출 대상 숨김만, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). `-Source places`는 원천을 부르지 않고 목록 카드 값만 다시 만든다(다른 수집·잇기 명령도 끝날 때 함께 한다). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
+- `server/src/main/java/com/nadeulirang/place/`: 화면이 부르는 조회 API. `PlaceController`가 조건을 확인하고 `PlaceQueries`가 `place`(카드 값)와 `source_item`(원천별 값)을 읽는다. 카드 값을 만드는 규칙은 `collect`의 `PlaceSummary`·`Regions`다.
 - `scripts/link.ps1`: TourAPI의 대상과 표준데이터의 대상 가운데 같은 곳을 잇는다(원천 호출 없음). `candidates`는 후보를 `.local/links/`에 내놓고, `apply`는 검토 파일(`server/src/main/resources/links/museum.tsv`, `festival.tsv`)의 '같음'만 같은 `place`로 묶는다. 기본은 박물관이고 `-Target festival`이 축제·행사, `-Target exhibition`이 전시다. 규칙은 `Links`, 흐름은 `SourceLinker`에 있다.
 - `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5432`, 계정 `postgres`, DB `nadeulirang`, 비밀번호 없음(로컬 전용).
 - 실행 순서(PowerShell, 저장소 루트 기준)
@@ -124,3 +126,6 @@
 - 2026-12-20 · 요금 글자가 정확히 `무료` 하나인 값은 무료로 본다('정하지 않았다'던 2026-12-18 줄이 정해졌다). `군민 무료`, `무료 전시`처럼 다른 말이 붙으면 지금처럼 미확인이다. `무료`와 `0`은 뜻이 같아 충돌이 아니다. 저장된 원문으로 다시 가공해 문화정보 156건, TourAPI 3건이 무료가 됐다.
 - 2026-12-20 · 기간은 저장하지 않고 조회할 때마다 서울 날짜로 계산한다(`Periods`). 취소·종료 확정은 사람이 정한 기록을 둘 곳이 아직 없어 만들지 않았다. 상세는 받은 적 없는 것을 먼저 받고, 받은 지 행사 7일·시설 30일이 되면 다시 받는다. 숨긴 대상과 이미 끝난 행사는 다시 받지 않는다.
 - 2026-12-20 · TourAPI 비표출(`showflag=0`)은 동기화 목록(`areaBasedSyncList2`)으로만 알 수 있어 `-Hidden`으로 따로 돌린다(약 145회). 숨김은 취소가 아니며 값과 원문은 그대로 둔다. 비표출 목록을 끝까지 받았을 때만, 거기 없던 대상의 숨김을 푼다. 일반 목록에 나온다는 것만으로는 풀지 않는다.
+- 2026-12-20 · 묶인 곳의 목록 카드는 TourAPI의 이름·사진·좌표를 대표로 쓰고 없는 값은 다른 원천으로 채운다. 요금·일정이 원천끼리 다르면 고르지 않고 미확인·충돌이다. 카드 값은 조회 때 계산하지 않고 `place` 테이블에 미리 만들어 둔다.
+- 2026-12-20 · 지역은 TourAPI 시도 코드 16개(전남·광주는 통합특별시 하나)로 맞춘다. 코드가 없는 원천은 주소 첫 단어를 이름표와 견주고, 못 맞추면 지역 미확인이다. 외부 서비스나 경계 데이터는 쓰지 않는다.
+- 2026-12-20 · 내 위치는 소수 셋째 자리(약 100m)로 뭉개 받고 정렬·거리 계산에만 쓴다. 저장하지 않고 로그에 남기지 않는다(기획서 8장의 제안이 정해졌다). 브라우저에서 웹 서버로 보내는 방식은 7단계(내 주변)에서 정한다.

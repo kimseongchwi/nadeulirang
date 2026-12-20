@@ -27,6 +27,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final StandardCollector standard;
 	private final CultureCollector culture;
 	private final SourceLinker linker;
+	private final CollectStore store;
 	private final String linkTarget;
 	private final ConfigurableApplicationContext context;
 	private final String source;
@@ -38,7 +39,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final boolean hidden;
 	private final String key;
 
-	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker,
+	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker, CollectStore store,
 			ConfigurableApplicationContext context,
 			@Value("${collect.run}") String source, @Value("${collect.link-target:museum}") String linkTarget,
 			@Value("${collect.list-pages:1000}") int listPages,
@@ -50,6 +51,7 @@ public class CollectRunner implements ApplicationRunner {
 		this.standard = standard;
 		this.culture = culture;
 		this.linker = linker;
+		this.store = store;
 		this.linkTarget = linkTarget;
 		this.context = context;
 		this.source = source;
@@ -73,10 +75,17 @@ public class CollectRunner implements ApplicationRunner {
 				case "culture" -> runCulture();
 				case "link-candidates" -> runCandidates();
 				case "link-apply" -> runApply();
+				case "places" -> {
+					// 카드 값만 다시 만든다(아래에서 한다).
+				}
 				default -> {
-					log.error("모르는 명령: {} (tourapi, museum, festival, culture, link-candidates, link-apply)", source);
+					log.error("모르는 명령: {} (tourapi, museum, festival, culture, link-candidates, link-apply, places)", source);
 					exitCode = 1;
 				}
+			}
+			if (exitCode == 0) {
+				// 수집이든 잇기든 끝나면 목록 카드 값을 다시 만든다(원천 호출 없음). 조회 API는 이 값만 읽는다.
+				log.info("카드 값 다시 만들기 끝: place {}곳", store.refreshPlaces());
 			}
 		}
 		catch (RuntimeException e) {

@@ -242,6 +242,56 @@ public class CollectStore {
 		return jdbc.sql("delete from place p where not exists (select 1 from source_item i where i.place_id = p.id)").update();
 	}
 
+	// ---- 우리 대상 한 줄로 줄이기 ----
+
+	/**
+	 * 모든 place의 카드 값을 원천별 값으로 다시 만든다(규칙은 {@link PlaceSummary}). 수집이나 잇기가 끝난 뒤에 부른다.
+	 * 원천을 부르지 않는다. 몇 번을 돌려도 결과가 같다.
+	 *
+	 * @return 다시 만든 place 수
+	 */
+	@Transactional
+	public int refreshPlaces() {
+		Map<Long, List<PlaceSummary.Entry>> byPlace = new java.util.LinkedHashMap<>();
+		jdbc.sql("select * from source_item order by place_id, id").query((rs, rowNum) -> {
+			byPlace.computeIfAbsent(rs.getLong("place_id"), id -> new java.util.ArrayList<>())
+					.add(new PlaceSummary.Entry(rs.getString("source"), mapItem(rs, rowNum), rs.getBoolean("hidden")));
+			return null;
+		}).list();
+		for (Map.Entry<Long, List<PlaceSummary.Entry>> place : byPlace.entrySet()) {
+			PlaceSummary s = PlaceSummary.of(place.getValue());
+			Map<String, Object> params = new HashMap<>();
+			params.put("id", place.getKey());
+			params.put("kind", s.kind() == null ? null : s.kind().name());
+			params.put("title", s.title());
+			params.put("region", s.region());
+			params.put("addr1", s.addr1());
+			params.put("addressConflict", s.addressConflict());
+			params.put("longitude", s.longitude());
+			params.put("latitude", s.latitude());
+			params.put("tel", s.tel());
+			params.put("imageUrl", s.imageUrl());
+			params.put("startDate", s.startDate());
+			params.put("endDate", s.endDate());
+			params.put("scheduleConflict", s.scheduleConflict());
+			params.put("feeStatus", s.feeStatus().name());
+			params.put("feeAmount", s.feeAmount());
+			params.put("feeConflict", s.feeConflict());
+			params.put("hidden", s.hidden());
+			jdbc.sql("""
+					update place set kind = :kind, title = :title, region = :region, addr1 = :addr1, address_conflict = :addressConflict,
+					    longitude = :longitude, latitude = :latitude, tel = :tel, image_url = :imageUrl,
+					    start_date = :startDate, end_date = :endDate, schedule_conflict = :scheduleConflict,
+					    fee_status = :feeStatus, fee_amount = :feeAmount, fee_conflict = :feeConflict, hidden = :hidden
+					where id = :id""").params(params).update();
+		}
+		// 신선도에 쓰는 시각: 묶인 원천 가운데 가장 최근에 성공한 조회(목록이든 상세든).
+		jdbc.sql("""
+				update place p set last_fetched_at =
+				    (select max(greatest(i.list_fetched_at, i.detail_fetched_at)) from source_item i where i.place_id = p.id)""").update();
+		return byPlace.size();
+	}
+
 	private static SourceItem mapItem(ResultSet rs, int rowNum) throws SQLException {
 		String kind = rs.getString("kind");
 		return new SourceItem(rs.getString("source_id"), rs.getString("content_type_id"), rs.getString("lcls1"),
