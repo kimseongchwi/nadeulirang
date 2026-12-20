@@ -131,7 +131,7 @@ public final class TourApiMapper {
 	 * 좌표 글자를 숫자로. 우리나라를 감싸는 범위(경도 124~132, 위도 33~39) 밖이면 잘못 들어간 값으로 보고 쓰지 않는다.
 	 * 0도 범위 밖이라 함께 걸러진다. 좌표가 없는 곳은 '내 주변'에만 안 나오고 지역으로 찾을 때는 나온다.
 	 */
-	private static BigDecimal coordinate(String text, int min, int max) {
+	static BigDecimal coordinate(String text, int min, int max) {
 		if (text == null || !text.trim().matches("[0-9]{1,3}(\\.[0-9]{1,20})?")) {
 			return null;
 		}

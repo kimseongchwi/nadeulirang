@@ -11,19 +11,23 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
- * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=tourapi`를 줬을 때만 만들어진다(scripts/collect.ps1이 그렇게 부른다).
+ * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
+ * (scripts/collect.ps1과 scripts/link.ps1이 그렇게 부른다).
  *
  * 선택: 방문자 요청과 수집을 섞지 않으려고, 웹 서버 안의 주소가 아니라 따로 실행하는 명령으로 두었다.
  * 정해진 시각에 자동으로 돌리는 것은 공개 서버 단계에서 정한다.
  */
 @Component
-@ConditionalOnProperty(name = "collect.run", havingValue = "tourapi")
+@ConditionalOnProperty(name = "collect.run")
 public class CollectRunner implements ApplicationRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(CollectRunner.class);
 
-	private final TourApiCollector collector;
+	private final TourApiCollector tourApi;
+	private final MuseumCollector museum;
+	private final MuseumLinker linker;
 	private final ConfigurableApplicationContext context;
+	private final String source;
 	private final int listPages;
 	private final int detailItems;
 	private final int dailyLimit;
@@ -31,12 +35,16 @@ public class CollectRunner implements ApplicationRunner {
 	private final boolean reprocess;
 	private final String key;
 
-	public CollectRunner(TourApiCollector collector, ConfigurableApplicationContext context,
-			@Value("${collect.list-pages:1000}") int listPages, @Value("${collect.detail-items:0}") int detailItems,
-			@Value("${collect.daily-limit:800}") int dailyLimit, @Value("${collect.force:false}") boolean force,
-			@Value("${collect.reprocess:false}") boolean reprocess, @Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
-		this.collector = collector;
+	public CollectRunner(TourApiCollector tourApi, MuseumCollector museum, MuseumLinker linker, ConfigurableApplicationContext context,
+			@Value("${collect.run}") String source, @Value("${collect.list-pages:1000}") int listPages,
+			@Value("${collect.detail-items:0}") int detailItems, @Value("${collect.daily-limit:800}") int dailyLimit,
+			@Value("${collect.force:false}") boolean force, @Value("${collect.reprocess:false}") boolean reprocess,
+			@Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
+		this.tourApi = tourApi;
+		this.museum = museum;
+		this.linker = linker;
 		this.context = context;
+		this.source = source;
 		this.listPages = listPages;
 		this.detailItems = detailItems;
 		this.dailyLimit = dailyLimit;
@@ -49,21 +57,63 @@ public class CollectRunner implements ApplicationRunner {
 	public void run(ApplicationArguments args) {
 		int exitCode = 0;
 		try {
-			if (reprocess) {
-				log.info("TourAPI 다시 가공 끝: {}건(원천 호출 없음)", collector.reprocess());
-				System.exit(SpringApplication.exit(context, () -> 0));
+			switch (source) {
+				case "tourapi" -> runTourApi();
+				case "museum" -> runMuseum();
+				case "link-candidates" -> runCandidates();
+				case "link-apply" -> runApply();
+				default -> {
+					log.error("모르는 명령: {} (tourapi, museum, link-candidates, link-apply)", source);
+					exitCode = 1;
+				}
 			}
-			TourApiCollector.Result result = collector.run(listPages, detailItems, dailyLimit, force);
-			log.info("TourAPI 수집 끝: 호출 {}회, 목록 {}행, 상세 {}건{}", result.calls(), result.listRows(), result.detailItems(),
-					result.stoppedBy() == null ? "" : ", 중간에 끝낸 이유: " + result.stoppedBy());
 		}
 		catch (RuntimeException e) {
 			// 예상하지 못한 오류. 메시지에 키가 섞였을 수 있어 지우고 남긴다.
-			log.error("TourAPI 수집 실패: {} {}", e.getClass().getSimpleName(), Secrets.scrub(e.getMessage(), key));
+			log.error("{} 실패: {} {}", source, e.getClass().getSimpleName(), Secrets.scrub(e.getMessage(), key));
 			exitCode = 1;
 		}
 		int code = exitCode;
 		System.exit(SpringApplication.exit(context, () -> code));
+	}
+
+	private void runTourApi() {
+		if (reprocess) {
+			log.info("TourAPI 다시 가공 끝: {}건(원천 호출 없음)", tourApi.reprocess());
+			return;
+		}
+		TourApiCollector.Result result = tourApi.run(listPages, detailItems, dailyLimit, force);
+		log.info("TourAPI 수집 끝: 호출 {}회, 목록 {}행, 상세 {}건{}", result.calls(), result.listRows(), result.detailItems(),
+				stopped(result.stoppedBy()));
+	}
+
+	private void runMuseum() {
+		if (reprocess) {
+			log.info("박물관 표준데이터 다시 가공 끝: {}곳(원천 호출 없음)", museum.reprocess());
+			return;
+		}
+		MuseumCollector.Result result = museum.run(listPages, dailyLimit, force);
+		log.info("박물관 표준데이터 수집 끝: 호출 {}회, {}행, 시설 {}곳{}", result.calls(), result.rows(), result.items(),
+				stopped(result.stoppedBy()));
+	}
+
+	private void runCandidates() {
+		MuseumLinker.Candidates result = linker.candidates();
+		for (Links.Grade grade : Links.Grade.values()) {
+			log.info("잇기 후보 {}: {}쌍", grade, result.counts().getOrDefault(grade, 0));
+		}
+		log.info("이미 검토한 쌍 {}개는 뺐다. 후보 파일: {}", result.alreadyDecided(), result.file());
+	}
+
+	private void runApply() {
+		MuseumLinker.Applied result = linker.apply();
+		log.info("잇기 적용 끝: 새로 묶음 {}곳, 풀어 줌 {}곳, DB에 없어 건너뜀 {}곳", result.linked(), result.unlinked(), result.missing());
+		log.info("두 원천이 묶인 place {}곳 가운데 요금이 서로 다른 곳 {}, 주소가 서로 다른 곳 {}", result.linkedPlaces(),
+				result.feeConflicts(), result.addressConflicts());
+	}
+
+	private static String stopped(String reason) {
+		return reason == null ? "" : ", 중간에 끝낸 이유: " + reason;
 	}
 
 }

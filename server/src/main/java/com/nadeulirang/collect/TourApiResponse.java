@@ -29,20 +29,7 @@ public final class TourApiResponse {
 	}
 
 	public static Page parse(String body) {
-		JsonNode root;
-		try {
-			root = JSON.readTree(body == null ? "" : body);
-		}
-		catch (JacksonException e) {
-			// JSON을 달라고 했는데 XML 오류가 온 경우. 코드만 읽고 원문은 버린다.
-			Matcher matcher = XML_CODE.matcher(body == null ? "" : body);
-			throw new SourceException(matcher.find() ? matcher.group(1) : "INVALID");
-		}
-		String reason = text(root.path("OpenAPI_ServiceResponse").path("cmmMsgHeader"), "returnReasonCode");
-		if (reason != null) {
-			throw new SourceException(reason);
-		}
-		JsonNode response = root.path("response");
+		JsonNode response = root(body).path("response");
 		String resultCode = text(response.path("header"), "resultCode");
 		if (resultCode == null) {
 			throw new SourceException("INVALID");
@@ -59,7 +46,25 @@ public final class TourApiResponse {
 		return new Page(totalCount, items);
 	}
 
-	private static int totalCount(JsonNode node) {
+	/** 본문을 JSON으로 읽는다. XML 오류나 파라미터 오류 구조면 그 코드로 실패한다. 표준데이터도 같은 모양이라 함께 쓴다. */
+	static JsonNode root(String body) {
+		JsonNode root;
+		try {
+			root = JSON.readTree(body == null ? "" : body);
+		}
+		catch (JacksonException e) {
+			// JSON을 달라고 했는데 XML 오류가 온 경우. 코드만 읽고 원문은 버린다.
+			Matcher matcher = XML_CODE.matcher(body == null ? "" : body);
+			throw new SourceException(matcher.find() ? matcher.group(1) : "INVALID");
+		}
+		String reason = text(root.path("OpenAPI_ServiceResponse").path("cmmMsgHeader"), "returnReasonCode");
+		if (reason != null) {
+			throw new SourceException(reason);
+		}
+		return root;
+	}
+
+	static int totalCount(JsonNode node) {
 		String text = node == null ? "" : node.isString() ? node.stringValue() : node.toString();
 		if (!text.matches("[0-9]{1,9}")) {
 			throw new SourceException("INVALID");
@@ -68,7 +73,7 @@ public final class TourApiResponse {
 	}
 
 	/** items는 배열, {"item":[...]}, {"item":{...}}, ""(0건) 네 가지로 온다. */
-	private static List<JsonNode> items(JsonNode node) {
+	static List<JsonNode> items(JsonNode node) {
 		List<JsonNode> rows = new ArrayList<>();
 		if (node == null || node.isNull() || (node.isString() && node.stringValue().isBlank())) {
 			return rows;

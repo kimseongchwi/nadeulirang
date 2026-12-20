@@ -6,7 +6,8 @@
 
 - 2026-11-24에 처음부터 다시 시작했다. 기획서 → 디자인 시스템 → 화면 목업 순서로 진행했다.
 - 2026-12-18에 프로젝트 뼈대(기획서 7장 3단계)를 만들었다. 웹·서버·DB가 로컬에서 이어진다.
-- 2026-12-18에 4단계 수집과 가공을 TourAPI 한 원천부터 시작했다. 테이블 4개(Flyway), 데이터 규칙과 테스트, TourAPI 목록·상세 수집(`scripts/collect.ps1`)이 있다. 남은 것: 나머지 세 원천(전국문화축제표준데이터, 전국박물관미술관정보표준데이터, 한눈에보는문화정보), 원천끼리 잇기와 충돌 표시, 상세 전국 수집(하루 상한 때문에 여러 날), `showflag` 숨김, 기간(period)·신선도 계산.
+- 2026-12-18에 4단계 수집과 가공을 TourAPI 한 원천부터 시작했다. 테이블 4개(Flyway), 데이터 규칙과 테스트, TourAPI 목록·상세 수집(`scripts/collect.ps1`)이 있다. 남은 것: 나머지 두 원천(전국문화축제표준데이터, 한눈에보는문화정보), 원천끼리 잇기와 충돌 표시, 상세 전국 수집(하루 상한 때문에 여러 날), `showflag` 숨김, 기간(period)·신선도 계산.
+- 2026-12-20에 두 번째 원천 전국박물관미술관정보표준데이터를 붙였다(`.\scripts\collect.ps1 -Source museum`). 로컬 DB에 1,073행, 시설 1,039곳이 있다. TourAPI 박물관과 잇는 명령(`scripts/link.ps1`)을 만들었고 후보 465쌍 중 이름·주소가 같은 291쌍을 묶음으로 확정해 `place` 286곳으로 묶었다. 나머지 174쌍은 한 쌍씩 검토해야 하며 아직 하지 않았다.
 - 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
 - 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 디자인 시스템과 목업은 첫판이며 사용자 확인 전이다.
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
@@ -40,8 +41,9 @@
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
-- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`)은 DB 없이 도는 순수 함수이고, `TourApiMapper`가 원문을 가공한 값으로 바꾼다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
-- `scripts/collect.ps1`: TourAPI 수집을 한 번 돌린다(기본은 목록만 끝까지, `-DetailItems N`으로 상세). 24시간 800회를 넘기지 않는다. 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
+- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, `MuseumCollector`)가 흐름을 돌린다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
+- `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, 24시간 800회), `-Source museum`은 박물관 표준데이터(목록이 전부, 24시간 8,000회)다. 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
+- `scripts/link.ps1`: TourAPI 박물관과 박물관 표준데이터의 같은 곳을 잇는다(원천 호출 없음). `candidates`는 후보를 `.local/links/museum-candidates.tsv`로 내놓고, `apply`는 검토 파일 `server/src/main/resources/links/museum.tsv`의 '같음'만 같은 `place`로 묶는다. 규칙은 `Links`, 흐름은 `MuseumLinker`에 있다.
 - `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5432`, 계정 `postgres`, DB `nadeulirang`, 비밀번호 없음(로컬 전용).
 - 실행 순서(PowerShell, 저장소 루트 기준)
   1. `.\scripts\db.ps1 start` (처음 한 번은 `init`)
@@ -112,3 +114,5 @@
 - 2026-12-18 · TourAPI 좌표는 목록의 `mapx`(경도)·`mapy`(위도)로 받는다. 요금 값은 표본에서 모두 문장(`무료` 등)이라 규칙대로 `UNKNOWN`이고 원문만 남긴다. `무료`라는 글자만 있는 값을 무료로 볼지는 정하지 않았다.
 - 2026-12-18 · 이전 버전 폴더 `nadeulirang-legacy`를 지웠다(코드·커밋 기록·예전 DB 데이터 포함, GitHub에도 없어 되살릴 수 없다). 새 버전이 기대는 것이 없어서다. '먼저 볼 것'의 참고 줄과 docs/data.md의 이전 버전 테스트 근거 줄도 뺐다.
 - 2026-12-18 · 문화관광지는 타입 12의 `HS`(역사관광)만이다. 타입 12 `VE`(문화관광, 2,994건)는 받지 않고 종류 규칙에서도 뺐다. 절반 가까이가 도시공원이라서다. 랜드마크·테마공원·지역문화관광을 골라 넣을지는 상세 수집이 끝난 뒤 정한다.
+- 2026-12-20 · 전국박물관미술관정보표준데이터를 붙였다. 원천 이름은 `MUSEUM_STD`, 대상 식별자는 `이름|주소|운영기관`이다. 테이블은 그대로 쓴다(새 마이그레이션 없음). 종류는 모두 박물관(`MUSEUM`)으로 두고, 요금 금액은 어른 관람료만 읽는다. 청소년·어린이 요금과 운영 시간은 원문에 두고 상세 화면 단계에서 꺼낸다.
+- 2026-12-20 · 원천끼리 잇기는 후보를 명령으로 뽑고(`scripts/link.ps1 candidates`), 사람이 검토 파일 `server/src/main/resources/links/museum.tsv`에 같음/다름을 적은 뒤 적용한다(`scripts/link.ps1 apply`). 검토 결과는 DB가 아니라 저장소 파일에 둔다. 이름과 주소가 모두 같고 500m 이내인 쌍은 목록을 한 번 보고 묶음으로 확정하고, 나머지 등급은 한 쌍씩 본다. 묶인 뒤에도 원천별 값은 따로 남고, 요금·주소가 다르면 충돌이다(한쪽이 값을 주지 않은 것은 충돌이 아니다).

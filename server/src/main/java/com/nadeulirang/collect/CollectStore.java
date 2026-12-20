@@ -23,8 +23,6 @@ import com.nadeulirang.collect.Fees.FeeStatus;
 @Repository
 public class CollectStore {
 
-	private static final String SOURCE = TourApiMapper.SOURCE;
-
 	private final JdbcClient jdbc;
 
 	public CollectStore(JdbcClient jdbc) {
@@ -33,65 +31,74 @@ public class CollectStore {
 
 	// ---- 호출 기록과 예산 ----
 
-	public void recordCall(String operation, String params, OffsetDateTime at, String outcome, String resultCode,
+	public void recordCall(String source, String operation, String params, OffsetDateTime at, String outcome, String resultCode,
 			Integer totalCount, Integer rowCount) {
 		jdbc.sql("""
 				insert into source_call (source, operation, params, requested_at, outcome, result_code, total_count, row_count)
 				values (:source, :operation, :params, :at, :outcome, :resultCode, :totalCount, :rowCount)""")
-				.param("source", SOURCE).param("operation", operation).param("params", params).param("at", at)
+				.param("source", source).param("operation", operation).param("params", params).param("at", at)
 				.param("outcome", outcome).param("resultCode", resultCode).param("totalCount", totalCount)
 				.param("rowCount", rowCount).update();
 	}
 
 	/** 그 시각 뒤로 부른 횟수. 성공·오류·시간 초과를 모두 센다. */
-	public int callsSince(OffsetDateTime since) {
+	public int callsSince(String source, OffsetDateTime since) {
 		return jdbc.sql("select count(*) from source_call where source = :source and requested_at > :since")
-				.param("source", SOURCE).param("since", since).query(Integer.class).single();
+				.param("source", source).param("since", since).query(Integer.class).single();
 	}
 
 	/** 가장 최근 호출의 오류 코드(성공이었으면 빈 값). 하루 한도 초과(22)는 24시간이 지나면 지난 일로 보고 건너뛴다. */
-	public Optional<String> lastResultCode() {
+	public Optional<String> lastResultCode(String source) {
 		return jdbc.sql("""
 				select coalesce(result_code, '') from source_call
 				where source = :source and (result_code is distinct from '22' or requested_at > now() - interval '24 hours')
 				order by id desc limit 1""")
-				.param("source", SOURCE).query(String.class).optional().filter(code -> !code.isEmpty());
+				.param("source", source).query(String.class).optional().filter(code -> !code.isEmpty());
 	}
 
 	// ---- 원문 ----
 
 	/** 원문을 남긴다. 같은 내용을 다시 받으면 행을 더하지 않고 마지막으로 받은 시각만 고친다. */
-	public void saveRecord(String operation, String sourceId, String payload, LocalDateTime sourceModified, OffsetDateTime now) {
+	public void saveRecord(String source, String operation, String sourceId, String payload, LocalDateTime sourceModified, OffsetDateTime now) {
 		jdbc.sql("""
 				insert into source_record (source, operation, source_id, payload, payload_hash, source_modified, first_fetched_at, last_fetched_at)
 				values (:source, :operation, :sourceId, cast(:payload as jsonb), :hash, :modified, :now, :now)
 				on conflict (source, operation, source_id, payload_hash) do update set last_fetched_at = excluded.last_fetched_at""")
-				.param("source", SOURCE).param("operation", operation).param("sourceId", sourceId).param("payload", payload)
+				.param("source", source).param("operation", operation).param("sourceId", sourceId).param("payload", payload)
 				.param("hash", Identity.sha256(payload)).param("modified", sourceModified).param("now", now).update();
 	}
 
 	/** 그 대상의 원문 가운데 가장 최근에 받은 것. */
-	public Optional<String> latestPayload(String sourceId, List<String> operations) {
+	public Optional<String> latestPayload(String source, String sourceId, List<String> operations) {
 		return jdbc.sql("""
 				select payload::text from source_record
 				where source = :source and source_id = :sourceId and operation in (:operations)
 				order by last_fetched_at desc, id desc limit 1""")
-				.param("source", SOURCE).param("sourceId", sourceId).param("operations", operations).query(String.class)
+				.param("source", source).param("sourceId", sourceId).param("operations", operations).query(String.class)
 				.optional();
+	}
+
+	/** 그 대상의 원문 전부(받은 순서). 한 대상이 여러 행으로 오는 표준데이터에서 쓴다. */
+	public List<String> payloads(String source, String sourceId, String operation) {
+		return jdbc.sql("""
+				select payload::text from source_record
+				where source = :source and source_id = :sourceId and operation = :operation
+				order by last_fetched_at, id""")
+				.param("source", source).param("sourceId", sourceId).param("operation", operation).query(String.class).list();
 	}
 
 	// ---- 가공한 값 ----
 
-	public Optional<SourceItem> findItem(String sourceId) {
-		return jdbc.sql("select * from source_item where source = :source and source_id = :sourceId").param("source", SOURCE)
+	public Optional<SourceItem> findItem(String source, String sourceId) {
+		return jdbc.sql("select * from source_item where source = :source and source_id = :sourceId").param("source", source)
 				.param("sourceId", sourceId).query(CollectStore::mapItem).optional();
 	}
 
 	/** 처음 보는 대상이면 place를 하나 만들어 잇고, 아는 대상이면 값만 고친다. */
 	@Transactional
-	public void saveItem(SourceItem item, OffsetDateTime listFetchedAt) {
+	public void saveItem(String source, SourceItem item, OffsetDateTime listFetchedAt) {
 		Map<String, Object> params = new HashMap<>();
-		params.put("source", SOURCE);
+		params.put("source", source);
 		params.put("sourceId", item.sourceId());
 		params.put("contentTypeId", item.contentTypeId());
 		params.put("lcls1", item.lcls1());
@@ -144,35 +151,68 @@ public class CollectStore {
 	 * 상세를 받아야 하는 대상: 종류가 정해졌고, 아직 받은 적이 없거나 그 뒤로 원천이 수정된 것.
 	 * 끝나는 날이 가까운 행사를 먼저, 늘 여는 곳(날짜 없음)은 그다음에 받는다.
 	 */
-	public List<String> itemsNeedingDetail(int limit) {
+	public List<String> itemsNeedingDetail(String source, int limit) {
 		return jdbc.sql("""
 				select source_id from source_item
 				where source = :source and kind is not null
 				  and (detail_fetched_at is null or detail_source_modified is distinct from source_modified)
-				order by end_date nulls last, id limit :limit""").param("source", SOURCE).param("limit", limit)
+				order by end_date nulls last, id limit :limit""").param("source", source).param("limit", limit)
 				.query(String.class).list();
 	}
 
-	public List<String> itemIds() {
-		return jdbc.sql("select source_id from source_item where source = :source order by id").param("source", SOURCE)
+	public List<String> itemIds(String source) {
+		return jdbc.sql("select source_id from source_item where source = :source order by id").param("source", source)
 				.query(String.class).list();
 	}
 
 	/** 상세 네 가지를 모두 받았다. 실패 기록은 이때만 지운다. */
-	public void markDetailFetched(String sourceId, OffsetDateTime now, String recheckReason) {
+	public void markDetailFetched(String source, String sourceId, OffsetDateTime now, String recheckReason) {
 		jdbc.sql("""
 				update source_item set detail_fetched_at = :now, detail_source_modified = source_modified,
 				    last_failure_at = null, last_failure_reason = null, recheck_reason = :recheckReason
 				where source = :source and source_id = :sourceId""").param("now", now).param("recheckReason", recheckReason)
-				.param("source", SOURCE).param("sourceId", sourceId).update();
+				.param("source", source).param("sourceId", sourceId).update();
 	}
 
 	/** 실패 이유만 남긴다. 가공한 값은 건드리지 않는다. */
-	public void markFailure(String sourceId, OffsetDateTime now, String reason) {
+	public void markFailure(String source, String sourceId, OffsetDateTime now, String reason) {
 		jdbc.sql("""
 				update source_item set last_failure_at = :now, last_failure_reason = :reason
 				where source = :source and source_id = :sourceId""").param("now", now).param("reason", reason)
-				.param("source", SOURCE).param("sourceId", sourceId).update();
+				.param("source", source).param("sourceId", sourceId).update();
+	}
+
+	// ---- 원천끼리 잇기 ----
+
+	/** 한 원천의 박물관 전부(이름순). */
+	public List<SourceItem> museums(String source) {
+		return jdbc.sql("select * from source_item where source = :source and kind = 'MUSEUM' order by title, id")
+				.param("source", source).query(CollectStore::mapItem).list();
+	}
+
+	public Optional<Long> placeId(String source, String sourceId) {
+		return jdbc.sql("select place_id from source_item where source = :source and source_id = :sourceId").param("source", source)
+				.param("sourceId", sourceId).query(Long.class).optional();
+	}
+
+	/** 그 place에 묶인 원천별 값 전부. */
+	public List<Links.Member> members(long placeId) {
+		return jdbc.sql("select * from source_item where place_id = :placeId order by id").param("placeId", placeId)
+				.query((rs, rowNum) -> new Links.Member(rs.getString("source"), mapItem(rs, rowNum))).list();
+	}
+
+	public void setPlace(String source, String sourceId, long placeId) {
+		jdbc.sql("update source_item set place_id = :placeId where source = :source and source_id = :sourceId")
+				.param("placeId", placeId).param("source", source).param("sourceId", sourceId).update();
+	}
+
+	public long newPlace() {
+		return jdbc.sql("insert into place (created_at) values (now()) returning id").query(Long.class).single();
+	}
+
+	/** 묶으면서 비게 된 place를 지운다. place에는 번호와 만든 시각뿐이라 잃는 값이 없다. */
+	public int deleteEmptyPlaces() {
+		return jdbc.sql("delete from place p where not exists (select 1 from source_item i where i.place_id = p.id)").update();
 	}
 
 	private static SourceItem mapItem(ResultSet rs, int rowNum) throws SQLException {

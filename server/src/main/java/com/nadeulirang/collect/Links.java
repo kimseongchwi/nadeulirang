@@ -1,0 +1,124 @@
+package com.nadeulirang.collect;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.nadeulirang.collect.Fees.Fee;
+import com.nadeulirang.collect.Fees.FeeClaim;
+
+/**
+ * 서로 다른 원천의 대상이 같은 곳인지 가리는 규칙(docs/data.md '원천끼리 잇기').
+ *
+ * 문제: 같은 박물관이 TourAPI와 표준데이터에 따로 있고, 두 원천에 공통 ID가 없다. 이름만 같은 다른 곳도 있다.
+ * 흐름: {@link #grade}로 후보를 뽑는다 → 사람이 검토 파일에 같음/다름을 적는다 → {@link #parseReview}로 읽어 '같음'만 묶는다
+ *       → 묶인 뒤에도 원천별 값은 따로 남고, 다르면 {@link #conflict}가 충돌이라고 알려 준다.
+ * 선택: 여기서는 아무것도 자동으로 묶지 않는다. 등급은 검토 순서를 정할 뿐이다.
+ */
+public final class Links {
+
+	/** 이 거리 안이면 '가깝다'. 큰 시설은 원천마다 좌표를 찍은 자리가 수백 미터씩 다르다(2026-12-20 실측). */
+	public static final int NEAR_METERS = 500;
+
+	private static final double EARTH_RADIUS = 6_371_000;
+
+	private Links() {
+	}
+
+	/** 후보 등급. 위에 있을수록 같은 곳일 가능성이 높다. */
+	public enum Grade {
+		/** 이름과 주소가 같고 500m 이내 */
+		SAME_NAME_ADDRESS,
+		/** 이름이 같고 500m 이내(주소는 다르게 적힘) */
+		SAME_NAME_NEAR,
+		/** 한쪽 이름이 다른 쪽에 들어 있고 500m 이내 */
+		PART_NAME_NEAR,
+		/** 이름이 같지만 500m를 넘거나 좌표가 없음 */
+		SAME_NAME_FAR,
+		/** 주소만 같고 이름은 다름(한 주소에 여러 시설이 있는 곳이 많다) */
+		SAME_ADDRESS
+	}
+
+	/** 검토 파일의 한 줄. same이 false면 '다름'이라고 확인한 것이다. */
+	public record Decision(boolean same, String tourApiId, String standardId) {
+	}
+
+	/** 한 place에 묶인 원천별 값 하나. */
+	public record Member(String source, SourceItem item) {
+	}
+
+	/** 묶인 원천끼리 요금이나 주소가 다른가. */
+	public record Conflict(boolean fee, boolean address) {
+	}
+
+	public static Optional<Grade> grade(SourceItem a, SourceItem b) {
+		String nameA = Identity.normalize(a.title());
+		String nameB = Identity.normalize(b.title());
+		if (nameA.isEmpty() || nameB.isEmpty()) {
+			return Optional.empty();
+		}
+		String addressA = Identity.normalize(a.addr1());
+		boolean sameAddress = !addressA.isEmpty() && addressA.equals(Identity.normalize(b.addr1()));
+		Integer meters = meters(a, b);
+		boolean near = meters != null && meters <= NEAR_METERS;
+		if (nameA.equals(nameB)) {
+			return Optional.of(!near ? Grade.SAME_NAME_FAR : sameAddress ? Grade.SAME_NAME_ADDRESS : Grade.SAME_NAME_NEAR);
+		}
+		String shorter = nameA.length() <= nameB.length() ? nameA : nameB;
+		String longer = shorter == nameA ? nameB : nameA;
+		if (near && shorter.length() >= 4 && longer.contains(shorter)) {
+			return Optional.of(Grade.PART_NAME_NEAR);
+		}
+		return sameAddress ? Optional.of(Grade.SAME_ADDRESS) : Optional.empty();
+	}
+
+	/** 두 좌표 사이의 거리(미터, 하버사인 공식). 어느 한쪽에 좌표가 없으면 null. */
+	public static Integer meters(SourceItem a, SourceItem b) {
+		if (a.longitude() == null || a.latitude() == null || b.longitude() == null || b.latitude() == null) {
+			return null;
+		}
+		double lat1 = radians(a.latitude());
+		double lat2 = radians(b.latitude());
+		double dLat = lat2 - lat1;
+		double dLon = radians(b.longitude()) - radians(a.longitude());
+		double h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin(dLon / 2), 2);
+		return (int) Math.round(2 * EARTH_RADIUS * Math.asin(Math.sqrt(h)));
+	}
+
+	/**
+	 * 검토 파일을 읽는다. 탭으로 나눈 칸의 앞 세 칸(결정, TourAPI contentid, 표준 source_id)만 쓴다.
+	 * 결정이 '같음'·'다름'이 아닌 줄(설명, 제목, 빈 줄, 아직 정하지 않은 줄)은 건너뛴다.
+	 */
+	public static List<Decision> parseReview(List<String> lines) {
+		List<Decision> decisions = new ArrayList<>();
+		for (String line : lines) {
+			String[] cells = line.split("\t", -1);
+			if (cells.length < 3) {
+				continue;
+			}
+			String decision = cells[0].replace("\uFEFF", "").trim();
+			if (decision.equals("같음") || decision.equals("다름")) {
+				decisions.add(new Decision(decision.equals("같음"), cells[1].trim(), cells[2].trim()));
+			}
+		}
+		return decisions;
+	}
+
+	/**
+	 * 요금: 원천마다 말한 값(원문)을 {@link Fees#resolve}에 넣어 본다. 서로 다른 값이 있으면 충돌이다. 값을 주지 않은 원천은 세지 않는다.
+	 * 주소: 괄호와 공백을 지우고도 다른 주소가 둘 이상이면 충돌이다(길찾기를 숨기는 근거가 된다).
+	 */
+	public static Conflict conflict(List<Member> members) {
+		List<FeeClaim> claims = members.stream().map(m -> new FeeClaim(m.source(),
+				m.item().sourceModified() == null ? null : m.item().sourceModified().toLocalDate(), m.item().feeText())).toList();
+		boolean fee = Fees.resolve(Fee.UNKNOWN, claims).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
+		long addresses = members.stream().map(m -> Identity.normalize(m.item().addr1())).filter(a -> !a.isEmpty()).distinct().count();
+		return new Conflict(fee, addresses > 1);
+	}
+
+	private static double radians(BigDecimal degrees) {
+		return Math.toRadians(degrees.doubleValue());
+	}
+
+}

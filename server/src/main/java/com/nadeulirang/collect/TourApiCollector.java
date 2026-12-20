@@ -32,6 +32,7 @@ import tools.jackson.databind.ObjectMapper;
 public class TourApiCollector {
 
 	private static final Logger log = LoggerFactory.getLogger(TourApiCollector.class);
+	private static final String SOURCE = TourApiMapper.SOURCE;
 	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 	private static final DateTimeFormatter COMPACT = DateTimeFormatter.BASIC_ISO_DATE;
 	private static final ObjectMapper JSON = new ObjectMapper();
@@ -73,14 +74,14 @@ public class TourApiCollector {
 		int listRows = 0;
 		int details = 0;
 		try {
-			Optional<String> last = store.lastResultCode();
+			Optional<String> last = store.lastResultCode(SOURCE);
 			if (!force && last.isPresent() && new SourceException(last.get()).stopsSource()) {
 				throw new Stop("지난 실행이 오류 " + last.get() + "로 끝났다. 키와 활용 기간을 확인한 뒤 force로 다시 실행한다");
 			}
 			for (Map<String, String> scope : listScopes(LocalDate.now(SEOUL))) {
 				listRows += collectList(scope, listPages);
 			}
-			for (String sourceId : store.itemsNeedingDetail(detailItems)) {
+			for (String sourceId : store.itemsNeedingDetail(SOURCE, detailItems)) {
 				if (collectDetail(sourceId)) {
 					details++;
 				}
@@ -100,10 +101,10 @@ public class TourApiCollector {
 	 */
 	public int reprocess() {
 		int count = 0;
-		for (String sourceId : store.itemIds()) {
-			JsonNode listRow = store.latestPayload(sourceId, LIST_OPERATIONS).map(JSON::readTree).orElse(null);
+		for (String sourceId : store.itemIds(SOURCE)) {
+			JsonNode listRow = store.latestPayload(SOURCE, sourceId, LIST_OPERATIONS).map(JSON::readTree).orElse(null);
 			if (listRow != null) {
-				store.saveItem(TourApiMapper.toItem(null, listRow, latestIntro(sourceId)), null);
+				store.saveItem(SOURCE, TourApiMapper.toItem(null, listRow, latestIntro(sourceId)), null);
 				count++;
 			}
 		}
@@ -158,9 +159,9 @@ public class TourApiCollector {
 				if (end.isPresent() && end.get().isBefore(today)) {
 					continue;
 				}
-				store.saveRecord(operation, sourceId, row.toString(), TourApiMapper.modified(TourApiMapper.text(row, "modifiedtime")), now);
-				SourceItem existing = store.findItem(sourceId).orElse(null);
-				store.saveItem(TourApiMapper.toItem(existing, row, latestIntro(sourceId)), now);
+				store.saveRecord(SOURCE, operation, sourceId, row.toString(), TourApiMapper.modified(TourApiMapper.text(row, "modifiedtime")), now);
+				SourceItem existing = store.findItem(SOURCE, sourceId).orElse(null);
+				store.saveItem(SOURCE, TourApiMapper.toItem(existing, row, latestIntro(sourceId)), now);
 				rows++;
 			}
 			if (page.items().isEmpty() || pageNo * TourApiResponse.MAX_ROWS >= page.totalCount()) {
@@ -172,7 +173,7 @@ public class TourApiCollector {
 
 	/** @return 상세 네 가지를 모두 받았으면 true */
 	private boolean collectDetail(String sourceId) {
-		SourceItem existing = store.findItem(sourceId).orElseThrow();
+		SourceItem existing = store.findItem(SOURCE, sourceId).orElseThrow();
 		JsonNode intro = null;
 		boolean introEmpty = false;
 		try {
@@ -193,7 +194,7 @@ public class TourApiCollector {
 					introEmpty |= operation.equals("detailIntro2");
 					continue;
 				}
-				store.saveRecord(operation, sourceId, JSON.createArrayNode().addAll(page.items()).toString(), null, OffsetDateTime.now());
+				store.saveRecord(SOURCE, operation, sourceId, JSON.createArrayNode().addAll(page.items()).toString(), null, OffsetDateTime.now());
 				if (operation.equals("detailIntro2")) {
 					intro = page.items().get(0);
 				}
@@ -201,24 +202,24 @@ public class TourApiCollector {
 		}
 		catch (SourceException e) {
 			// 실패 이유만 남긴다. 앞서 성공한 오퍼레이션의 원문은 남고, 가공한 값은 건드리지 않는다.
-			store.markFailure(sourceId, OffsetDateTime.now(), e.code());
+			store.markFailure(SOURCE, sourceId, OffsetDateTime.now(), e.code());
 			log.warn("상세 {} 실패: {}", sourceId, e.code());
 			return false;
 		}
-		JsonNode listRow = store.latestPayload(sourceId, LIST_OPERATIONS).map(JSON::readTree).orElse(null);
-		store.saveItem(TourApiMapper.toItem(existing, listRow, intro), null);
-		store.markDetailFetched(sourceId, OffsetDateTime.now(), introEmpty ? "EMPTY_DETAIL" : null);
+		JsonNode listRow = store.latestPayload(SOURCE, sourceId, LIST_OPERATIONS).map(JSON::readTree).orElse(null);
+		store.saveItem(SOURCE, TourApiMapper.toItem(existing, listRow, intro), null);
+		store.markDetailFetched(SOURCE, sourceId, OffsetDateTime.now(), introEmpty ? "EMPTY_DETAIL" : null);
 		return true;
 	}
 
 	/** 전에 받아 둔 소개의 첫 행(없으면 null). 목록을 다시 받을 때 일정·요금을 함께 견주기 위해 쓴다. */
 	private JsonNode latestIntro(String sourceId) {
-		return store.latestPayload(sourceId, List.of("detailIntro2")).map(JSON::readTree).map(rows -> rows.get(0)).orElse(null);
+		return store.latestPayload(SOURCE, sourceId, List.of("detailIntro2")).map(JSON::readTree).map(rows -> rows.get(0)).orElse(null);
 	}
 
 	/** 예산을 확인하고, 1초 간격을 지켜 부르고, 결과가 무엇이든 호출 기록을 남긴다. */
 	private Page call(String operation, Map<String, String> params) {
-		if (store.callsSince(OffsetDateTime.now().minusHours(24)) >= dailyLimit) {
+		if (store.callsSince(SOURCE, OffsetDateTime.now().minusHours(24)) >= dailyLimit) {
 			throw new Stop("24시간 호출 상한 " + dailyLimit + "회에 닿았다");
 		}
 		long wait = 1000 - (System.currentTimeMillis() - lastRequestAt);
@@ -237,11 +238,11 @@ public class TourApiCollector {
 		String shown = params.entrySet().stream().map(p -> p.getKey() + "=" + p.getValue()).collect(Collectors.joining("&"));
 		try {
 			Page page = TourApiResponse.parse(client.get(operation, params));
-			store.recordCall(operation, shown, at, page.items().isEmpty() ? "EMPTY" : "OK", null, page.totalCount(), page.items().size());
+			store.recordCall(SOURCE, operation, shown, at, page.items().isEmpty() ? "EMPTY" : "OK", null, page.totalCount(), page.items().size());
 			return page;
 		}
 		catch (SourceException e) {
-			store.recordCall(operation, shown, at, "ERROR", e.code(), null, null);
+			store.recordCall(SOURCE, operation, shown, at, "ERROR", e.code(), null, null);
 			if (e.stopsRun()) {
 				throw new Stop("원천 오류 " + e.code());
 			}

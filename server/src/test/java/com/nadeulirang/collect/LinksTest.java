@@ -1,0 +1,134 @@
+package com.nadeulirang.collect;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.nadeulirang.collect.Fees.Fee;
+import com.nadeulirang.collect.Links.Conflict;
+import com.nadeulirang.collect.Links.Decision;
+import com.nadeulirang.collect.Links.Grade;
+import com.nadeulirang.collect.Links.Member;
+
+/**
+ * 원천끼리 잇기 규칙(docs/data.md '식별과 중복'의 '원천끼리 합치기', '최신 값 고르기').
+ * 후보는 뽑기만 하고, 사람이 검토 파일에 '같음'이라고 적은 것만 묶는다.
+ */
+class LinksTest {
+
+	private static SourceItem item(String title, String address, String longitude, String latitude, String feeText) {
+		Fee fee = Fees.parse(feeText);
+		return new SourceItem("id", null, null, null, null, Kind.MUSEUM, title, address, null, null, null,
+				longitude == null ? null : new BigDecimal(longitude), latitude == null ? null : new BigDecimal(latitude), null, null,
+				null, null, false, feeText, fee.amount(), fee.status(), false, LocalDateTime.of(2026, 1, 1, 0, 0));
+	}
+
+	private static SourceItem at(String title, String address, String longitude, String latitude) {
+		return item(title, address, longitude, latitude, null);
+	}
+
+	// ---- 후보 등급 ----
+
+	@Test
+	void 이름과_주소가_같고_가까우면_가장_확실한_후보다() {
+		// 괄호와 공백은 견주기 전에 지운다.
+		SourceItem tour = at("국립 경찰박물관", "서울특별시 종로구 새문안로 41 (신문로2가)", "126.9690", "37.5700");
+		SourceItem standard = at("국립경찰박물관", "서울특별시 종로구 새문안로 41", "126.9692", "37.5701");
+		assertThat(Links.grade(tour, standard)).contains(Grade.SAME_NAME_ADDRESS);
+	}
+
+	@Test
+	void 이름이_같아도_후보일_뿐이고_주소가_다르면_등급이_낮다() {
+		SourceItem tour = at("청암박물관", "경기도 어느시 가로 1", "127.0000", "37.0000");
+		assertThat(Links.grade(tour, at("청암박물관", "경기도 어느시 나로 9", "127.0010", "37.0010"))).contains(Grade.SAME_NAME_NEAR);
+		// 500m를 넘거나 좌표가 없으면 이름이 같아도 멀리 있는 후보다(전국에 같은 이름이 있을 수 있다).
+		assertThat(Links.grade(tour, at("청암박물관", "경기도 어느시 가로 1", "127.0100", "37.0000"))).contains(Grade.SAME_NAME_FAR);
+		assertThat(Links.grade(tour, at("청암박물관", "부산광역시 어느구 다로 3", "129.0000", "35.0000"))).contains(Grade.SAME_NAME_FAR);
+		assertThat(Links.grade(tour, at("청암박물관", "경기도 어느시 가로 1", null, null))).contains(Grade.SAME_NAME_FAR);
+	}
+
+	@Test
+	void 한쪽_이름이_다른_쪽에_들어_있으면_가까울_때만_후보다() {
+		SourceItem tour = at("보석박물관", "전북특별자치도 익산시 왕궁면 호반로 8", "127.1000", "35.9900");
+		assertThat(Links.grade(tour, at("익산 보석박물관", "전북특별자치도 익산시 호반로 8", "127.1001", "35.9900"))).contains(Grade.PART_NAME_NEAR);
+		assertThat(Links.grade(tour, at("익산 보석박물관", "전북특별자치도 익산시 호반로 8", "127.2000", "35.9900"))).isEmpty();
+		// 세 글자 이하 이름('박물관' 등)은 어디에나 들어 있어서 포함으로 보지 않는다.
+		assertThat(Links.grade(at("박물관", "가로 1", "127.1000", "35.9900"), at("익산 보석박물관", "나로 2", "127.1001", "35.9900"))).isEmpty();
+	}
+
+	@Test
+	void 주소만_같고_이름이_다르면_가장_약한_후보다() {
+		// 한 주소에 여러 시설이 있는 곳이 많다(경기도박물관 / 경기도어린이박물관).
+		SourceItem tour = at("경기도박물관", "경기도 용인시 기흥구 상갈로 6", "127.1070", "37.2580");
+		assertThat(Links.grade(tour, at("백남준아트센터", "경기도 용인시 기흥구 상갈로 6", "127.1100", "37.2690"))).contains(Grade.SAME_ADDRESS);
+	}
+
+	@Test
+	void 이름도_주소도_다르면_가까워도_후보가_아니다() {
+		SourceItem tour = at("재미난 박물관", "인천광역시 중구 가로 1", "126.6200", "37.4700");
+		assertThat(Links.grade(tour, at("대불호텔전시관", "인천광역시 중구 나로 2", "126.6201", "37.4701"))).isEmpty();
+		assertThat(Links.grade(at(null, null, null, null), at(null, null, null, null))).isEmpty();
+	}
+
+	@Test
+	void 거리는_미터로_잰다() {
+		// 위도 0.001도는 약 111m다.
+		assertThat(Links.meters(at("가", "나", "127.0", "37.000"), at("가", "나", "127.0", "37.001"))).isBetween(110, 112);
+		assertThat(Links.meters(at("가", "나", null, null), at("가", "나", "127.0", "37.001"))).isNull();
+	}
+
+	// ---- 검토 파일 ----
+
+	@Test
+	void 검토_파일에서_결정이_적힌_줄만_읽는다() {
+		List<Decision> decisions = Links.parseReview(List.of(
+				"# 설명 줄",
+				"결정\tTourAPI contentid\t표준 source_id\t검토일\t메모",
+				"",
+				"같음\t130841\t클레이아크김해미술관|경상남도김해시진례면분청로21|클레이아크김해미술관\t2026-12-20\t메모",
+				"다름\t111\t가|나|다\t2026-12-20",
+				"\t222\t라|마|바\t\t아직 정하지 않은 줄"));
+		assertThat(decisions).containsExactly(
+				new Decision(true, "130841", "클레이아크김해미술관|경상남도김해시진례면분청로21|클레이아크김해미술관"),
+				new Decision(false, "111", "가|나|다"));
+	}
+
+	// ---- 묶인 뒤의 충돌 ----
+
+	@Test
+	void 묶인_두_원천의_요금과_주소가_다르면_고르지_않고_충돌로_둔다() {
+		// 클레이아크 김해미술관: 표준은 성인 1,000원·분청로 21, TourAPI는 큐빅하우스 3,000원·분청로 25다.
+		Member tour = new Member("TOURAPI", item("클레이아크 김해미술관", "경상남도 김해시 진례면 분청로 25",
+				"128.7457", "35.2508", "- 돔하우스 5,000원(공사에 따른 휴관)- 큐빅하우스 3,000원"));
+		Member standard = new Member("MUSEUM_STD", item("클레이아크 김해미술관", "경상남도 김해시 진례면 분청로 21", "128.7458", "35.2509", "1000"));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(true, true));
+	}
+
+	@Test
+	void 숫자_금액끼리_달라도_충돌이다() {
+		Member tour = new Member("TOURAPI", item("가", "가로 1", null, null, "3000"));
+		Member standard = new Member("MUSEUM_STD", item("가", "가로 1 (나동)", null, null, "1000"));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(true, false));
+	}
+
+	@Test
+	void 한쪽이_값을_주지_않았으면_충돌이_아니다() {
+		// 모르는 것과 다른 것은 다르다. TourAPI 요금을 아직 받지 않은 곳은 표준의 값만 있다.
+		Member tour = new Member("TOURAPI", item("가", null, null, null, null));
+		Member standard = new Member("MUSEUM_STD", item("가", "가로 1", null, null, "0"));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false));
+		assertThat(Links.conflict(List.of(standard))).isEqualTo(new Conflict(false, false));
+	}
+
+	@Test
+	void 값이_같으면_충돌이_아니다() {
+		Member tour = new Member("TOURAPI", item("가", "가로 1 (나동)", null, null, "1000"));
+		Member standard = new Member("MUSEUM_STD", item("가", "가로 1", null, null, "1000"));
+		assertThat(Links.conflict(List.of(tour, standard))).isEqualTo(new Conflict(false, false));
+	}
+
+}

@@ -1,19 +1,28 @@
-# TourAPI 수집을 한 번 돌린다. 먼저 .\scripts\db.ps1 start 로 DB를 켠다.
+# 수집을 한 번 돌린다. 먼저 .\scripts\db.ps1 start 로 DB를 켠다.
 #
-#   .\scripts\collect.ps1                      목록만 끝까지(약 275회 호출, 5분쯤)
-#   .\scripts\collect.ps1 -ListPages 1 -DetailItems 3   목록은 범위마다 1쪽, 상세는 3건(시험용)
-#   .\scripts\collect.ps1 -ListPages 0 -DetailItems 100 목록 없이 상세만 100건(대상마다 4회 호출)
+#   .\scripts\collect.ps1                      TourAPI 목록만 끝까지(약 275회 호출, 5분쯤)
+#   .\scripts\collect.ps1 -ListPages 1 -DetailItems 3   TourAPI 목록은 범위마다 1쪽, 상세는 3건(시험용)
+#   .\scripts\collect.ps1 -ListPages 0 -DetailItems 100 TourAPI 목록 없이 상세만 100건(대상마다 4회 호출)
+#   .\scripts\collect.ps1 -Source museum       전국박물관미술관정보표준데이터를 끝까지(약 54회 호출, 1분쯤)
+#   .\scripts\collect.ps1 -Source museum -ListPages 1   박물관 표준데이터 1쪽만(시험용)
 #
-# 24시간에 800회(-DailyLimit)를 넘기지 않는다. 키는 저장소 루트의 .env(DATA_GO_KR_SERVICE_KEY)에서 읽는다.
+# 24시간 상한(-DailyLimit)을 넘기지 않는다. 기본은 TourAPI 800회, 표준데이터 8,000회다.
+# 키는 저장소 루트의 .env(DATA_GO_KR_SERVICE_KEY)에서 읽는다.
 param(
+    [ValidateSet('tourapi', 'museum')]
+    [string]$Source = 'tourapi',
     [int]$ListPages = 1000,
-    [int]$DetailItems = 0,
-    [int]$DailyLimit = 800,
+    [int]$DetailItems = 0,       # TourAPI에만 쓴다. 표준데이터는 목록이 전부다
+    [int]$DailyLimit = 0,        # 0이면 원천의 기본 상한
     [switch]$Force,
     [switch]$Reprocess   # 원천을 부르지 않고, 저장해 둔 원문으로 가공한 값만 다시 만든다(가공 규칙을 고친 뒤)
 )
 
-$arguments = "--collect.run=tourapi --collect.list-pages=$ListPages --collect.detail-items=$DetailItems " +
+if ($DailyLimit -le 0) {
+    $DailyLimit = if ($Source -eq 'tourapi') { 800 } else { 8000 }
+}
+
+$arguments = "--collect.run=$Source --collect.list-pages=$ListPages --collect.detail-items=$DetailItems " +
     "--collect.daily-limit=$DailyLimit --collect.force=$($Force.IsPresent.ToString().ToLower()) " +
     "--collect.reprocess=$($Reprocess.IsPresent.ToString().ToLower()) " +
     "--spring.main.web-application-type=none"   # 웹 서버(8080)는 띄우지 않는다
