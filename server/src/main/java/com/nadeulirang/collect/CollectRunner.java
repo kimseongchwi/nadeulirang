@@ -11,7 +11,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
- * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum·festival(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
+ * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum·festival·culture(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
  * (scripts/collect.ps1과 scripts/link.ps1이 그렇게 부른다).
  *
  * 선택: 방문자 요청과 수집을 섞지 않으려고, 웹 서버 안의 주소가 아니라 따로 실행하는 명령으로 두었다.
@@ -25,6 +25,7 @@ public class CollectRunner implements ApplicationRunner {
 
 	private final TourApiCollector tourApi;
 	private final StandardCollector standard;
+	private final CultureCollector culture;
 	private final SourceLinker linker;
 	private final String linkTarget;
 	private final ConfigurableApplicationContext context;
@@ -36,7 +37,8 @@ public class CollectRunner implements ApplicationRunner {
 	private final boolean reprocess;
 	private final String key;
 
-	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, SourceLinker linker, ConfigurableApplicationContext context,
+	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker,
+			ConfigurableApplicationContext context,
 			@Value("${collect.run}") String source, @Value("${collect.link-target:museum}") String linkTarget,
 			@Value("${collect.list-pages:1000}") int listPages,
 			@Value("${collect.detail-items:0}") int detailItems, @Value("${collect.daily-limit:800}") int dailyLimit,
@@ -44,6 +46,7 @@ public class CollectRunner implements ApplicationRunner {
 			@Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
 		this.tourApi = tourApi;
 		this.standard = standard;
+		this.culture = culture;
 		this.linker = linker;
 		this.linkTarget = linkTarget;
 		this.context = context;
@@ -64,10 +67,11 @@ public class CollectRunner implements ApplicationRunner {
 				case "tourapi" -> runTourApi();
 				case "museum" -> runStandard(StandardCollector.Dataset.MUSEUM);
 				case "festival" -> runStandard(StandardCollector.Dataset.FESTIVAL);
+				case "culture" -> runCulture();
 				case "link-candidates" -> runCandidates();
 				case "link-apply" -> runApply();
 				default -> {
-					log.error("모르는 명령: {} (tourapi, museum, festival, link-candidates, link-apply)", source);
+					log.error("모르는 명령: {} (tourapi, museum, festival, culture, link-candidates, link-apply)", source);
 					exitCode = 1;
 				}
 			}
@@ -101,6 +105,16 @@ public class CollectRunner implements ApplicationRunner {
 				result.skipped(), result.items(), stopped(result.stoppedBy()));
 	}
 
+	private void runCulture() {
+		if (reprocess) {
+			log.info("문화정보 다시 가공 끝: {}건(원천 호출 없음)", culture.reprocess());
+			return;
+		}
+		CultureCollector.Result result = culture.run(listPages, detailItems, dailyLimit, force);
+		log.info("문화정보 수집 끝: 호출 {}회, 목록 {}행, 상세 {}건{}", result.calls(), result.listRows(), result.detailItems(),
+				stopped(result.stoppedBy()));
+	}
+
 	private void runCandidates() {
 		SourceLinker.Candidates result = linker.candidates(pairing());
 		for (Links.Grade grade : Links.Grade.values()) {
@@ -120,7 +134,8 @@ public class CollectRunner implements ApplicationRunner {
 		return switch (linkTarget) {
 			case "museum" -> SourceLinker.Pairing.MUSEUM;
 			case "festival" -> SourceLinker.Pairing.FESTIVAL;
-			default -> throw new IllegalArgumentException("모르는 잇기 대상: " + linkTarget + " (museum 또는 festival)");
+			case "exhibition" -> SourceLinker.Pairing.EXHIBITION;
+			default -> throw new IllegalArgumentException("모르는 잇기 대상: " + linkTarget + " (museum, festival, exhibition)");
 		};
 	}
 

@@ -48,6 +48,9 @@ public class SourceLinker {
 		// 표준데이터의 '문화축제'에는 타종식·해맞이 같은 행사도 있어서 TourAPI의 축제와 행사를 함께 견준다.
 		public static final Pairing FESTIVAL = new Pairing("축제", FestivalMapper.SOURCE, List.of(Kind.FESTIVAL, Kind.EVENT),
 				Path.of("src/main/resources/links/festival.tsv"), Path.of("../.local/links/festival-candidates.tsv"));
+		// 문화정보의 전시와 TourAPI의 전시를 견준다. 전시가 열리는 박물관(시설)과는 잇지 않는다. 전시와 시설은 다른 대상이다.
+		public static final Pairing EXHIBITION = new Pairing("전시", CultureMapper.SOURCE, List.of(Kind.EXHIBITION),
+				Path.of("src/main/resources/links/exhibition.tsv"), Path.of("../.local/links/exhibition-candidates.tsv"));
 	}
 
 	private final CollectStore store;

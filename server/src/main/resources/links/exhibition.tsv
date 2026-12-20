@@ -1,0 +1,5 @@
+# 전시 잇기 검토 결과. TourAPI 전시와 한눈에보는문화정보의 전시가 같은 것인지 사람이 확인해 적는다.
+# 칸은 탭으로 나눈다. 앞 세 칸(결정, TourAPI contentid, 문화정보 seq)만 읽고 나머지는 사람이 보는 메모다.
+# 결정은 같음 또는 다름이다. 같음만 같은 place로 묶는다. 다름은 후보에 다시 올리지 않는다.
+# 후보는 .\scripts\link.ps1 candidates -Target exhibition 로 뽑고, 여기 적은 뒤 .\scripts\link.ps1 apply -Target exhibition 로 적용한다.
+결정	TourAPI contentid	표준 source_id	검토일	등급	거리(m)	TourAPI 이름	표준 이름	TourAPI 주소	표준 주소	TourAPI 기간	표준 기간

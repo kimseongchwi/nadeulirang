@@ -7,20 +7,22 @@
 #   .\scripts\collect.ps1 -Source museum -ListPages 1   박물관 표준데이터 1쪽만(시험용)
 #   .\scripts\collect.ps1 -Source festival     전국문화축제표준데이터를 끝까지(약 70회 호출, 1분 반쯤). 끝난 회차는 담지 않는다
 #
-# 24시간 상한(-DailyLimit)을 넘기지 않는다. 기본은 TourAPI 800회, 표준데이터는 원천마다 8,000회다.
+#   .\scripts\collect.ps1 -Source culture -DetailItems 200   한눈에보는문화정보: 전시 목록을 끝까지 받고 상세는 200건까지(대상마다 1회 호출)
+#
+# 24시간 상한(-DailyLimit)을 넘기지 않는다. 기본은 TourAPI·한눈에보는문화정보 800회, 표준데이터는 원천마다 8,000회다.
 # 키는 저장소 루트의 .env(DATA_GO_KR_SERVICE_KEY)에서 읽는다.
 param(
-    [ValidateSet('tourapi', 'museum', 'festival')]
+    [ValidateSet('tourapi', 'museum', 'festival', 'culture')]
     [string]$Source = 'tourapi',
     [int]$ListPages = 1000,
-    [int]$DetailItems = 0,       # TourAPI에만 쓴다. 표준데이터는 목록이 전부다
+    [int]$DetailItems = 0,       # TourAPI와 한눈에보는문화정보에 쓴다. 표준데이터는 목록이 전부다
     [int]$DailyLimit = 0,        # 0이면 원천의 기본 상한
     [switch]$Force,
     [switch]$Reprocess   # 원천을 부르지 않고, 저장해 둔 원문으로 가공한 값만 다시 만든다(가공 규칙을 고친 뒤)
 )
 
 if ($DailyLimit -le 0) {
-    $DailyLimit = if ($Source -eq 'tourapi') { 800 } else { 8000 }
+    $DailyLimit = if ($Source -in 'tourapi', 'culture') { 800 } else { 8000 }
 }
 
 $arguments = "--collect.run=$Source --collect.list-pages=$ListPages --collect.detail-items=$DetailItems " +
