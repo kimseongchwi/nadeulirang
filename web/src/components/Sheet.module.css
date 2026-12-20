@@ -1,0 +1,109 @@
+/* 조건 버튼과 아래에서 올라오는 시트. 홈의 날짜·지역 시트와 찾기 조건 시트가 함께 쓴다(디자인 시스템의 칩·시트). */
+
+/* 조건 버튼. 누르는 자리는 44px 이상으로 둔다. */
+.pill,
+.on {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.on {
+  background: var(--primary-soft);
+  border-color: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.pill:disabled {
+  color: var(--ink-2);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sheet {
+  /* 화면 아래에 붙는 시트. dialog의 기본 가운데 정렬을 푼다. */
+  margin: auto auto 0;
+  width: 100%;
+  max-width: var(--app-width);
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.sheet::backdrop {
+  background: rgba(20, 32, 29, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sheet::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+}
+
+.sheetBody {
+  padding: var(--space-2) var(--space-4) calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.handle {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  align-self: center;
+}
+
+.sheetHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sheetTitle {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+}
+
+.apply {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill:focus-visible,
+.on:focus-visible,
+.apply:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

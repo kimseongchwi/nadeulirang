@@ -1,0 +1,112 @@
+.header {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 이름 검색칸. 칸 전체가 label이라 아이콘을 눌러도 입력으로 간다. */
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink-2);
+}
+
+.field:focus-within {
+  border-color: var(--primary);
+  outline: 1px solid var(--primary);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--ink-2);
+}
+
+/* 조건 버튼 한 줄. 넘치면 옆으로 민다. */
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* 초점 테두리가 잘리지 않게 안쪽 여백을 조금 둔다. */
+  padding: 2px;
+  margin: -2px;
+}
+
+.chips > * {
+  flex: none;
+}
+
+.countRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.count {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+}
+
+.sort,
+.clear {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.clear {
+  padding: 0 var(--space-2);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+.groupChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sort:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -1,0 +1,136 @@
+import type { Kind, PlaceQuery } from "./api";
+import { dateRange, isDate, thisMonth, thisWeekend } from "./dates";
+
+/*
+ * 찾기 조건(목업 '찾기 결과', '찾기 조건 시트'). 서버의 화면·통로와 브라우저의 시트가 함께 쓴다.
+ *
+ * 문제: 찾기 조건은 주소에 둔다(새로 고침·뒤로 가기·링크 공유가 그대로 되게). 주소를 읽는 곳(화면, /api/search)과
+ *       주소를 만드는 곳(시트, 검색칸)이 여럿이라, 읽고 쓰는 규칙이 한곳에 있어야 서로 어긋나지 않는다.
+ * 흐름: 주소 → readSearch → 조건(SearchState) → toPlaceQuery → Spring의 /api/places
+ *       조건 → toParams → 주소
+ * 선택: 날짜는 '오늘·이번 주말·이번 달'을 이름(when=)으로 두고 날짜로 바꾸는 일은 읽을 때 한다.
+ *       링크를 다음 주에 열어도 '이번 주말'은 그 주의 주말이다. 직접 고른 날짜만 from·to로 둔다.
+ *       홈의 '모두 보기'가 넘기는 from·to도 받는다. 그 날짜가 오늘·이번 주말·이번 달과 같으면 그 이름으로 본다.
+ *       이 파일은 브라우저에서도 쓰므로 api.ts에서는 타입만 가져온다(api.ts는 서버에서만 쓴다).
+ */
+
+export const KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION", "MUSEUM", "CULTURAL_SITE"];
+
+export type Sort = "ending" | "starting";
+
+export const SORT_NAMES: Record<Sort, string> = { ending: "곧 끝나는 순", starting: "시작일 순" };
+
+export type DateCond =
+  | { mode: "any" }
+  | { mode: "today" | "weekend" | "month" | "custom"; from: string; to: string };
+
+export type SearchState = {
+  q: string;
+  kinds: Kind[];
+  region: string | null;
+  date: DateCond;
+  free: boolean;
+  sort: Sort;
+};
+
+/** 조건이 하나도 없는 찾기. 정렬은 조건이 아니라서 '모두 지우기'에서도 남긴다. */
+export const EMPTY_SEARCH: SearchState = {
+  q: "",
+  kinds: [],
+  region: null,
+  date: { mode: "any" },
+  free: false,
+  sort: "ending",
+};
+
+/** 서버의 q 한도와 같다. */
+export const MAX_Q = 50;
+
+type Get = (key: string) => string | undefined;
+
+export function dateFor(mode: "today" | "weekend" | "month", today: string): DateCond {
+  if (mode === "today") return { mode, from: today, to: today };
+  return { mode, ...(mode === "weekend" ? thisWeekend(today) : thisMonth(today)) };
+}
+
+/** 주소의 값을 읽는다. 잘못된 값은 버리고 그 조건이 없는 것으로 본다. 지역 코드가 실제로 있는지는 부르는 쪽이 본다. */
+export function readSearch(get: Get, today: string): SearchState {
+  const q = (get("q") ?? "").trim().slice(0, MAX_Q);
+  const kinds = KINDS.filter((kind) => (get("kinds") ?? "").split(",").includes(kind));
+  const regionText = get("region");
+  const region = regionText && /^\d{1,5}$/.test(regionText) ? regionText : null;
+  return {
+    q,
+    // 다섯 종류를 다 고른 것은 고르지 않은 것과 같다.
+    kinds: kinds.length === KINDS.length ? [] : kinds,
+    region,
+    date: readDate(get, today),
+    free: get("free") === "1",
+    sort: get("sort") === "starting" ? "starting" : "ending",
+  };
+}
+
+function readDate(get: Get, today: string): DateCond {
+  const when = get("when");
+  if (when === "today" || when === "weekend" || when === "month") return dateFor(when, today);
+  const from = get("from");
+  const to = get("to") ?? from;
+  // 끝난 기간은 볼 것이 없다(끝난 행사는 목록에 내지 않는다).
+  if (!isDate(from) || !isDate(to) || from > to || to < today) return { mode: "any" };
+  for (const mode of ["today", "weekend", "month"] as const) {
+    const named = dateFor(mode, today);
+    if (named.mode !== "any" && named.from === from && named.to === to) return named;
+  }
+  return { mode: "custom", from, to };
+}
+
+/** 조건 → 주소의 값. 기본값은 적지 않는다. */
+export function toParams(state: SearchState): URLSearchParams {
+  const params = new URLSearchParams();
+  if (state.q) params.set("q", state.q);
+  if (state.kinds.length > 0) params.set("kinds", state.kinds.join(","));
+  if (state.region) params.set("region", state.region);
+  if (state.date.mode === "custom") {
+    params.set("from", state.date.from);
+    params.set("to", state.date.to);
+  } else if (state.date.mode !== "any") {
+    params.set("when", state.date.mode);
+  }
+  if (state.free) params.set("free", "1");
+  if (state.sort !== "ending") params.set("sort", state.sort);
+  return params;
+}
+
+export function searchHref(state: SearchState): string {
+  const query = toParams(state).toString();
+  return query ? `/search?${query}` : "/search";
+}
+
+/** 조건 → Spring의 /api/places 조건. */
+export function toPlaceQuery(state: SearchState): PlaceQuery {
+  return {
+    q: state.q || undefined,
+    kinds: state.kinds.length > 0 ? state.kinds : undefined,
+    region: state.region ?? undefined,
+    from: state.date.mode === "any" ? undefined : state.date.from,
+    to: state.date.mode === "any" ? undefined : state.date.to,
+    free: state.free,
+    sort: state.sort,
+  };
+}
+
+/** 날짜 버튼의 이름. */
+export function dateLabel(date: DateCond): string | null {
+  switch (date.mode) {
+    case "any":
+      return null;
+    case "today":
+      return "오늘";
+    case "weekend":
+      return "이번 주말";
+    case "month":
+      return "이번 달";
+    case "custom":
+      return dateRange(date.from, date.to);
+  }
+}

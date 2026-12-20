@@ -17,7 +17,8 @@
 - 2026-12-20에 6단계 화면 만들기를 바탕과 홈부터 시작했다. 하단 탭 4칸, 목록 카드, 홈(언제·어디 버튼과 날짜·지역 시트, 구간 셋)이 있다. 찾기·저장·더보기는 '준비 중' 자리만 있다. 목업에 있지만 아직 넣지 않은 것: 카드의 저장 버튼·'내 주변'(7단계), 광고 칸(9단계), 시트의 '실제로 있는 지역만' 안내. 목업에 없는데 더한 것: '곧 시작하는 것' 구간과 구간마다 '모두 보기'.
 - 2026-12-20에 상세 화면을 만들었다(`/places/{id}`). 사진 넘겨 보기, 정보 행(일정·장소·주소·운영시간·휴무·요금·주차·교통·연락처·홈페이지), 소개, 마지막 확인, 이 근처 다른 곳, 없는 곳 화면이 있다. 운영시간·소개 등은 서버가 원문에서 꺼내 준다(`Extras`). 목업에 있지만 아직 넣지 않은 것: 길찾기·주소 복사·일정에 넣기·공유·저장(7단계), '정보가 달라요'(문의와 함께), 광고 칸(9단계).
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
-- 다음 순서: 찾기 → 더보기·데이터 출처·개인정보 처리방침·상태 화면(6단계) → 기기 기능(7단계).
+- 2026-12-20에 찾기 화면을 만들었다(`/search`). 이름 검색칸(멈추면 0.5초 뒤 찾기), 조건 버튼 한 줄(종류·지역·날짜·무료만), 결과 수와 정렬, 조건 시트(종류·지역·날짜·요금·정렬, 고르는 동안 곳 수), 무한 스크롤(20곳씩), 결과 없음(조건 하나를 풀면 나오는 곳 수)이 있다. 홈의 달력과 시트 모양은 `Calendar`·`Sheet.module.css`로 떼어 함께 쓴다. 목업에 있지만 아직 넣지 않은 것: 카드의 저장 버튼·시트의 '내 주변'·'가까운 순'(7단계, 가까운 순은 누를 수 없게 보여 준다), 광고 칸(9단계). 목록 위치 유지(상세에 갔다 돌아올 때)는 아직 하지 않았다. 목업과 다르게 한 것: 결과 없음에서 풀어도 0곳인 조건은 권하지 않고, 종류 조건 풀기를 더했다.
+- 다음 순서: 더보기·데이터 출처·개인정보 처리방침·상태 화면(6단계) → 기기 기능(7단계).
 
 ## 먼저 볼 것
 
@@ -38,7 +39,7 @@
 | `Main`, `HomeSheet` | 홈, 날짜·지역 시트 | `/` | 만듦 |
 | `HomeNear` | 홈 내 주변(어두운 화면) | `/` | 7단계 |
 | `DetailFestival`, `DetailMuseum` | 상세 2종 | `/places/{id}` | 만듦 |
-| `Search`, `SearchSheet`, `SearchEmpty` | 찾기 결과, 조건 시트, 결과 없음 | `/search` | 다음 |
+| `Search`, `SearchSheet`, `SearchEmpty` | 찾기 결과, 조건 시트, 결과 없음 | `/search` | 만듦 |
 | `Saved` | 저장 | `/saved` | 화면은 6단계, 저장 기능은 7단계 |
 | `More`, `Sources`, `Privacy` | 더보기, 데이터 출처, 개인정보 처리방침 | `/more` 아래 | 아직 |
 | `States` | 상태 모음(불러오는 중·실패·끊김 등) | 여러 화면 | 일부(스켈레톤·불러오지 못함·없는 곳) |
@@ -68,7 +69,7 @@
 ## 구조와 실행
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
-- `web/src/`: `app/`은 주소마다의 화면(`page.tsx`가 홈), `components/`는 부품(`TabBar` 하단 탭, `PlaceCard` 목록 카드, `HomeControls` 홈의 언제·어디와 시트, `BackButton` 뒤로, `PhotoStrip` 사진 넘겨 보기, `MoreText` 소개 접기), `app/api/`는 브라우저가 부르는 Next.js 서버의 통로(`home-count` 시트의 곳 수), `lib/`는 `api.ts`(조회 API 부르기, 서버에서만)와 `dates.ts`(서울 날짜 계산)다. 홈의 조건은 주소에 둔다(`/?when=weekend`, `/?from=…&to=…&region=48`).
+- `web/src/`: `app/`은 주소마다의 화면(`page.tsx`가 홈), `components/`는 부품(`TabBar` 하단 탭, `PlaceCard` 목록 카드, `HomeControls` 홈의 언제·어디와 시트, `SearchControls` 찾기의 검색칸·조건 버튼·조건 시트, `MoreResults` 무한 스크롤, `Calendar` 달력, `Sheet.module.css` 조건 버튼·시트 모양, `BackButton` 뒤로, `PhotoStrip` 사진 넘겨 보기, `MoreText` 소개 접기), `app/api/`는 브라우저가 부르는 Next.js 서버의 통로(`home-count` 홈 시트의 곳 수, `search` 찾기의 다음 쪽과 시트의 곳 수), `lib/`는 `api.ts`(조회 API 부르기, 서버에서만)·`dates.ts`(서울 날짜 계산)·`search.ts`(찾기 조건을 주소에서 읽고 쓰기)다. 홈의 조건은 주소에 둔다(`/?when=weekend`, `/?from=…&to=…&region=48`). 찾기도 같다(`/search?q=…&kinds=EXHIBITION,MUSEUM&region=48&when=month&free=1&sort=starting`).
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
 - `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`·`Periods`·`Freshness`·`Texts`·`Extras`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
 - `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, `-Hidden`은 비표출 대상 숨김만, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). `-Source places`는 원천을 부르지 않고 목록 카드 값만 다시 만든다(다른 수집·잇기 명령도 끝날 때 함께 한다). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
@@ -162,3 +163,4 @@
 - 2026-12-20 · 개발 서버는 `scripts/dev.ps1` 하나로 켠다. Spring과 웹을 터미널 하나에서 함께 켜고 Ctrl+C로 함께 끈다(별도 창을 띄우지 않는다).
 - 2026-12-20 · `scripts/*.ps1`은 UTF-8 BOM으로 저장한다. Windows PowerShell 5.1이 BOM 없는 파일을 다른 글자표로 읽어 한글 주석 때문에 명령이 깨졌다(`collect.ps1`).
 - 2026-12-20 · 운영시간·휴무·주차·교통·홈페이지·소개·추가 사진은 테이블에 두지 않고 상세를 조회할 때 원문에서 꺼낸다(`Extras`·`Texts`, 마이그레이션 없음). 원천 문장을 해석하지 않고 글자로만 다듬는다. 문장으로 오는 값(운영시간·휴무)은 원천끼리 달라도 충돌로 세지 않고 출처 꼬리표를 달아 둘 다 보여 준다. '출처마다 다름'은 주소·요금·일정에만 단다.
+- 2026-12-20 · 찾기 조건은 주소에 둔다. 오늘·이번 주말·이번 달은 이름(`when=`)으로 두어 링크를 나중에 열어도 그때의 날짜로 계산하고, 직접 고른 날짜만 `from`·`to`로 둔다. 이번 달은 오늘부터 그 달 말일까지다. 검색칸은 기록이 쌓이지 않게 주소를 바꿔 쓰고(replace), 시트의 '보기'는 새 기록으로 간다(push). 결과 없음 화면은 조건을 하나씩 푼 곳 수를 서버가 세어 0곳이 아닌 것만 권한다.

@@ -1,0 +1,91 @@
+/* 화면 읽기 프로그램에만 들리는 제목. 목업에는 보이는 제목이 없다. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.list {
+  padding: 0 var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.notice {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+}
+
+.empty {
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.emptyHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emptyTitle {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+
+.emptyNote {
+  color: var(--ink-2);
+}
+
+.relaxList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.relax {
+  min-height: 56px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.relaxCount {
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.clearAll {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.relax:focus-visible,
+.clearAll:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

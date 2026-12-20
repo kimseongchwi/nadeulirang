@@ -58,6 +58,14 @@ export function thisWeekend(today: string): { from: string; to: string } {
   return { from: saturday, to: addDays(saturday, 1) };
 }
 
+/** 이번 달: 오늘부터 이 달 마지막 날까지. */
+export function thisMonth(today: string): { from: string; to: string } {
+  const [year, month] = today.split("-").map(Number);
+  // 다음 달 0일 = 이 달 마지막 날.
+  const last = new Date(Date.UTC(year, month, 0));
+  return { from: today, to: fromUtc(last) };
+}
+
 /** "12.16 (수)" */
 export function shortDate(date: string): string {
   const [, month, day] = date.split("-");
