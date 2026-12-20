@@ -119,3 +119,9 @@
   border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
+
+/* 저장 버튼: 오른쪽 위, 누르는 자리 44px를 카드 여백 안으로 당긴다(목업 margin -8px). */
+.save {
+  flex: none;
+  margin: -8px -8px 0 -8px;
+}

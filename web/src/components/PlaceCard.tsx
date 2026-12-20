@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Card, Kind } from "@/lib/api";
 import { dateRange, remainingBadge } from "@/lib/dates";
+import { SaveButton } from "./SaveButton";
 import styles from "./PlaceCard.module.css";
 
 /*
@@ -9,7 +10,8 @@ import styles from "./PlaceCard.module.css";
  * 선택: 모르는 값은 숨기지 않고 '미확인'으로 적는다. 원천끼리 다르면 '출처마다 다름'으로 적고 상세에서 둘 다 보여 준다.
  *       사진은 원천의 주소를 그대로 <img>로 보여 준다. Next.js의 이미지 최적화(next/image)는 사진을 줄여 서버에 저장하므로
  *       '사진 파일을 저장하거나 편집하지 않는다'는 규칙에 어긋나서 쓰지 않는다.
- *       저장 버튼은 저장 기능을 만드는 단계(7단계)에서 넣는다.
+ *       오른쪽 위에 저장 버튼(SaveButton)이 있다. 이 부품은 서버·브라우저 어디서나 그려지고, 저장 버튼만 브라우저에서 움직인다.
+ *       끝난 행사(끝난 날이 오늘보다 앞)에는 '종료'를 단다. 목록에는 끝난 것이 오지 않고, 저장 화면에서 쓰인다.
  */
 
 export const KIND_NAMES: Record<Kind, string> = {
@@ -62,6 +64,7 @@ function distanceText(meters: number): string {
 
 export function PlaceCard({ card, today }: { card: Card; today: string }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
+  const ended = card.period !== "PERMANENT" && card.endDate !== null && card.endDate < today;
   return (
     <article className={styles.card}>
       <div className={styles.thumb}>
@@ -88,6 +91,7 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
         <div className={styles.tags}>
           <span className={styles.kind}>{KIND_NAMES[card.kind]}</span>
           {badge && <span className={styles.badge}>{badge}</span>}
+          {ended && <span className={styles.warn}>종료</span>}
           {card.stale && card.period !== "PERMANENT" && (
             <span className={styles.warn}>갱신 지연</span>
           )}
@@ -100,6 +104,9 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
           {card.distanceMeters !== null && `여기서 ${distanceText(card.distanceMeters)} · `}
           {whereText(card)} · {feeText(card)}
         </p>
+      </div>
+      <div className={styles.save}>
+        <SaveButton card={card} />
       </div>
     </article>
   );

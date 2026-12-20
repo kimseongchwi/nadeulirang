@@ -1,0 +1,28 @@
+.button,
+.saved {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  /* 카드 전체를 덮는 제목 링크보다 위에 둔다. */
+  position: relative;
+  z-index: 1;
+}
+
+.saved {
+  color: var(--primary);
+}
+
+.button:focus-visible,
+.saved:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -1,7 +1,8 @@
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
+import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
@@ -70,11 +71,19 @@ function scheduleLine(start: string | null, end: string | null): string | null {
   return start === end ? fullDate(start) : `${fullDate(start)} ~ ${start.slice(0, 4) === end.slice(0, 4) ? shortDate(end) : fullDate(end)}`;
 }
 
+/**
+ * 위쪽 줄의 저장 버튼과 본문이 같은 곳을 한 번만 받도록, 한 요청 안에서는 결과를 나눠 쓴다(React cache).
+ */
+const getPlace = cache(fetchPlace);
+
 export default function PlacePage(props: PageProps<"/places/[id]">) {
   return (
     <>
       <header className={styles.bar}>
         <BackButton />
+        <Suspense fallback={null}>
+          <SaveSlot params={props.params} />
+        </Suspense>
       </header>
       <Suspense fallback={<DetailSkeleton />}>
         <PlaceDetail params={props.params} />
@@ -83,11 +92,20 @@ export default function PlacePage(props: PageProps<"/places/[id]">) {
   );
 }
 
+/** 위쪽 줄 오른쪽의 저장 버튼(목업 상세). 열 때마다 저장해 둔 값을 새로 받은 값으로 고친다. 없는 곳이거나 받지 못하면 그리지 않는다. */
+async function SaveSlot({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^\d{1,12}$/.test(id)) return null;
+  const detail = await getPlace(Number(id));
+  if (detail === null || detail === "missing") return null;
+  return <SaveButton card={detail.card} refresh />;
+}
+
 async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // 번호가 아닌 주소(/places/abc)는 없는 곳이다. 서버에 묻지 않는다.
   if (!/^\d{1,12}$/.test(id)) notFound();
-  const detail = await fetchPlace(Number(id));
+  const detail = await getPlace(Number(id));
   if (detail === "missing") notFound();
   if (detail === null) {
     return (
