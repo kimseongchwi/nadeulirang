@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,16 +149,42 @@ public class CollectStore {
 	}
 
 	/**
-	 * 상세를 받아야 하는 대상: 종류가 정해졌고, 아직 받은 적이 없거나 그 뒤로 원천이 수정된 것.
-	 * 끝나는 날이 가까운 행사를 먼저, 늘 여는 곳(날짜 없음)은 그다음에 받는다.
+	 * 상세를 받아야 하는 대상(docs/data.md '신선도'): 종류가 정해졌고 숨김이 아니며,
+	 * 아직 받은 적이 없거나, 그 뒤로 원천이 수정됐거나, 받은 지 행사 7일·시설 30일이 된 것.
+	 * 이미 끝난 행사는 날수가 찼다고 다시 받지 않는다(호출을 아낀다).
+	 * 받은 적이 없는 것을 먼저, 그 안에서는 끝나는 날이 가까운 행사를 먼저 받는다.
 	 */
 	public List<String> itemsNeedingDetail(String source, int limit) {
 		return jdbc.sql("""
 				select source_id from source_item
-				where source = :source and kind is not null
-				  and (detail_fetched_at is null or detail_source_modified is distinct from source_modified)
-				order by end_date nulls last, id limit :limit""").param("source", source).param("limit", limit)
+				where source = :source and kind is not null and not hidden
+				  and (detail_fetched_at is null or detail_source_modified is distinct from source_modified
+				    or (detail_fetched_at <= now() - make_interval(days =>
+				            case when kind in ('MUSEUM', 'CULTURAL_SITE') then :facilityDays else :eventDays end)
+				        and (end_date is null or end_date >= (now() at time zone 'Asia/Seoul')::date)))
+				order by detail_fetched_at nulls first, end_date nulls last, id limit :limit""").param("source", source)
+				.param("facilityDays", (int) Freshness.detailAge(Kind.MUSEUM).toDays())
+				.param("eventDays", (int) Freshness.detailAge(Kind.FESTIVAL).toDays()).param("limit", limit)
 				.query(String.class).list();
+	}
+
+	/** 원천이 비표출로 돌린 대상을 숨긴다. 우리가 가진 대상만 고친다. @return 고친 행 수(없는 대상이면 0) */
+	public int markHidden(String source, String sourceId) {
+		return jdbc.sql("update source_item set hidden = true where source = :source and source_id = :sourceId and not hidden")
+				.param("source", source).param("sourceId", sourceId).update();
+	}
+
+	public int hiddenCount(String source) {
+		return jdbc.sql("select count(*) from source_item where source = :source and hidden").param("source", source).query(Integer.class).single();
+	}
+
+	/** 비표출 목록을 끝까지 받았을 때만 쓴다. 이번 목록에 없던 대상의 숨김을 푼다. @return 푼 행 수 */
+	public int unhideExcept(String source, Collection<String> stillHidden) {
+		if (stillHidden.isEmpty()) {
+			return jdbc.sql("update source_item set hidden = false where source = :source and hidden").param("source", source).update();
+		}
+		return jdbc.sql("update source_item set hidden = false where source = :source and hidden and source_id not in (:ids)")
+				.param("source", source).param("ids", stillHidden).update();
 	}
 
 	public List<String> itemIds(String source) {

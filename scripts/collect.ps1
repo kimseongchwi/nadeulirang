@@ -3,6 +3,7 @@
 #   .\scripts\collect.ps1                      TourAPI 목록만 끝까지(약 275회 호출, 5분쯤)
 #   .\scripts\collect.ps1 -ListPages 1 -DetailItems 3   TourAPI 목록은 범위마다 1쪽, 상세는 3건(시험용)
 #   .\scripts\collect.ps1 -ListPages 0 -DetailItems 100 TourAPI 목록 없이 상세만 100건(대상마다 4회 호출)
+#   .\scripts\collect.ps1 -Hidden              TourAPI가 비표출(showflag=0)로 돌린 대상을 찾아 숨긴다(약 145회 호출). 목록·상세는 받지 않는다
 #   .\scripts\collect.ps1 -Source museum       전국박물관미술관정보표준데이터를 끝까지(약 54회 호출, 1분쯤)
 #   .\scripts\collect.ps1 -Source museum -ListPages 1   박물관 표준데이터 1쪽만(시험용)
 #   .\scripts\collect.ps1 -Source festival     전국문화축제표준데이터를 끝까지(약 70회 호출, 1분 반쯤). 끝난 회차는 담지 않는다
@@ -19,6 +20,7 @@ param(
     [int]$DailyLimit = 0,        # 0이면 원천의 기본 상한
     [switch]$Force,
     [switch]$Reprocess   # 원천을 부르지 않고, 저장해 둔 원문으로 가공한 값만 다시 만든다(가공 규칙을 고친 뒤)
+    [switch]$Hidden       # TourAPI만. 비표출 대상을 찾아 숨긴다
 )
 
 if ($DailyLimit -le 0) {
@@ -28,6 +30,7 @@ if ($DailyLimit -le 0) {
 $arguments = "--collect.run=$Source --collect.list-pages=$ListPages --collect.detail-items=$DetailItems " +
     "--collect.daily-limit=$DailyLimit --collect.force=$($Force.IsPresent.ToString().ToLower()) " +
     "--collect.reprocess=$($Reprocess.IsPresent.ToString().ToLower()) " +
+    "--collect.hidden=$($Hidden.IsPresent.ToString().ToLower()) " +
     "--spring.main.web-application-type=none"   # 웹 서버(8080)는 띄우지 않는다
 
 Push-Location (Join-Path $PSScriptRoot '..\server')

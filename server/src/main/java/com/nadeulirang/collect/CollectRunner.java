@@ -35,6 +35,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final int dailyLimit;
 	private final boolean force;
 	private final boolean reprocess;
+	private final boolean hidden;
 	private final String key;
 
 	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker,
@@ -43,6 +44,7 @@ public class CollectRunner implements ApplicationRunner {
 			@Value("${collect.list-pages:1000}") int listPages,
 			@Value("${collect.detail-items:0}") int detailItems, @Value("${collect.daily-limit:800}") int dailyLimit,
 			@Value("${collect.force:false}") boolean force, @Value("${collect.reprocess:false}") boolean reprocess,
+			@Value("${collect.hidden:false}") boolean hidden,
 			@Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
 		this.tourApi = tourApi;
 		this.standard = standard;
@@ -56,6 +58,7 @@ public class CollectRunner implements ApplicationRunner {
 		this.dailyLimit = dailyLimit;
 		this.force = force;
 		this.reprocess = reprocess;
+		this.hidden = hidden;
 		this.key = key;
 	}
 
@@ -88,6 +91,12 @@ public class CollectRunner implements ApplicationRunner {
 	private void runTourApi() {
 		if (reprocess) {
 			log.info("TourAPI 다시 가공 끝: {}건(원천 호출 없음)", tourApi.reprocess());
+			return;
+		}
+		if (hidden) {
+			TourApiCollector.Result result = tourApi.syncHidden(listPages, dailyLimit);
+			log.info("TourAPI 숨김 확인 끝: 호출 {}회, 비표출 {}행, 새로 숨긴 대상 {}건{}", result.calls(), result.listRows(), result.detailItems(),
+					stopped(result.stoppedBy()));
 			return;
 		}
 		TourApiCollector.Result result = tourApi.run(listPages, detailItems, dailyLimit, force);

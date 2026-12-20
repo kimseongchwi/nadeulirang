@@ -6,10 +6,11 @@
 
 - 2026-11-24에 처음부터 다시 시작했다. 기획서 → 디자인 시스템 → 화면 목업 순서로 진행했다.
 - 2026-12-18에 프로젝트 뼈대(기획서 7장 3단계)를 만들었다. 웹·서버·DB가 로컬에서 이어진다.
-- 2026-12-18에 4단계 수집과 가공을 TourAPI 한 원천부터 시작했다. 테이블 4개(Flyway), 데이터 규칙과 테스트, TourAPI 목록·상세 수집(`scripts/collect.ps1`)이 있다. 남은 것: 잇기 후보 검토(박물관 174쌍), 상세 전국 수집(하루 상한 때문에 여러 날), `showflag` 숨김, 기간(period)·신선도 계산.
+- 2026-12-18에 4단계 수집과 가공을 TourAPI 한 원천부터 시작했다. 테이블 4개(Flyway), 데이터 규칙과 테스트, TourAPI 목록·상세 수집(`scripts/collect.ps1`)이 있다. 남은 것: 잇기 후보 검토(박물관 174쌍), 상세 전국 수집(4,634건 중 178건 받음. 하루 200건이 한계라 20일 넘게 걸린다).
 - 2026-12-20에 두 번째 원천 전국박물관미술관정보표준데이터를 붙였다(`.\scripts\collect.ps1 -Source museum`). 로컬 DB에 1,073행, 시설 1,039곳이 있다. TourAPI 박물관과 잇는 명령(`scripts/link.ps1`)을 만들었고 후보 465쌍 중 이름·주소가 같은 291쌍을 묶음으로 확정해 `place` 286곳으로 묶었다. 나머지 174쌍은 한 쌍씩 검토해야 하며 아직 하지 않았다.
 - 2026-12-20에 세 번째 원천 전국문화축제표준데이터를 붙였다(`.\scripts\collect.ps1 -Source festival`). 전체 1,384행 중 끝나지 않은 회차 28건만 담았다. TourAPI 축제·행사와의 잇기 후보 5쌍은 모두 같음으로 확정해 묶었다(주소 충돌 5곳, 일정 충돌 1곳).
 - 2026-12-20에 네 번째 원천 한눈에보는문화정보를 붙였다(`.\scripts\collect.ps1 -Source culture -DetailItems 200`). 전시 201건을 상세까지 받았다. 네 원천이 모두 붙었다. 요금은 무료 156건, 미확인 45건이다.
+- 2026-12-20에 기간(`Periods`)·신선도(`Freshness`) 규칙과 TourAPI 비표출 숨김(`.\scripts\collect.ps1 -Hidden`, `source_item.hidden`, 마이그레이션 V2)을 만들었다. 숨김은 2건이고, 행사 범위는 예산이 모자라 끝까지 확인하지 못했다.
 - 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
 - 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 디자인 시스템과 목업은 첫판이며 사용자 확인 전이다.
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
@@ -43,8 +44,8 @@
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
-- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
-- `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
+- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`·`Periods`·`Freshness`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
+- `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, `-Hidden`은 비표출 대상 숨김만, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
 - `scripts/link.ps1`: TourAPI의 대상과 표준데이터의 대상 가운데 같은 곳을 잇는다(원천 호출 없음). `candidates`는 후보를 `.local/links/`에 내놓고, `apply`는 검토 파일(`server/src/main/resources/links/museum.tsv`, `festival.tsv`)의 '같음'만 같은 `place`로 묶는다. 기본은 박물관이고 `-Target festival`이 축제·행사, `-Target exhibition`이 전시다. 규칙은 `Links`, 흐름은 `SourceLinker`에 있다.
 - `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5432`, 계정 `postgres`, DB `nadeulirang`, 비밀번호 없음(로컬 전용).
 - 실행 순서(PowerShell, 저장소 루트 기준)
@@ -121,3 +122,5 @@
 - 2026-12-20 · 전국문화축제표준데이터를 붙였다. 원천 이름은 `FESTIVAL_STD`, 종류는 모두 축제(`FESTIVAL`)다. 대상은 회차(이름·주소·주관기관·시작일·종료일·장소)이고, 끝난 회차는 TourAPI 행사와 같이 새로 담지 않는다. 요금 필드가 없어 요금은 모두 미확인이다. 잇기는 TourAPI의 축제와 행사를 함께 견주고, 기간이 하루도 겹치지 않으면 다른 회차로 보아 후보에서 뺀다. 묶인 뒤 기간이 다르면 일정 충돌이다.
 - 2026-12-20 · 한눈에보는문화정보를 붙였다. 원천 이름은 `CULTURE_INFO`, 전시 분야(`realm2`, `realmCode=D000`)만 받고 상세(`detail2`)에서 주소·전화·요금을 채운다. 응답이 XML이라 JDK의 XML 읽기로 JSON 행으로 바꾼다(의존성 추가 없음). 사진은 이용 조건 미확인이라 쓰지 않는다. 하루 한도가 안내되지 않아 자체 상한은 TourAPI와 같은 24시간 800회다. 전시와 그 전시가 열리는 박물관은 잇지 않는다.
 - 2026-12-20 · 요금 글자가 정확히 `무료` 하나인 값은 무료로 본다('정하지 않았다'던 2026-12-18 줄이 정해졌다). `군민 무료`, `무료 전시`처럼 다른 말이 붙으면 지금처럼 미확인이다. `무료`와 `0`은 뜻이 같아 충돌이 아니다. 저장된 원문으로 다시 가공해 문화정보 156건, TourAPI 3건이 무료가 됐다.
+- 2026-12-20 · 기간은 저장하지 않고 조회할 때마다 서울 날짜로 계산한다(`Periods`). 취소·종료 확정은 사람이 정한 기록을 둘 곳이 아직 없어 만들지 않았다. 상세는 받은 적 없는 것을 먼저 받고, 받은 지 행사 7일·시설 30일이 되면 다시 받는다. 숨긴 대상과 이미 끝난 행사는 다시 받지 않는다.
+- 2026-12-20 · TourAPI 비표출(`showflag=0`)은 동기화 목록(`areaBasedSyncList2`)으로만 알 수 있어 `-Hidden`으로 따로 돌린다(약 145회). 숨김은 취소가 아니며 값과 원문은 그대로 둔다. 비표출 목록을 끝까지 받았을 때만, 거기 없던 대상의 숨김을 푼다. 일반 목록에 나온다는 것만으로는 풀지 않는다.

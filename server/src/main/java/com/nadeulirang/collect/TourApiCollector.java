@@ -5,10 +5,12 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -37,6 +39,7 @@ public class TourApiCollector {
 	private static final DateTimeFormatter COMPACT = DateTimeFormatter.BASIC_ISO_DATE;
 	private static final ObjectMapper JSON = new ObjectMapper();
 	private static final List<String> LIST_OPERATIONS = List.of("searchFestival2", "areaBasedList2");
+	private static final String SYNC_OPERATION = "areaBasedSyncList2";
 	private static final List<String> DETAIL_OPERATIONS = List.of("detailCommon2", "detailIntro2", "detailInfo2", "detailImage2");
 
 	private final TourApiClient client;
@@ -109,6 +112,83 @@ public class TourApiCollector {
 			}
 		}
 		return count;
+	}
+
+	/**
+	 * 원천이 비표출(showflag=0)로 돌린 대상을 찾아 숨긴다(docs/data.md '실패·빈 응답·상태').
+	 *
+	 * 문제: 비표출 대상은 일반 목록에서 그냥 빠진다. 빠졌다는 것만으로는 숨김인지 알 수 없고, 취소로 보아서도 안 된다.
+	 * 흐름: 동기화 목록(areaBasedSyncList2)에 showflag=0을 주어 받고, 우리가 가진 대상이면 숨김으로 표시한다. 새 대상은 만들지 않는다.
+	 * 선택: 숨김은 취소가 아니다. 값과 원문은 그대로 둔다. 세 범위를 끝까지 받았을 때만, 이번 비표출 목록에 없던 대상의 숨김을 푼다.
+	 *       중간에 끊기면 풀지 않는다(모르는 채로 다시 보여 주지 않는다).
+	 *       호출이 많아(2026-12-20 기준 약 145회) 수집 때마다 하지 않고 따로 돌린다.
+	 */
+	public Result syncHidden(int listPages, int dailyLimit) {
+		this.dailyLimit = dailyLimit;
+		this.calls = 0;
+		int rows = 0;
+		int hidden = 0;
+		// 세 범위를 모두 마지막 쪽까지 받았는가. 그럴 때만 숨김을 푼다.
+		int finished = 0;
+		Set<String> seen = new HashSet<>();
+		try {
+			for (Map<String, String> scope : hiddenScopes()) {
+				Map<String, String> params = new LinkedHashMap<>(scope);
+				for (int pageNo = 1; pageNo <= listPages; pageNo++) {
+					params.put("numOfRows", String.valueOf(TourApiResponse.MAX_ROWS));
+					params.put("pageNo", String.valueOf(pageNo));
+					Page page;
+					try {
+						page = call(SYNC_OPERATION, params);
+					}
+					catch (SourceException e) {
+						log.warn("숨김 목록 {}쪽 실패: {}", pageNo, e.code());
+						break;
+					}
+					for (JsonNode row : page.items()) {
+						String sourceId = TourApiMapper.text(row, "contentid");
+						// 조건을 주었어도 행의 값을 다시 본다. 0이 아닌 행은 숨기지 않는다.
+						if (sourceId == null || !"0".equals(TourApiMapper.text(row, "showflag"))) {
+							continue;
+						}
+						rows++;
+						seen.add(sourceId);
+						hidden += store.markHidden(SOURCE, sourceId);
+					}
+					if (page.items().isEmpty() || pageNo * TourApiResponse.MAX_ROWS >= page.totalCount()) {
+						finished++;
+						break;
+					}
+				}
+			}
+			if (finished == hiddenScopes().size()) {
+				int shown = store.unhideExcept(SOURCE, seen);
+				log.info("비표출 목록에 없어 숨김을 푼 대상 {}건", shown);
+			}
+			return new Result(calls, rows, hidden, null);
+		}
+		catch (Stop stop) {
+			return new Result(calls, rows, hidden, stop.getMessage());
+		}
+	}
+
+	/** 숨김을 찾는 범위. 목록 범위 세 가지와 같은 종류다. 행사는 기간 조건이 없어 지난 행사까지 온다. */
+	static List<Map<String, String>> hiddenScopes() {
+		Map<String, String> events = new LinkedHashMap<>();
+		events.put("showflag", "0");
+		events.put("contentTypeId", "15");
+		Map<String, String> museums = new LinkedHashMap<>();
+		museums.put("showflag", "0");
+		museums.put("contentTypeId", "14");
+		museums.put("lclsSystm1", "VE");
+		museums.put("lclsSystm2", "VE07");
+		museums.put("lclsSystm3", "VE070100");
+		Map<String, String> sites = new LinkedHashMap<>();
+		sites.put("showflag", "0");
+		sites.put("contentTypeId", "12");
+		sites.put("lclsSystm1", "HS");
+		// 적은 것부터 받는다. 상한에 닿아 끊겨도 박물관·문화관광지는 끝난다.
+		return List.of(museums, sites, events);
 	}
 
 	/** 목록 범위 세 가지(docs/data.md '목록 범위'). 첫 항목 "operation"은 오퍼레이션 이름이고 나머지는 조건이다. */
