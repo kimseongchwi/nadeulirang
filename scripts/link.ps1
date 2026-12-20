@@ -1,4 +1,4 @@
-# TourAPI의 대상과 표준데이터의 대상 가운데 같은 곳을 잇는다. 원천은 부르지 않는다. 먼저 .\scripts\db.ps1 start 로 DB를 켠다.
+﻿# TourAPI의 대상과 표준데이터의 대상 가운데 같은 곳을 잇는다. 원천은 부르지 않는다. 먼저 .\scripts\db.ps1 start 로 DB를 켠다.
 #
 #   .\scripts\link.ps1 candidates                    박물관: 아직 검토하지 않은 후보를 .local\links\museum-candidates.tsv 로 내놓는다
 #   .\scripts\link.ps1 apply                         박물관: 검토 파일(server\src\main\resources\links\museum.tsv)의 '같음'만 묶는다

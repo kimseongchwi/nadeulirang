@@ -1,76 +1,172 @@
+import { io } from "next/cache";
+import Link from "next/link";
 import { Suspense } from "react";
+import { HomeControls, type When } from "@/components/HomeControls";
+import { PlaceCard, PlaceCardSkeleton } from "@/components/PlaceCard";
+import { DATED_KINDS, PERMANENT_KINDS, fetchPlaces, fetchRegions, type Kind, type Page } from "@/lib/api";
+import { dateRange, isDate, seoulToday, thisWeekend } from "@/lib/dates";
 import styles from "./page.module.css";
 
 /*
- * 뼈대 단계의 첫 화면: 웹 → 서버 → DB가 이어졌는지 보여 준다.
- * 홈 화면(기획서 3장)은 화면 만들기 단계에서 이 파일을 바꿔 만든다.
+ * 홈(기획서 3장, 목업 '홈'): 그날 그곳에 열리는 것을 바로 본다.
  *
- * 흐름: 이 페이지는 서버 컴포넌트다. Next.js 서버가 Spring 서버의 /api/health를 부르고,
- *       그 결과를 HTML로 만들어 브라우저에 보낸다. 브라우저는 Spring 서버를 직접 부르지 않는다.
- * 선택: 상태는 요청할 때마다 새로 읽어야 하므로 캐시하지 않고 <Suspense>로 감싼다.
- *       Next.js 16(Cache Components)에서는 캐시하지 않는 읽기를 Suspense 안에 두어야
- *       나머지 화면을 먼저 보낼 수 있다.
+ * 흐름: 주소의 조건(when, from, to, region)을 읽는다 → Next.js 서버가 Spring 서버의 /api/places를 세 번 부른다
+ *       (기간이 있는 것, 늘 여는 곳, 곧 시작하는 것) → 카드로 그려 브라우저에 보낸다.
+ * 선택: 조건이 없으면 '오늘·전국'이다. 조건을 주소에 두어서 새로 고침·뒤로 가기·링크 공유가 그대로 된다.
+ *       주소를 읽는 부분은 요청마다 달라지므로 <Suspense> 안에 둔다. 제목은 그 밖에 있어 먼저 보인다(Next.js 16 Cache Components).
+ *       구간마다 따로 <Suspense>를 두어, 먼저 온 구간부터 보이고 늦는 구간은 카드 모양 자리를 보여 준다.
  */
 
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
+/** 홈의 구간마다 보여 주는 카드 수. 전부는 찾기에서 본다. */
+const TODAY_LIMIT = 10;
+const OTHER_LIMIT = 5;
 
-type Health = { status: string; db: boolean; time: string };
+type Query = { [key: string]: string | string[] | undefined };
 
-async function readHealth(): Promise<Health | null> {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/health`, {
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as Health;
-  } catch {
-    // 서버가 꺼져 있으면 연결 자체가 실패한다. 화면에는 '꺼짐'으로만 알린다.
-    return null;
-  }
+function one(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
-async function ServerStatus() {
-  const health = await readHealth();
-  const server = health !== null;
-  const db = health?.db === true;
+/** 주소의 조건을 읽는다. 잘못된 값은 버리고 기본값(오늘)으로 본다. */
+function readWhen(query: Query, today: string): When {
+  if (one(query.when) === "weekend") return { mode: "weekend", ...thisWeekend(today) };
+  const from = one(query.from);
+  const to = one(query.to) ?? from;
+  if (isDate(from) && isDate(to) && from <= to && to >= today) {
+    if (from === today && to === today) return { mode: "today", from, to };
+    return { mode: "custom", from, to };
+  }
+  return { mode: "today", from: today, to: today };
+}
+
+export default function Home(props: PageProps<"/">) {
   return (
-    <dl className={styles.status}>
-      <div className={styles.row}>
-        <dt>웹 (Next.js)</dt>
-        <dd className={styles.on}>켜짐</dd>
-      </div>
-      <div className={styles.row}>
-        <dt>서버 (Spring Boot)</dt>
-        <dd className={server ? styles.on : styles.off}>
-          {server ? "켜짐" : "꺼짐"}
-        </dd>
-      </div>
-      <div className={styles.row}>
-        <dt>DB (PostgreSQL)</dt>
-        <dd className={db ? styles.on : styles.off}>
-          {db ? "켜짐" : server ? "꺼짐" : "서버가 꺼져 있어 알 수 없음"}
-        </dd>
-      </div>
-      {health && (
-        <div className={styles.row}>
-          <dt>서버 시각</dt>
-          <dd>{health.time}</dd>
-        </div>
-      )}
-    </dl>
+    <main className={styles.page}>
+      <h1 className={styles.brand}>나들이랑</h1>
+      <Suspense fallback={<SectionSkeleton title="오늘 열리는 것" />}>
+        <HomeContent searchParams={props.searchParams} />
+      </Suspense>
+    </main>
   );
 }
 
-export default function Home() {
+async function HomeContent({ searchParams }: { searchParams: Promise<Query> }) {
+  const query = await searchParams;
+  // '오늘'은 요청할 때마다 새로 읽어야 한다. io()는 "여기부터는 미리 만들어 두지 말라"고 Next.js에 알린다.
+  // 이 줄이 없으면 미리 만든 화면에 그때의 날짜가 굳어 버릴 수 있어 Next.js가 오류로 막는다.
+  await io();
+  const today = seoulToday();
+  const when = readWhen(query, today);
+  const regions = (await fetchRegions()) ?? [];
+  const regionCode = one(query.region);
+  const region = regions.some((r) => r.code === regionCode) ? (regionCode as string) : null;
+
+  const whenTitle =
+    when.mode === "today" ? "오늘" : when.mode === "weekend" ? "이번 주말에" : `${dateRange(when.from, when.to)}에`;
+
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>나들이랑</h1>
-      <p className={styles.lead}>
-        프로젝트 뼈대다. 아래 세 가지가 모두 켜짐이면 개발을 시작할 수 있다.
-      </p>
-      <Suspense fallback={<p className={styles.lead}>상태를 확인하는 중…</p>}>
-        <ServerStatus />
+    <>
+      <div className={styles.controls}>
+        <HomeControls today={today} when={when} region={region} regions={regions} />
+      </div>
+      <Suspense fallback={<SectionSkeleton title={`${whenTitle} 열리는 것`} />}>
+        <Section
+          title={`${whenTitle} 열리는 것`}
+          unit="축제·행사·전시"
+          empty="이 날짜와 지역에는 열리는 축제·행사·전시가 없어요."
+          today={today}
+          limit={TODAY_LIMIT}
+          kinds={DATED_KINDS}
+          page={fetchPlaces({ from: when.from, to: when.to, region: region ?? undefined, kinds: DATED_KINDS, limit: TODAY_LIMIT })}
+          more={{ from: when.from, to: when.to, region }}
+        />
       </Suspense>
-    </main>
+      <Suspense fallback={<SectionSkeleton title="늘 여는 곳" />}>
+        <Section
+          title="늘 여는 곳"
+          unit="박물관·문화관광지"
+          empty="이 지역에는 박물관·문화관광지가 없어요."
+          today={today}
+          limit={OTHER_LIMIT}
+          kinds={PERMANENT_KINDS}
+          page={fetchPlaces({ region: region ?? undefined, kinds: PERMANENT_KINDS, limit: OTHER_LIMIT })}
+          more={{ region }}
+        />
+      </Suspense>
+      <Suspense fallback={<SectionSkeleton title="곧 시작하는 것" />}>
+        <Section
+          title="곧 시작하는 것"
+          unit="2주 안에 시작"
+          empty="2주 안에 시작하는 축제·행사·전시가 없어요."
+          today={today}
+          limit={OTHER_LIMIT}
+          kinds={DATED_KINDS}
+          page={fetchPlaces({ from: when.to, soon: true, region: region ?? undefined, sort: "starting", limit: OTHER_LIMIT })}
+          more={null}
+        />
+      </Suspense>
+    </>
+  );
+}
+
+type SectionProps = {
+  title: string;
+  unit: string;
+  empty: string;
+  today: string;
+  limit: number;
+  kinds: Kind[];
+  page: Promise<Page | null>;
+  /** '모두 보기'가 찾기로 넘기는 조건. 없으면 링크를 내지 않는다. */
+  more: { from?: string; to?: string; region: string | null } | null;
+};
+
+async function Section({ title, unit, empty, today, limit, kinds, page, more }: SectionProps) {
+  const result = await page;
+  let moreHref: string | null = null;
+  if (more && result && result.total > limit) {
+    const params = new URLSearchParams({ kinds: kinds.join(",") });
+    if (more.from) params.set("from", more.from);
+    if (more.to) params.set("to", more.to);
+    if (more.region) params.set("region", more.region);
+    moreHref = `/search?${params}`;
+  }
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHead}>
+        <h2 className={styles.sectionTitle}>{title}</h2>
+        {result && (
+          <span className={styles.count}>
+            {unit} {result.total.toLocaleString("ko-KR")}곳
+          </span>
+        )}
+      </div>
+      {result === null ? (
+        <p className={styles.notice} role="status">
+          목록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
+        </p>
+      ) : result.items.length === 0 ? (
+        <p className={styles.notice}>{empty}</p>
+      ) : (
+        result.items.map((card) => <PlaceCard key={card.id} card={card} today={today} />)
+      )}
+      {moreHref && (
+        <Link href={moreHref} className={styles.more}>
+          {result?.total.toLocaleString("ko-KR")}곳 모두 보기
+        </Link>
+      )}
+    </section>
+  );
+}
+
+function SectionSkeleton({ title }: { title: string }) {
+  return (
+    <section className={styles.section} aria-busy="true">
+      <div className={styles.sectionHead}>
+        <h2 className={styles.sectionTitle}>{title}</h2>
+      </div>
+      <PlaceCardSkeleton />
+      <PlaceCardSkeleton />
+    </section>
   );
 }

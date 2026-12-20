@@ -1,4 +1,4 @@
-# 수집을 한 번 돌린다. 먼저 .\scripts\db.ps1 start 로 DB를 켠다.
+﻿# 수집을 한 번 돌린다. 먼저 .\scripts\db.ps1 start 로 DB를 켠다.
 #
 #   .\scripts\collect.ps1                      TourAPI 목록만 끝까지(약 275회 호출, 5분쯤)
 #   .\scripts\collect.ps1 -ListPages 1 -DetailItems 3   TourAPI 목록은 범위마다 1쪽, 상세는 3건(시험용)
@@ -21,7 +21,7 @@ param(
     [int]$DetailItems = 0,       # TourAPI와 한눈에보는문화정보에 쓴다. 표준데이터는 목록이 전부다
     [int]$DailyLimit = 0,        # 0이면 원천의 기본 상한
     [switch]$Force,
-    [switch]$Reprocess   # 원천을 부르지 않고, 저장해 둔 원문으로 가공한 값만 다시 만든다(가공 규칙을 고친 뒤)
+    [switch]$Reprocess,  # 원천을 부르지 않고, 저장해 둔 원문으로 가공한 값만 다시 만든다(가공 규칙을 고친 뒤)
     [switch]$Hidden       # TourAPI만. 비표출 대상을 찾아 숨긴다
 )
 

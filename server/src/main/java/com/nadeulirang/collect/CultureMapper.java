@@ -74,9 +74,7 @@ public final class CultureMapper {
 
 	/** 원천은 제목의 꺾쇠·따옴표를 한 번 더 감싸 보낸다(&amp;lt; 등). 글자로 되돌린다. 화면에서는 HTML이 아니라 텍스트로만 쓴다. */
 	static String unescape(String text) {
-		return text == null ? null
-				: text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
-						.replace("&amp;", "&");
+		return text == null ? null : Texts.unescape(text);
 	}
 
 	private static String text(JsonNode node, String field) {

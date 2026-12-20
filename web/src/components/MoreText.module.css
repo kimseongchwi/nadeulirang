@@ -1,0 +1,24 @@
+.text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.folded {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.more {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  align-self: flex-start;
+  color: var(--primary);
+  font-weight: 600;
+}

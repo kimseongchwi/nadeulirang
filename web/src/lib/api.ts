@@ -1,0 +1,137 @@
+/*
+ * Spring 서버의 조회 API를 부른다. 서버 컴포넌트에서만 쓴다(브라우저는 Spring 서버를 직접 부르지 않는다).
+ *
+ * 흐름: Next.js 서버 → GET {API_BASE_URL}/api/places → 저장해 둔 값(JSON). 원천 API는 어디서도 부르지 않는다.
+ * 선택: 목록은 날짜가 바뀌면 달라지므로 캐시하지 않고 요청할 때마다 읽는다.
+ *       실패하면 예외를 던지지 않고 null을 돌려주어, 화면이 '불러오지 못함'을 보여 주게 한다.
+ */
+
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
+
+export type Kind = "FESTIVAL" | "EVENT" | "EXHIBITION" | "MUSEUM" | "CULTURAL_SITE";
+export type Period = "ONGOING" | "UPCOMING" | "PERMANENT" | "ENDED" | "CANCELLED" | "UNKNOWN";
+export type FeeStatus = "FREE" | "PAID" | "UNKNOWN";
+
+/** 목록 카드 한 장. 서버의 PlaceQueries.Card와 같은 모양이다. */
+export type Card = {
+  id: number;
+  kind: Kind;
+  title: string | null;
+  region: string | null;
+  regionName: string | null;
+  addr1: string | null;
+  addressConflict: boolean;
+  imageUrl: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  scheduleConflict: boolean;
+  period: Period;
+  feeStatus: FeeStatus;
+  feeAmount: number | null;
+  feeConflict: boolean;
+  distanceMeters: number | null;
+  stale: boolean;
+};
+
+export type Page = { total: number; items: Card[]; nextOffset: number | null };
+
+export type Region = { code: string; name: string };
+
+export type PlaceQuery = {
+  from?: string;
+  to?: string;
+  soon?: boolean;
+  region?: string;
+  kinds?: Kind[];
+  free?: boolean;
+  q?: string;
+  sort?: "ending" | "starting" | "near";
+  /** "위도,경도". 서버가 약 100m로 뭉개 거리 계산에만 쓴다. */
+  near?: string;
+  offset?: number;
+  limit?: number;
+};
+
+/** 기간이 있는 종류와 늘 여는 종류. 홈의 구간을 나누는 데 쓴다. */
+export const DATED_KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION"];
+export const PERMANENT_KINDS: Kind[] = ["MUSEUM", "CULTURAL_SITE"];
+
+async function read<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    // 서버가 꺼져 있거나 늦다. 이유는 화면에 싣지 않는다.
+    return null;
+  }
+}
+
+export function fetchPlaces(query: PlaceQuery): Promise<Page | null> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === false) continue;
+    params.set(key, Array.isArray(value) ? value.join(",") : String(value));
+  }
+  return read<Page>(`/api/places?${params}`);
+}
+
+/** 상세에만 쓰는 값. 서버가 원문에서 꺼내 글자로 다듬어 준다(Extras). 없으면 null이다. */
+export type Extras = {
+  venue: string | null;
+  hours: string | null;
+  closed: string | null;
+  feeNote: string | null;
+  parking: string | null;
+  transit: string | null;
+  homepage: string | null;
+  overview: string | null;
+  images: string[];
+};
+
+/** 한 원천이 준 값. 원천끼리 달라도 하나로 합치지 않고 따로 온다. */
+export type SourceValue = {
+  source: string;
+  sourceName: string;
+  title: string | null;
+  addr1: string | null;
+  addr2: string | null;
+  tel: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  scheduleConflict: boolean;
+  feeText: string | null;
+  feeStatus: FeeStatus;
+  feeAmount: number | null;
+  feeConflict: boolean;
+  sourceModified: string | null;
+  fetchedAt: string | null;
+  stale: boolean;
+  extras: Extras;
+};
+
+export type Detail = {
+  card: Card;
+  longitude: number | null;
+  latitude: number | null;
+  tel: string | null;
+  hidden: boolean;
+  lastFetchedAt: string | null;
+  sources: SourceValue[];
+};
+
+/** 상세 한 곳. 없는 번호면 "missing", 서버가 답하지 못하면 null이다(둘은 화면이 다르다). */
+export async function fetchPlace(id: number): Promise<Detail | "missing" | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/places/${id}`, { signal: AbortSignal.timeout(5000) });
+    if (res.status === 404) return "missing";
+    if (!res.ok) return null;
+    return (await res.json()) as Detail;
+  } catch {
+    return null;
+  }
+}
+
+export function fetchRegions(): Promise<Region[] | null> {
+  return read<Region[]>("/api/regions");
+}

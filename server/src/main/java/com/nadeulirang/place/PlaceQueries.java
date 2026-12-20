@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,11 +16,16 @@ import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.nadeulirang.collect.Extras;
 import com.nadeulirang.collect.Freshness;
 import com.nadeulirang.collect.Kind;
 import com.nadeulirang.collect.Periods;
 import com.nadeulirang.collect.Periods.Period;
 import com.nadeulirang.collect.Regions;
+import com.nadeulirang.collect.Texts;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * 화면이 쓰는 조회. 저장해 둔 값만 읽고 원천은 부르지 않는다.
@@ -52,7 +58,7 @@ public class PlaceQueries {
 	/** 한 원천이 이 대상에 대해 말한 값. 상세에서 출처와 함께 보여 준다. */
 	public record SourceValue(String source, String sourceName, String title, String addr1, String addr2, String tel, LocalDate startDate,
 			LocalDate endDate, boolean scheduleConflict, String feeText, String feeStatus, BigDecimal feeAmount, boolean feeConflict,
-			LocalDateTime sourceModified, OffsetDateTime fetchedAt, boolean stale) {
+			LocalDateTime sourceModified, OffsetDateTime fetchedAt, boolean stale, Extras extras) {
 	}
 
 	public record Detail(Card card, BigDecimal longitude, BigDecimal latitude, String tel, boolean hidden, OffsetDateTime lastFetchedAt,
@@ -68,9 +74,11 @@ public class PlaceQueries {
 			    + cos(radians(:lat)) * cos(radians(latitude::float8)) * power(sin(radians(longitude::float8 - :lng) / 2), 2))))""";
 
 	private final JdbcClient jdbc;
+	private final ObjectMapper json;
 
-	public PlaceQueries(JdbcClient jdbc) {
+	public PlaceQueries(JdbcClient jdbc, ObjectMapper json) {
 		this.jdbc = jdbc;
+		this.json = json;
 	}
 
 	public Page list(Search search) {
@@ -158,10 +166,26 @@ public class PlaceQueries {
 			return new SourceValue(rs.getString("source"), SOURCE_NAMES.getOrDefault(rs.getString("source"), rs.getString("source")),
 					rs.getString("title"), rs.getString("addr1"), rs.getString("addr2"), rs.getString("tel"),
 					rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class),
-					rs.getBoolean("schedule_conflict"), rs.getString("fee_text"), rs.getString("fee_status"),
+					rs.getBoolean("schedule_conflict"), Texts.plain(rs.getString("fee_text")), rs.getString("fee_status"),
 					rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), rs.getObject("source_modified", LocalDateTime.class),
-					fetchedAt, Freshness.stale(kind, fetchedAt, now));
+					fetchedAt, Freshness.stale(kind, fetchedAt, now), extras(rs.getString("source"), rs.getString("source_id")));
 		}).list();
+	}
+
+	/**
+	 * 상세에만 쓰는 값(운영시간·소개 등)을 저장해 둔 원문에서 꺼낸다. 원천 API는 부르지 않는다.
+	 * 같은 오퍼레이션의 원문이 여러 개면 받은 순서대로 넘기고, 무엇을 쓸지는 {@link Extras}가 정한다.
+	 */
+	private Extras extras(String source, String sourceId) {
+		Map<String, List<JsonNode>> records = new HashMap<>();
+		jdbc.sql("""
+				select operation, payload::text as payload from source_record
+				where source = :source and source_id = :sourceId order by last_fetched_at, id""").param("source", source)
+				.param("sourceId", sourceId)
+				.query((rs, rowNum) -> records.computeIfAbsent(rs.getString("operation"), key -> new ArrayList<>())
+						.add(json.readTree(rs.getString("payload"))))
+				.list();
+		return Extras.of(source, records);
 	}
 
 	private static Card card(ResultSet rs, LocalDate today, OffsetDateTime now) throws SQLException {

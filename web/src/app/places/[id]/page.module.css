@@ -1,0 +1,246 @@
+.bar {
+  display: flex;
+  align-items: center;
+  padding: 6px var(--space-2);
+}
+
+.noPhoto {
+  height: 160px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.main {
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.kind,
+.badge,
+.ended,
+.tag,
+.conflict {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.kind {
+  color: var(--primary);
+}
+
+.badge {
+  background: var(--sun);
+  color: var(--on-sun);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.ended {
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  color: var(--ink-2);
+}
+
+.action {
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.infoBox {
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.infoBox svg {
+  flex: none;
+  color: var(--primary);
+  margin-top: 1px;
+}
+
+.warnBox {
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+}
+
+.rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.row dt {
+  width: 68px;
+  flex: none;
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+  color: var(--ink-2);
+}
+
+.row dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* 원천 문장의 줄바꿈을 그대로 보여 준다. */
+.value,
+.overview {
+  display: flex;
+  flex-direction: column;
+}
+
+.unknown {
+  color: var(--ink-2);
+}
+
+.conflict {
+  color: var(--warn);
+}
+
+.tag {
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.small {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+}
+
+.link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-all;
+  /* 누르는 자리는 44px로 두되, 글자는 왼쪽 이름표와 같은 높이에 오게 위아래로 당긴다((44 - 22) / 2). */
+  margin: -11px 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.h2 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+
+.checked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.stale {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.notice {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink-2);
+}
+
+.bone {
+  display: block;
+  height: 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.boneShort {
+  width: 20%;
+}
+
+.boneTitle {
+  width: 70%;
+  height: 2rem;
+}
+
+.action:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

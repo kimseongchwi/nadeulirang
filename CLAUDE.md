@@ -5,6 +5,8 @@
 ## 지금 단계
 
 - 2026-11-24에 처음부터 다시 시작했다. 기획서 → 디자인 시스템 → 화면 목업 순서로 진행했다.
+- 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
+- 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 기획서와 목업(화면·그림)은 사용자가 확인했다. 화면은 이 목업대로 만든다.
 - 2026-12-18에 프로젝트 뼈대(기획서 7장 3단계)를 만들었다. 웹·서버·DB가 로컬에서 이어진다.
 - 2026-12-18에 4단계 수집과 가공을 TourAPI 한 원천부터 시작했다. 테이블 4개(Flyway), 데이터 규칙과 테스트, TourAPI 목록·상세 수집(`scripts/collect.ps1`)이 있다. 남은 것: 잇기 후보 검토(박물관 174쌍), 상세 전국 수집(4,634건 중 178건 받음. 하루 200건이 한계라 20일 넘게 걸린다).
 - 2026-12-20에 두 번째 원천 전국박물관미술관정보표준데이터를 붙였다(`.\scripts\collect.ps1 -Source museum`). 로컬 DB에 1,073행, 시설 1,039곳이 있다. TourAPI 박물관과 잇는 명령(`scripts/link.ps1`)을 만들었고 후보 465쌍 중 이름·주소가 같은 291쌍을 묶음으로 확정해 `place` 286곳으로 묶었다. 나머지 174쌍은 한 쌍씩 검토해야 하며 아직 하지 않았다.
@@ -12,9 +14,10 @@
 - 2026-12-20에 네 번째 원천 한눈에보는문화정보를 붙였다(`.\scripts\collect.ps1 -Source culture -DetailItems 200`). 전시 201건을 상세까지 받았다. 네 원천이 모두 붙었다. 요금은 무료 156건, 미확인 45건이다.
 - 2026-12-20에 기간(`Periods`)·신선도(`Freshness`) 규칙과 TourAPI 비표출 숨김(`.\scripts\collect.ps1 -Hidden`, `source_item.hidden`, 마이그레이션 V2)을 만들었다. 숨김은 2건이고, 행사 범위는 예산이 모자라 끝까지 확인하지 못했다.
 - 2026-12-20에 5단계 조회 API를 만들었다. `GET /api/places`(목록·검색), `/api/places/{id}`(상세), `/api/regions`. 목록 카드 값은 `place` 테이블에 두고(마이그레이션 V3) 수집·잇기 명령이 끝날 때마다 다시 만든다. 운영시간·소개·홈페이지 등은 아직 주지 않는다.
-- 2026-12-16에 목표를 Google Play 출시로 바꿨다. 웹앱 하나(Next.js)를 만들고 Android에는 껍데기(TWA)를 씌운다. 웹도 도메인으로 연다.
-- 2026-12-16에 기획서·디자인 시스템·화면 목업을 기존 것을 보지 않고 처음부터 새로 만들었다. 디자인 시스템과 목업은 첫판이며 사용자 확인 전이다.
+- 2026-12-20에 6단계 화면 만들기를 바탕과 홈부터 시작했다. 하단 탭 4칸, 목록 카드, 홈(언제·어디 버튼과 날짜·지역 시트, 구간 셋)이 있다. 찾기·저장·더보기는 '준비 중' 자리만 있다. 목업에 있지만 아직 넣지 않은 것: 카드의 저장 버튼·'내 주변'(7단계), 광고 칸(9단계), 시트의 '실제로 있는 지역만' 안내. 목업에 없는데 더한 것: '곧 시작하는 것' 구간과 구간마다 '모두 보기'.
+- 2026-12-20에 상세 화면을 만들었다(`/places/{id}`). 사진 넘겨 보기, 정보 행(일정·장소·주소·운영시간·휴무·요금·주차·교통·연락처·홈페이지), 소개, 마지막 확인, 이 근처 다른 곳, 없는 곳 화면이 있다. 운영시간·소개 등은 서버가 원문에서 꺼내 준다(`Extras`). 목업에 있지만 아직 넣지 않은 것: 길찾기·주소 복사·일정에 넣기·공유·저장(7단계), '정보가 달라요'(문의와 함께), 광고 칸(9단계).
 - 지금은 로컬 개발 서버에서 만든다. 공개 서버는 기획서 7장의 8단계에서 정한다. 예전 Vercel·Neon·Hostless는 모두 삭제했다.
+- 다음 순서: 찾기 → 더보기·데이터 출처·개인정보 처리방침·상태 화면(6단계) → 기기 기능(7단계).
 
 ## 먼저 볼 것
 
@@ -22,6 +25,27 @@
 - [디자인 시스템](https://claude.ai/artifact/Ja1QCi61cAkkqnzeGjma28): 새 기획서를 기준으로 새로 만든 첫판(2026-12-16). 색 13개(밝은·어두운 화면), 글자 6단계, 간격 5단계, 모서리 3단계와 부품 규칙. 목업을 고치면서 바뀔 수 있다.
 - [화면 목업](https://claude.ai/artifact/QjJs2oaeog4x4kPVtL2gSV): 새로 그린 첫판(2026-12-16). 휴대폰 390px 화면 13장(홈, 홈 날짜·지역 시트, 홈 내 주변(어두운 화면), 찾기 결과, 찾기 조건 시트, 찾기 결과 없음, 상세 2종, 저장, 더보기, 데이터 출처, 개인정보 처리방침, 상태 모음)과 그림 3장(앱 아이콘, 파비콘, 피처 그래픽). 이름·날짜·요금·거리는 예시 값이다. 화면과 그림 모두 사용자가 확인했다(2026-12-16).
 - [docs/data.md](docs/data.md): 공공데이터 원천과 데이터 규칙. 수집·날짜·요금·사진을 다룰 때 읽는다.
+
+## 화면을 만들 때 (새 채팅·다른 모델도 같다)
+
+화면의 기준은 위의 화면 목업 하나다. 채팅이나 모델이 바뀌어도 이 목업을 읽고 그대로 옮긴다. 기억이나 짐작으로 화면을 새로 그리지 않는다.
+
+- 읽는 법: 목업은 claude.ai 아티팩트라 claude-artifacts 도구로 읽는다. `list_files`(slug `c02a6f8c-bbf7-4746-8c83-b993b0e07a7a`)로 파일을 보고 `read_file`로 `project/<이름>.dc.html`을 읽는다. 색·글자·간격 값은 `project/ds/nadeulirang/tokens.json`에 있고 `web/src/app/globals.css`에 이미 옮겨져 있다. 디자인 시스템 아티팩트는 이 도구로 읽히지 않을 수 있는데, 그때는 `tokens.json`을 기준으로 삼는다.
+- 목업 파일과 화면
+
+| 목업 파일 | 화면 | 주소 | 상태 |
+|---|---|---|---|
+| `Main`, `HomeSheet` | 홈, 날짜·지역 시트 | `/` | 만듦 |
+| `HomeNear` | 홈 내 주변(어두운 화면) | `/` | 7단계 |
+| `DetailFestival`, `DetailMuseum` | 상세 2종 | `/places/{id}` | 만듦 |
+| `Search`, `SearchSheet`, `SearchEmpty` | 찾기 결과, 조건 시트, 결과 없음 | `/search` | 다음 |
+| `Saved` | 저장 | `/saved` | 화면은 6단계, 저장 기능은 7단계 |
+| `More`, `Sources`, `Privacy` | 더보기, 데이터 출처, 개인정보 처리방침 | `/more` 아래 | 아직 |
+| `States` | 상태 모음(불러오는 중·실패·끊김 등) | 여러 화면 | 일부(스켈레톤·불러오지 못함·없는 곳) |
+| `AppIcon`, `Favicon`, `FeatureGraphic` | 그림 3장 | | 10단계 |
+
+- 옮길 때: 배치·크기·색은 목업의 값을 디자인 토큰 변수로 쓴다. 문장은 존댓말로 바꾼다('일하는 방식'). 이름·날짜·요금·거리는 예시 값이니 실제 데이터로 채운다.
+- 다 만든 화면은 브라우저에서 휴대폰 너비, 밝은·어두운 화면으로 열어 보고, 목업과 다른 점을 사용자에게 알린다.
 
 ## 보관 (참고하지 않음)
 
@@ -44,13 +68,15 @@
 ## 구조와 실행
 
 - `web/`: Next.js 16(App Router, TypeScript strict, Cache Components). 스타일은 CSS 모듈과 `src/app/globals.css`의 디자인 토큰 변수로 쓴다. Tailwind는 쓰지 않는다. `web/AGENTS.md`는 `next dev`가 만드는 파일이라 그대로 둔다.
+- `web/src/`: `app/`은 주소마다의 화면(`page.tsx`가 홈), `components/`는 부품(`TabBar` 하단 탭, `PlaceCard` 목록 카드, `HomeControls` 홈의 언제·어디와 시트, `BackButton` 뒤로, `PhotoStrip` 사진 넘겨 보기, `MoreText` 소개 접기), `app/api/`는 브라우저가 부르는 Next.js 서버의 통로(`home-count` 시트의 곳 수), `lib/`는 `api.ts`(조회 API 부르기, 서버에서만)와 `dates.ts`(서울 날짜 계산)다. 홈의 조건은 주소에 둔다(`/?when=weekend`, `/?from=…&to=…&region=48`).
 - `server/`: Spring Boot 4.2(Java 21, Maven 래퍼). 패키지는 `com.nadeulirang`. DB는 `JdbcClient`로 다룬다. 저장소 루트의 `.env`를 속성 파일로 읽는다.
-- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`·`Periods`·`Freshness`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
+- `server/src/main/java/com/nadeulirang/collect/`: 수집과 가공. 규칙(`Dates`·`Fees`·`Kind`·`Photos`·`Identity`·`Periods`·`Freshness`·`Texts`·`Extras`)은 DB 없이 도는 순수 함수이고, 원천마다 매퍼(`TourApiMapper`, `MuseumMapper`, `FestivalMapper`, `CultureMapper`)가 원문을 가공한 값으로 바꾸고 수집기(`TourApiCollector`, 표준데이터 두 원천은 `StandardCollector`, `CultureCollector`)가 흐름을 돌린다. 한눈에보는문화정보만 XML이라 `CultureResponse`가 JSON 행으로 바꾼다. HTTP 요청은 `SourceHttp`, DB는 `CollectStore` 하나를 함께 쓴다. 테이블은 `server/src/main/resources/db/migration/`의 SQL 파일(Flyway)로 만들며, 적용된 파일은 고치지 않고 새 번호 파일을 더한다.
 - `scripts/collect.ps1`: 수집을 한 번 돌린다. 기본은 TourAPI(목록만 끝까지, `-DetailItems N`으로 상세, `-Hidden`은 비표출 대상 숨김만, 24시간 800회), `-Source museum`은 박물관 표준데이터, `-Source festival`은 축제 표준데이터다(둘 다 목록이 전부, 원천마다 24시간 8,000회). `-Source culture`는 한눈에보는문화정보의 전시다(목록과 `-DetailItems N` 상세, 24시간 800회). `-Source places`는 원천을 부르지 않고 목록 카드 값만 다시 만든다(다른 수집·잇기 명령도 끝날 때 함께 한다). 키는 `.env`의 `DATA_GO_KR_SERVICE_KEY` 하나다.
 - `server/src/main/java/com/nadeulirang/place/`: 화면이 부르는 조회 API. `PlaceController`가 조건을 확인하고 `PlaceQueries`가 `place`(카드 값)와 `source_item`(원천별 값)을 읽는다. 카드 값을 만드는 규칙은 `collect`의 `PlaceSummary`·`Regions`다.
 - `scripts/link.ps1`: TourAPI의 대상과 표준데이터의 대상 가운데 같은 곳을 잇는다(원천 호출 없음). `candidates`는 후보를 `.local/links/`에 내놓고, `apply`는 검토 파일(`server/src/main/resources/links/museum.tsv`, `festival.tsv`)의 '같음'만 같은 `place`로 묶는다. 기본은 박물관이고 `-Target festival`이 축제·행사, `-Target exhibition`이 전시다. 규칙은 `Links`, 흐름은 `SourceLinker`에 있다.
 - `scripts/db.ps1`: 로컬 PostgreSQL 18(무설치판)을 만들고 켜고 끈다. 프로그램과 데이터는 Git에서 제외한 `.local/`에 있다. `127.0.0.1:5432`, 계정 `postgres`, DB `nadeulirang`, 비밀번호 없음(로컬 전용).
-- 실행 순서(PowerShell, 저장소 루트 기준)
+- `scripts/dev.ps1`: DB·Spring 서버·웹을 한 번에 켠다. 켜져 있는 것은 건너뛰고, Spring과 웹을 터미널 하나에서 함께 켠다(출력이 섞여 나오고 Ctrl+C로 둘 다 꺼진다). 아래 실행 순서를 하나씩 하는 것과 같다.
+- 실행은 `.\scripts\dev.ps1` 한 줄이면 된다. 하나씩 켜려면 아래 순서다(PowerShell, 저장소 루트 기준).
   1. `.\scripts\db.ps1 start` (처음 한 번은 `init`)
   2. `cd server; .\mvnw.cmd spring-boot:run` → `http://localhost:8080/api/health`
   3. `cd web; npm run dev` → `http://localhost:3000`
@@ -78,6 +104,8 @@
 - 커밋과 푸시는 요청할 때만 한다.
 - 직접 쓰는 md 문서는 이 파일과 `docs/data.md`만 둔다. claude.ai에서 받아 오는 디자인 사본은 예외다. 작업 기록이나 오류 기록 파일은 만들지 않는다. 결정은 아래 결정 기록에 한 줄로 남긴다.
 - 의미 있는 변경은 문제·동작 흐름·선택 이유를 짧게 설명하고 실제 코드와 연결한다(학습용).
+- 화면에 나오는 문장은 존댓말(해요체)로 쓴다: '확인해 주세요', '없어요'. 이름표('미확인', '출처마다 다름', '늘 여는 곳')와 버튼은 명사·짧은 말 그대로 둔다. 목업의 문장이 반말(`~한다`)이어도 화면에서는 존댓말로 바꾼다. 문서·주석·커밋 메시지는 지금처럼 평서문(`~한다`)이다.
+- 화면은 목업을 기준으로 만든다. 목업과 다르게 만든 것, 아직 넣지 않은 것은 '지금 단계'에 적어 두고, 해당 기능을 만드는 단계에서 목업 자리에 넣는다. 실제 데이터 때문에 목업대로 안 되는 곳은 임의로 바꾸지 않고 사용자에게 알린 뒤 정한다.
 
 ## 결정 기록
 
@@ -129,3 +157,8 @@
 - 2026-12-20 · 묶인 곳의 목록 카드는 TourAPI의 이름·사진·좌표를 대표로 쓰고 없는 값은 다른 원천으로 채운다. 요금·일정이 원천끼리 다르면 고르지 않고 미확인·충돌이다. 카드 값은 조회 때 계산하지 않고 `place` 테이블에 미리 만들어 둔다.
 - 2026-12-20 · 지역은 TourAPI 시도 코드 16개(전남·광주는 통합특별시 하나)로 맞춘다. 코드가 없는 원천은 주소 첫 단어를 이름표와 견주고, 못 맞추면 지역 미확인이다. 외부 서비스나 경계 데이터는 쓰지 않는다.
 - 2026-12-20 · 내 위치는 소수 셋째 자리(약 100m)로 뭉개 받고 정렬·거리 계산에만 쓴다. 저장하지 않고 로그에 남기지 않는다(기획서 8장의 제안이 정해졌다). 브라우저에서 웹 서버로 보내는 방식은 7단계(내 주변)에서 정한다.
+- 2026-12-20 · 홈은 구간 셋이다: 고른 날짜에 열리는 축제·행사·전시(10곳까지), 늘 여는 곳(5곳), 곧 시작하는 것(5곳). 나머지는 '모두 보기'로 찾기에 넘긴다. 고른 날짜·지역은 주소에 두고 기기에 저장하지 않는다. 사진은 원천 주소를 `<img>`로 그대로 보여 주고 `next/image`(줄인 사본을 서버에 둔다)는 쓰지 않는다. 날짜·지역 시트는 브라우저의 `<dialog>`로 만든다.
+- 2026-12-20 · 화면 문장은 존댓말(해요체)로 쓴다. 목업의 반말 문장은 옮길 때 존댓말로 바꾼다(사용자 요청). 목업 아티팩트의 문장은 아직 고치지 않았다.
+- 2026-12-20 · 개발 서버는 `scripts/dev.ps1` 하나로 켠다. Spring과 웹을 터미널 하나에서 함께 켜고 Ctrl+C로 함께 끈다(별도 창을 띄우지 않는다).
+- 2026-12-20 · `scripts/*.ps1`은 UTF-8 BOM으로 저장한다. Windows PowerShell 5.1이 BOM 없는 파일을 다른 글자표로 읽어 한글 주석 때문에 명령이 깨졌다(`collect.ps1`).
+- 2026-12-20 · 운영시간·휴무·주차·교통·홈페이지·소개·추가 사진은 테이블에 두지 않고 상세를 조회할 때 원문에서 꺼낸다(`Extras`·`Texts`, 마이그레이션 없음). 원천 문장을 해석하지 않고 글자로만 다듬는다. 문장으로 오는 값(운영시간·휴무)은 원천끼리 달라도 충돌로 세지 않고 출처 꼬리표를 달아 둘 다 보여 준다. '출처마다 다름'은 주소·요금·일정에만 단다.

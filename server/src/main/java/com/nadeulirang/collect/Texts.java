@@ -1,0 +1,75 @@
+package com.nadeulirang.collect;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 원천 문장을 화면에 글자로만 보여 줄 수 있게 다듬는다(docs/data.md '상세 값 꺼내기').
+ *
+ * 문제: 소개 글에는 HTML 태그(&lt;p&gt;, &lt;br&gt;)와 기호 표기(&amp;nbsp;, &amp;times;)가 섞여 오고, 홈페이지 값에는 링크 태그나 설명 문장이 섞여 온다.
+ * 선택: 태그는 지우고 줄바꿈만 남긴다. 줄바꿈 없이 붙어 온 목록("…18:00- 입장 마감…")은 항목 표시 앞에서 줄을 바꾼다. 화면은 이 글자를 HTML로 넣지 않으므로 남은 꺾쇠는 글자로 보일 뿐이다.
+ *       홈페이지는 http(s) 주소만 꺼낸다. 주소가 아니면 '없음'이지 고쳐 만들지 않는다.
+ */
+public final class Texts {
+
+	private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|</p>|</div>|</li>");
+	private static final Pattern TAG = Pattern.compile("<[a-zA-Z/!][^>]*>");
+	/** 줄바꿈 없이 붙어 온 목록 표시: 글자 바로 뒤의 "- ", "※", "[제목]". ("09:00~18:00- 입장 마감 17:30") */
+	private static final Pattern ITEM = Pattern.compile("(?<=[^\\s\\-~])(?=- |※|\\[)");
+	private static final Pattern NUMERIC = Pattern.compile("&#(\\d{1,7});");
+	private static final Pattern URL = Pattern.compile("https?://[^\\s\"'<>]+", Pattern.CASE_INSENSITIVE);
+	/** 스킴 없이 온 주소. 점이 있는 이름과 영문 최상위 도메인으로 끝나는 것만 주소로 본다. */
+	private static final Pattern BARE = Pattern.compile("^[a-z0-9][a-z0-9.-]*\\.[a-z]{2,}(/[^\\s\"'<>]*)?$", Pattern.CASE_INSENSITIVE);
+
+	private Texts() {
+	}
+
+	/** 태그를 지우고 기호 표기를 글자로 되돌린 문장. 남는 글자가 없으면 null. */
+	public static String plain(String text) {
+		if (text == null) {
+			return null;
+		}
+		String value = TAG.matcher(BREAK.matcher(text).replaceAll("\n")).replaceAll("");
+		value = unescape(value).replace('\u00a0', ' ').replace("\r", "");
+		// TourAPI는 목록의 줄바꿈을 빼고 보내는 일이 많다. 항목 표시 앞에서 줄만 바꾼다(글자는 바꾸지 않는다).
+		value = ITEM.matcher(value).replaceAll("\n");
+		// 줄마다 앞뒤 공백을 지우고, 이어진 공백은 하나로, 빈 줄은 없앤다.
+		StringBuilder lines = new StringBuilder();
+		for (String line : value.split("\n")) {
+			String trimmed = line.replaceAll("[ \\t]+", " ").trim();
+			if (!trimmed.isEmpty()) {
+				lines.append(lines.isEmpty() ? "" : "\n").append(trimmed);
+			}
+		}
+		return lines.isEmpty() ? null : lines.toString();
+	}
+
+	/** 기호 표기를 글자로 되돌린다. 원천이 한 번 더 감싼 것(&amp;amp;lt;)도 풀리도록 &amp;amp;를 먼저 푼다. */
+	static String unescape(String text) {
+		String value = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+				.replace("&nbsp;", " ").replace("&times;", "×").replace("&middot;", "·").replace("&lsquo;", "‘").replace("&rsquo;", "’")
+				.replace("&ldquo;", "“").replace("&rdquo;", "”").replace("&hellip;", "…").replace("&ndash;", "–").replace("&mdash;", "—");
+		Matcher numeric = NUMERIC.matcher(value);
+		return numeric.replaceAll(match -> {
+			int code = Integer.parseInt(match.group(1));
+			return Character.isValidCodePoint(code) && code >= 32 ? Matcher.quoteReplacement(Character.toString(code)) : "";
+		});
+	}
+
+	/** 값 안의 첫 http(s) 주소. 스킴이 빠진 주소 하나만 온 값은 http://를 붙인다. 주소가 없으면 null. */
+	public static String url(String text) {
+		if (text == null || text.isBlank()) {
+			return null;
+		}
+		Matcher url = URL.matcher(text);
+		if (url.find()) {
+			String found = unescape(url.group());
+			// 사용자 정보가 붙은 주소(user:pass@host)는 다른 곳으로 속여 보내는 데 쓰이므로 받지 않는다.
+			String authority = found.replaceFirst("(?i)^https?://", "").split("[/?#]", 2)[0];
+			return authority.contains("@") ? null : found;
+		}
+		String trimmed = text.trim();
+		return BARE.matcher(trimmed).matches() ? "http://" + trimmed : null;
+	}
+
+}

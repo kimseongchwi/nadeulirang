@@ -1,0 +1,96 @@
+/*
+ * 화면에서 쓰는 날짜 계산. 날짜는 모두 "yyyy-MM-dd" 글자로 다루고, 기준은 서울 날짜다.
+ *
+ * 문제: 서버가 어느 시간대에 있든 '오늘'은 서울의 오늘이어야 한다. Date 객체를 그대로 쓰면 서버 시간대에 따라 하루가 어긋난다.
+ * 선택: 날짜만 필요하므로 시각을 버리고, 계산은 UTC 자정에 맞춘 Date로 한다(시간대가 끼어들지 않는다).
+ */
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 지금 서울의 날짜. */
+export function seoulToday(now: Date = new Date()): string {
+  // en-CA는 yyyy-MM-dd 모양으로 적는다.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
+}
+
+function toUtc(date: string): Date {
+  return new Date(`${date}T00:00:00Z`);
+}
+
+function fromUtc(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function addDays(date: string, days: number): string {
+  const d = toUtc(date);
+  d.setUTCDate(d.getUTCDate() + days);
+  return fromUtc(d);
+}
+
+/** 0(일)~6(토) */
+export function weekday(date: string): number {
+  return toUtc(date).getUTCDay();
+}
+
+/** b가 a보다 며칠 뒤인가. */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((toUtc(b).getTime() - toUtc(a).getTime()) / 86_400_000);
+}
+
+/** 달력에 있는 날짜인가(2월 30일 같은 값은 아니다). */
+export function isDate(text: string | undefined): text is string {
+  return (
+    text !== undefined &&
+    /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+    !Number.isNaN(toUtc(text).getTime()) &&
+    fromUtc(toUtc(text)) === text
+  );
+}
+
+/**
+ * 이번 주말: 다가오는 토요일과 일요일.
+ * 오늘이 토요일이면 오늘과 내일, 일요일이면 오늘 하루다(지나간 토요일은 넣지 않는다).
+ */
+export function thisWeekend(today: string): { from: string; to: string } {
+  const day = weekday(today);
+  if (day === 0) return { from: today, to: today };
+  const saturday = addDays(today, 6 - day);
+  return { from: saturday, to: addDays(saturday, 1) };
+}
+
+/** "12.16 (수)" */
+export function shortDate(date: string): string {
+  const [, month, day] = date.split("-");
+  return `${Number(month)}.${Number(day)} (${WEEKDAYS[weekday(date)]})`;
+}
+
+/** "12.10 (목) ~ 12.16 (수)". 하루면 한 번만 적는다. */
+export function dateRange(from: string, to: string): string {
+  return from === to ? shortDate(from) : `${shortDate(from)} ~ ${shortDate(to)}`;
+}
+
+/**
+ * 남은 기간 꼬리표(기획서 2장): '오늘 마지막 날', '3일 남음', '5일 뒤 시작'.
+ * 한 달 넘게 남은 것에는 붙이지 않는다(노란 꼬리표는 조금만 쓴다).
+ */
+export function remainingBadge(
+  start: string | null,
+  end: string | null,
+  today: string,
+): string | null {
+  if (!start || !end) return null;
+  if (start > today) {
+    const until = daysBetween(today, start);
+    return until === 1 ? "내일 시작" : `${until}일 뒤 시작`;
+  }
+  const left = daysBetween(today, end);
+  if (left < 0) return null;
+  if (left === 0) return "오늘 마지막 날";
+  return left <= 30 ? `${left}일 남음` : null;
+}
+
+/** "2026.12.12 (토)". 상세에서 해까지 적는다. */
+export function fullDate(date: string): string {
+  const [year, month, day] = date.split("-");
+  return `${year}.${Number(month)}.${Number(day)} (${WEEKDAYS[weekday(date)]})`;
+}
