@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
+import { Directions } from "@/components/Directions";
 import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
@@ -18,7 +19,8 @@ import styles from "./page.module.css";
  * 흐름: 주소의 번호 → Next.js 서버가 Spring 서버의 /api/places/{id}를 부른다 → 원천별 값(sources)을 줄마다 모아 보여 준다.
  * 선택: 원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
- *       길찾기·주소 복사·일정에 넣기·공유·저장은 기기 기능 단계(7단계)에서 넣는다. 전화와 홈페이지는 링크라 지금 된다.
+ *       길찾기는 좌표가 있고 주소가 출처마다 같을 때만 보인다(2026-12-16 결정 '주소가 출처마다 다르면 길찾기를 숨긴다').
+ *       주소 복사·일정에 넣기·공유는 기기 기능 단계(7단계)에서 넣는다. 전화와 홈페이지는 링크라 지금 된다.
  */
 
 /** 원천 이름을 꼬리표에 쓸 만큼 줄인 것. */
@@ -131,6 +133,11 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const homepages = collect(sources, (s) => s.extras.homepage);
   const overviews = collect(sources, (s) => s.extras.overview);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
+  const directions =
+    detail.latitude !== null && detail.longitude !== null && !card.addressConflict
+      ? { latitude: detail.latitude, longitude: detail.longitude }
+      : null;
+  const phone = tels.length === 1 && isPhone(tels[0].text) ? tels[0].text : null;
 
   return (
     <main>
@@ -167,13 +174,27 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </p>
         </div>
 
-        {tels.length === 1 && isPhone(tels[0].text) && (
-          <a className={styles.action} href={`tel:${tels[0].text.replace(/[^\d+]/g, "")}`}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
-            </svg>
-            전화
-          </a>
+        {(directions || phone) && (
+          <div className={styles.actions}>
+            {directions && (
+              <Directions
+                name={card.title ?? "목적지"}
+                latitude={directions.latitude}
+                longitude={directions.longitude}
+                address={address.length === 1 ? address[0].text : null}
+              />
+            )}
+            {phone && (
+              <div className={styles.actionRow}>
+                <a className={styles.action} href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
+                  </svg>
+                  전화
+                </a>
+              </div>
+            )}
+          </div>
         )}
 
         {detail.hidden && (

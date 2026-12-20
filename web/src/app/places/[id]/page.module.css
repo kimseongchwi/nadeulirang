@@ -78,6 +78,22 @@
   color: var(--ink-2);
 }
 
+/* 길찾기(큰 버튼) 아래에 전화·일정에 넣기·공유가 한 줄로 선다(목업 상세). */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.actionRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.actionRow > * {
+  flex: 1;
+}
+
 .action {
   min-height: 48px;
   border-radius: var(--radius-md);
