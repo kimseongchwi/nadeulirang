@@ -98,5 +98,5 @@ body:has([data-detail-bar]) nav[aria-label="하단 탭"] {
 }
 
 .app:has([data-detail-bar]) {
-  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
 }

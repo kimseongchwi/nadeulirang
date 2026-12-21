@@ -393,7 +393,9 @@
   text-decoration: none;
 }
 
-/* 아래에 붙는 주 버튼 하나(하단 탭 자리). */
+/* 아래에 붙는 주 버튼 하나(하단 탭 자리). 흰 막대 없이 바탕색 위에 버튼만 둔다.
+   위쪽에서 버튼 가운데까지 바탕색으로 천천히 번지게 해서, 흰 카드가 끊긴 선 없이
+   버튼 뒤로 사라진다. 번지는 칸은 누르기를 막지 않는다. */
 .bottomBar {
   position: fixed;
   left: 0;
@@ -404,9 +406,13 @@
   margin: 0 auto;
   display: flex;
   gap: var(--space-2);
-  padding: 10px var(--space-4) calc(14px + env(safe-area-inset-bottom));
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  padding: 32px var(--space-4) calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--bg) 60%);
+  pointer-events: none;
+}
+
+.bottomBar > * {
+  pointer-events: auto;
 }
 
 .homepage {
