@@ -306,6 +306,12 @@
   flex-direction: column;
 }
 
+/* 원천 문장의 줄바꿈(TourAPI 목록, 표준데이터의 '+'를 나눈 줄)을 화면에서도 살린다. */
+.value,
+.row .small {
+  white-space: pre-line;
+}
+
 .row dd > .unknown {
   border: 0;
   padding: 0;

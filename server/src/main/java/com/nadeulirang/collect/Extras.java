@@ -21,7 +21,7 @@ import tools.jackson.databind.JsonNode;
  *       비어 있으면 null이고 화면은 그 줄을 '미확인'으로 적거나 보이지 않는다.
  *
  * @param venue 열리는 장소 이름(행사·전시)
- * @param feeNote 어른 요금 말고 더 알려 주는 요금(청소년·어린이·기타)
+ * @param feeNote 어른 요금 말고 더 알려 주는 요금. 첫 줄은 청소년·어린이, 다음 줄부터 기타 요금 문장이다
  * @param images 대표 사진 말고 더 있는 사진. 공공누리 제1유형만이다
  */
 public record Extras(String venue, String hours, String closed, String feeNote, String parking, String transit, String homepage,
@@ -64,18 +64,28 @@ public record Extras(String venue, String hours, String closed, String feeNote, 
 	}
 
 	private static Extras museum(List<JsonNode> rows) {
-		String hours = join(hours("평일", StandardRows.first(rows, "weekdayOperOpenHhmm"), StandardRows.first(rows, "weekdayOperColseHhmm")),
-				hours("공휴일", StandardRows.first(rows, "holidayOperOpenHhmm"), StandardRows.first(rows, "holidayCloseOpenHhmm")));
-		String feeNote = join(join(charge("청소년", StandardRows.first(rows, "yngbgsChrge")), charge("어린이", StandardRows.first(rows, "childChrge"))),
-				Texts.plain(StandardRows.first(rows, "etcChrgeInfo")));
-		return new Extras(null, hours, Texts.plain(StandardRows.first(rows, "rstdeInfo")), feeNote, null,
-				Texts.plain(StandardRows.first(rows, "trnsportInfo")), Texts.url(StandardRows.first(rows, "homepageUrl")),
+		String weekday = span(StandardRows.first(rows, "weekdayOperOpenHhmm"), StandardRows.first(rows, "weekdayOperColseHhmm"));
+		String holiday = span(StandardRows.first(rows, "holidayOperOpenHhmm"), StandardRows.first(rows, "holidayCloseOpenHhmm"));
+		// 시각이 같으면 한 줄로 합친다. '매일'로 바꾸지 않는다(토요일이 어디에 드는지 원천이 알려 주지 않는다).
+		String hours = weekday != null && weekday.equals(holiday) ? "평일·공휴일 " + weekday
+				: lines(weekday == null ? null : "평일 " + weekday, holiday == null ? null : "공휴일 " + holiday);
+		String adult = StandardRows.first(rows, "adultChrge");
+		String youth = StandardRows.first(rows, "yngbgsChrge");
+		String child = StandardRows.first(rows, "childChrge");
+		String etc = Texts.plusLines(StandardRows.first(rows, "etcChrgeInfo"));
+		// 기타 요금이 뜻 없는 값이면 적지 않는다: '0'·'-'뿐이거나, 모두 무료인데 '무료'뿐인 것.
+		if (etc != null && (etc.equals("0") || etc.equals("-") || (etc.equals("무료") && isZero(adult) && isZero(youth) && isZero(child)))) {
+			etc = null;
+		}
+		String feeNote = lines(join(charge("청소년", youth), charge("어린이", child)), etc);
+		return new Extras(null, hours, Texts.commaList(StandardRows.first(rows, "rstdeInfo")), feeNote, null,
+				Texts.plusLines(StandardRows.first(rows, "trnsportInfo")), Texts.url(StandardRows.first(rows, "homepageUrl")),
 				Texts.plain(StandardRows.first(rows, "fcltyIntrcn")), List.of());
 	}
 
 	private static Extras festival(List<JsonNode> rows) {
-		return new Extras(Texts.plain(StandardRows.first(rows, "opar")), null, null, null, null, null,
-				Texts.url(StandardRows.first(rows, "homepageUrl")), Texts.plain(StandardRows.first(rows, "fstvlCo")), List.of());
+		return new Extras(Texts.commaList(StandardRows.first(rows, "opar")), null, null, null, null, null,
+				Texts.url(StandardRows.first(rows, "homepageUrl")), Texts.commaList(StandardRows.first(rows, "fstvlCo")), List.of());
 	}
 
 	private static Extras culture(Map<String, List<JsonNode>> records) {
@@ -112,20 +122,27 @@ public record Extras(String venue, String hours, String closed, String feeNote, 
 		return null;
 	}
 
-	/** "평일 09:00~18:00". 여는 시각과 닫는 시각이 둘 다 있어야 하고, 둘 다 00:00이면 적지 않은 것으로 본다. */
-	private static String hours(String label, String open, String close) {
+	/** "09:00~18:00". 여는 시각과 닫는 시각이 둘 다 있어야 하고, 둘 다 00:00이면 적지 않은 것으로 본다. */
+	private static String span(String open, String close) {
 		if (open == null || close == null || (open.equals("00:00") && close.equals("00:00"))) {
 			return null;
 		}
-		return label + " " + open + "~" + close;
+		return open + "~" + close;
 	}
 
-	/** "청소년 1,000원", "어린이 무료". 숫자가 아니면 금액으로 읽지 않는다. */
+	private static boolean isZero(String value) {
+		return value != null && value.matches("0+");
+	}
+
+	/** "청소년 1,000원", "어린이 무료". 숫자가 아니면 금액으로 읽지 않고, 10만 이상이면 원천 값 그대로 적는다. */
 	private static String charge(String label, String value) {
 		if (value == null || !value.matches("\\d{1,9}")) {
 			return null;
 		}
 		BigDecimal amount = new BigDecimal(value);
+		if (amount.compareTo(Fees.IMPLAUSIBLE) >= 0) {
+			return label + " " + value + "(원천 값 그대로)";
+		}
 		return label + " " + (amount.signum() == 0 ? "무료" : NumberFormat.getIntegerInstance(Locale.KOREA).format(amount) + "원");
 	}
 
@@ -136,6 +153,10 @@ public record Extras(String venue, String hours, String closed, String feeNote, 
 			}
 		}
 		return null;
+	}
+
+	private static String lines(String a, String b) {
+		return a == null ? b : b == null ? a : a + "\n" + b;
 	}
 
 	private static String join(String a, String b) {

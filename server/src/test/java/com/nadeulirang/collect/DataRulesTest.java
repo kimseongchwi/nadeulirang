@@ -101,6 +101,15 @@ class DataRulesTest {
 	}
 
 	@Test
+	void 십만_이상인_금액은_원천_오류로_보고_미확인이다() {
+		// 1004섬수석미술관·세계조개박물관 adultChrge "1000020"(2026-12-21 결정).
+		assertThat(Fees.parse("1000020")).isEqualTo(Fee.UNKNOWN);
+		assertThat(Fees.parse("100000")).isEqualTo(Fee.UNKNOWN);
+		assertThat(Fees.parse("99999").status()).isEqualTo(FeeStatus.PAID);
+		assertThat(Fees.parse("35000").status()).isEqualTo(FeeStatus.PAID);
+	}
+
+	@Test
 	void 원천끼리_금액이_다르면_충돌이고_미확인이다() {
 		Fee fee = Fees.resolve(Fee.UNKNOWN, List.of(
 				new FeeClaim("TOURAPI", LocalDate.of(2026, 12, 1), "3000"),

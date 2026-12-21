@@ -18,6 +18,9 @@ public final class Fees {
 
 	private static final Pattern AMOUNT = Pattern.compile("^[0-9]{1,9}(\\.[0-9]{1,2})?$");
 
+	/** 이 금액 이상은 원천이 값을 잘못 넣은 것으로 보고 금액으로 읽지 않는다(2026-12-21, 실측 최고 관람료 35,000원, 신안군 1000020). */
+	public static final BigDecimal IMPLAUSIBLE = new BigDecimal("100000");
+
 	private Fees() {
 	}
 
@@ -43,6 +46,9 @@ public final class Fees {
 			return Fee.UNKNOWN;
 		}
 		BigDecimal amount = new BigDecimal(raw.trim());
+		if (amount.compareTo(IMPLAUSIBLE) >= 0) {
+			return Fee.UNKNOWN;
+		}
 		return new Fee(amount.signum() == 0 ? FeeStatus.FREE : FeeStatus.PAID, amount, false);
 	}
 

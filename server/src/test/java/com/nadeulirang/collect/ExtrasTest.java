@@ -157,12 +157,57 @@ class ExtrasTest {
 				 "childChrge": "0", "etcChrgeInfo": "", "fcltyIntrcn": "우리나라 최초의 공립박물관이다.", "homepageUrl": "http://www.incheon.go.kr/museum",
 				 "trnsportInfo": "마을버스(523번) 이용", "weekdayOperOpenHhmm": "09:00", "weekdayOperColseHhmm": "18:00",
 				 "holidayOperOpenHhmm": "10:00", "holidayCloseOpenHhmm": "17:00"}"""))));
-		assertThat(extras.hours()).isEqualTo("평일 09:00~18:00 · 공휴일 10:00~17:00");
-		assertThat(extras.closed()).isEqualTo("월(단, 공휴일인 월요일은 제외)+1월1일");
+		// 평일과 공휴일 시각이 다르면 줄을 나눈다.
+		assertThat(extras.hours()).isEqualTo("평일 09:00~18:00\n공휴일 10:00~17:00");
+		// 휴무의 '+'는 쉼표로 바꾼다.
+		assertThat(extras.closed()).isEqualTo("월(단, 공휴일인 월요일은 제외), 1월1일");
 		assertThat(extras.feeNote()).isEqualTo("청소년 1,000원 · 어린이 무료");
 		assertThat(extras.transit()).isEqualTo("마을버스(523번) 이용");
 		assertThat(extras.homepage()).isEqualTo("http://www.incheon.go.kr/museum");
 		assertThat(extras.overview()).isEqualTo("우리나라 최초의 공립박물관이다.");
+	}
+
+	@Test
+	void 박물관_평일과_공휴일_시각이_같으면_한_줄로_합친다() {
+		Extras extras = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+				{"weekdayOperOpenHhmm": "10:20", "weekdayOperColseHhmm": "19:00", "holidayOperOpenHhmm": "10:20", "holidayCloseOpenHhmm": "19:00"}"""))));
+		assertThat(extras.hours()).isEqualTo("평일·공휴일 10:20~19:00");
+	}
+
+	@Test
+	void 표준데이터의_더하기는_구분_기호로_바꾼다() {
+		// (사)진주어린이박물관(박물관 표준데이터) 원문.
+		Extras extras = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+				{"rstdeInfo": "일+1월 1일+설날연휴+추석연휴", "adultChrge": "7000", "yngbgsChrge": "15000", "childChrge": "15000",
+				 "etcChrgeInfo": "30 할인(국가유공자+ 장애인+국민기초생활수급자+다자녀가구+ 만 65세 이상)+ 제휴기관 할인+무료(36개월미만 어린이 동반시 입장가능)+단체25명이상 10000원",
+				 "trnsportInfo": "시내버스(121번+136번)"}"""))));
+		// 휴무는 쉼표로. '일'을 '일요일'로 늘리지 않는다.
+		assertThat(extras.closed()).isEqualTo("일, 1월 1일, 설날연휴, 추석연휴");
+		// 기타 요금은 괄호 밖에서 줄을 바꾸고 괄호 안은 쉼표로. '30'을 30%로 바꾸지 않는다.
+		assertThat(extras.feeNote()).isEqualTo("청소년 15,000원 · 어린이 15,000원\n30 할인(국가유공자, 장애인, 국민기초생활수급자, 다자녀가구, 만 65세 이상)\n"
+				+ "제휴기관 할인\n무료(36개월미만 어린이 동반시 입장가능)\n단체25명이상 10000원");
+		assertThat(extras.transit()).isEqualTo("시내버스(121번, 136번)");
+	}
+
+	@Test
+	void 기타_요금이_뜻_없는_값이면_적지_않는다() {
+		for (String etc : List.of("0", "-", "무료")) {
+			Extras extras = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+					{"adultChrge": "0", "yngbgsChrge": "0", "childChrge": "0", "etcChrgeInfo": "%s"}""".formatted(etc)))));
+			assertThat(extras.feeNote()).as("기타 %s", etc).isEqualTo("청소년 무료 · 어린이 무료");
+		}
+		// 어른이 유료인데 기타가 '무료'뿐이면 뜻이 있을 수 있어 그대로 둔다.
+		Extras paid = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+				{"adultChrge": "3000", "yngbgsChrge": "0", "childChrge": "0", "etcChrgeInfo": "무료"}"""))));
+		assertThat(paid.feeNote()).isEqualTo("청소년 무료 · 어린이 무료\n무료");
+	}
+
+	@Test
+	void 십만_이상인_청소년_어린이_요금은_원천_값_그대로_적는다() {
+		// 1004섬수석미술관(박물관 표준데이터) 원문.
+		Extras extras = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+				{"adultChrge": "1000020", "yngbgsChrge": "500020", "childChrge": "300020", "etcChrgeInfo": ""}"""))));
+		assertThat(extras.feeNote()).isEqualTo("청소년 500020(원천 값 그대로) · 어린이 300020(원천 값 그대로)");
 	}
 
 	@Test
@@ -195,6 +240,19 @@ class ExtrasTest {
 		assertThat(extras.homepage()).isEqualTo("https://www.suseong.kr/");
 		assertThat(extras.overview()).isEqualTo("문화·예술");
 		assertThat(extras.hours()).isNull();
+	}
+
+	@Test
+	void 축제_표준데이터의_더하기는_쉼표로_바꾼다() {
+		Extras extras = Extras.of("FESTIVAL_STD", Map.of("tn_pubr_public_cltur_fstvl_api", List.of(json("""
+				{"opar": "금남로+충장로+5.18민주광장", "fstvlCo": "공연프로그램+먹거리부스+체험프로그램+불꽃놀이 등"}"""))));
+		assertThat(extras.venue()).isEqualTo("금남로, 충장로, 5.18민주광장");
+		assertThat(extras.overview()).isEqualTo("공연프로그램, 먹거리부스, 체험프로그램, 불꽃놀이 등");
+	}
+
+	@Test
+	void TourAPI의_더하기는_그대로_둔다() {
+		assertThat(Texts.plain("입장료 1000원+체험 2000원")).isEqualTo("입장료 1000원+체험 2000원");
 	}
 
 	// ---- 한눈에보는문화정보 ----

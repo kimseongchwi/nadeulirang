@@ -105,12 +105,23 @@ function collect(sources: SourceValue[], pick: (source: SourceValue) => string |
   return [...values.values()];
 }
 
-/** 요금 원문. 숫자만 온 값은 금액으로 적는다("1500" → "1,500원", "0" → "무료"). */
+/** 요금을 금액으로 보지 않는 기준(서버 Fees.IMPLAUSIBLE과 같다, docs/data.md '요금 상태'). */
+const IMPLAUSIBLE_FEE = 100_000;
+
+/**
+ * 요금 원문. 숫자만 온 값은 금액으로 적는다("1500" → "1,500원", "0" → "무료").
+ * 박물관 표준데이터의 숫자는 어른 요금이라 '어른'을 붙인다(아래 줄의 청소년·어린이와 구별하려고).
+ * 10만 이상인 숫자는 원천 오류로 보여 금액으로 적지 않고 원문 그대로 둔다.
+ */
 function feeLine(source: SourceValue): string | null {
   const text = source.feeText?.trim();
   if (!text) return null;
-  if (/^\d+$/.test(text)) return Number(text) === 0 ? "무료" : `${Number(text).toLocaleString("ko-KR")}원`;
-  return text;
+  if (!/^\d+$/.test(text)) return text;
+  const label = source.source === "MUSEUM_STD" ? "어른 " : "";
+  const amount = Number(text);
+  if (amount >= IMPLAUSIBLE_FEE) return `${label}${text}(원천 값 그대로)`;
+  if (amount === 0) return "무료";
+  return `${label}${amount.toLocaleString("ko-KR")}원`;
 }
 
 function scheduleLine(start: string | null, end: string | null): string | null {

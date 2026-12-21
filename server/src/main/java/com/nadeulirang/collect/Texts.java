@@ -44,6 +44,44 @@ public final class Texts {
 		return lines.isEmpty() ? null : lines.toString();
 	}
 
+	/** 표준데이터 2종의 구분 기호 '+'를 쉼표로 바꾼 문장(휴무, 축제 장소·내용). docs/data.md '상세 값 꺼내기'. */
+	public static String commaList(String text) {
+		if (text == null) {
+			return null;
+		}
+		return plain(text.replaceAll("\\s*\\+\\s*", ", ").replaceAll("^(, )+|(, )+$", ""));
+	}
+
+	/** 표준데이터 2종의 '+'를 괄호 밖에서는 줄바꿈, 괄호 안에서는 쉼표로 바꾼 문장(교통, 기타 요금). */
+	public static String plusLines(String text) {
+		if (text == null) {
+			return null;
+		}
+		StringBuilder out = new StringBuilder();
+		int depth = 0;
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (c == '(' || c == '[') {
+				depth++;
+			} else if ((c == ')' || c == ']') && depth > 0) {
+				depth--;
+			}
+			if (c == '+') {
+				// 앞의 공백을 지우고 뒤의 공백은 건너뛴다.
+				while (!out.isEmpty() && out.charAt(out.length() - 1) == ' ') {
+					out.setLength(out.length() - 1);
+				}
+				out.append(depth > 0 ? ", " : "\n");
+				while (i + 1 < text.length() && text.charAt(i + 1) == ' ') {
+					i++;
+				}
+			} else {
+				out.append(c);
+			}
+		}
+		return plain(out.toString());
+	}
+
 	/** 기호 표기를 글자로 되돌린다. 원천이 한 번 더 감싼 것(&amp;amp;lt;)도 풀리도록 &amp;amp;를 먼저 푼다. */
 	static String unescape(String text) {
 		String value = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
