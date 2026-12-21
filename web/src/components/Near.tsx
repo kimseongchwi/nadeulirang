@@ -10,6 +10,8 @@ import { fetchPage } from "@/lib/near";
 import { EMPTY_SEARCH, searchHref, type SearchState } from "@/lib/search";
 import { MoreResults } from "./MoreResults";
 import { PlaceCard, PlaceCardSkeleton } from "./PlaceCard";
+import { PlaceTile, TileRow } from "./PlaceTile";
+import { SectionHead } from "./SectionHead";
 import { LoadFailed } from "./Retry";
 import { LOCATION, StatusCard, statusButton } from "./StatusCard";
 
@@ -112,7 +114,12 @@ const PAGE_SIZE = 20;
 /** 찾기의 결과 수 자리(내 주변). 목록과 같은 요청을 나눠 쓴다. */
 export function NearCount({ query }: { query: string }) {
   const { state } = useNearPage(query, PAGE_SIZE);
-  if (state.kind === "ok") return <span>결과 {state.page.total.toLocaleString("ko-KR")}곳 · 30km 안</span>;
+  if (state.kind === "ok")
+    return (
+      <span>
+        결과 <b>{state.page.total.toLocaleString("ko-KR")}곳</b> · 30km 안
+      </span>
+    );
   if (state.kind === "locating") return <span>위치를 찾는 중</span>;
   if (state.kind === "loading") return <span>결과를 세는 중</span>;
   return null;
@@ -152,7 +159,7 @@ export function NearResults({ query, state: search, today }: { query: string; st
           </Link>
         </div>
         <Link href={searchHref({ ...EMPTY_SEARCH, near: true, sort: "near" })} className={searchStyles.clearAll}>
-          조건 모두 지우기
+          조건 모두 풀고 다시 보기
         </Link>
       </div>
     );
@@ -180,7 +187,7 @@ export function NearResults({ query, state: search, today }: { query: string; st
 const NEAR_LIMIT = 10;
 const ALWAYS_LIMIT = 5;
 
-/** 홈의 내 주변: '가까운 곳부터'(고른 날짜에 열리는 축제·행사·전시)와 '늘 여는 곳'. */
+/** 홈의 내 주변: '가까운 축제·전시'(고른 날짜에 열리는 축제·행사·전시, 가로 카드)와 '가까운 박물관·관광지'. */
 export function NearHome({ from, to, today }: { from: string; to: string; today: string }) {
   const dated = new URLSearchParams({ kinds: "FESTIVAL,EVENT,EXHIBITION", from, to, near: "1", sort: "near" }).toString();
   const always = new URLSearchParams({ kinds: "MUSEUM,CULTURAL_SITE", near: "1", sort: "near" }).toString();
@@ -191,9 +198,7 @@ export function NearHome({ from, to, today }: { from: string; to: string; today:
   if (first.state.kind === "blocked") {
     return (
       <section className={homeStyles.section}>
-        <div className={homeStyles.sectionHead}>
-          <h2 className={homeStyles.sectionTitle}>가까운 곳부터</h2>
-        </div>
+        <SectionHead title="가까운 축제·전시" href={null} total={null} />
         <Blocked reason={first.state.reason} retry={first.retry} />
       </section>
     );
@@ -201,20 +206,17 @@ export function NearHome({ from, to, today }: { from: string; to: string; today:
   return (
     <>
       <NearSection
-        title="가까운 곳부터"
-        unit={() => "내 위치 기준 · 30km 안"}
+        title="가까운 축제·전시"
+        tiles
         empty="내 위치 30km 안에 이 날짜에 열리는 축제·행사·전시가 없어요."
         today={today}
-        limit={NEAR_LIMIT}
         result={first}
         moreHref={`/search?${dated}`}
       />
       <NearSection
-        title="늘 여는 곳"
-        unit={(total) => `박물관·문화관광지 ${total.toLocaleString("ko-KR")}곳`}
+        title="가까운 박물관·관광지"
         empty="내 위치 30km 안에는 박물관·문화관광지가 없어요."
         today={today}
-        limit={ALWAYS_LIMIT}
         result={second}
         moreHref={`/search?${always}`}
       />
@@ -224,23 +226,19 @@ export function NearHome({ from, to, today }: { from: string; to: string; today:
 
 type SectionProps = {
   title: string;
-  unit: (total: number) => string;
+  tiles?: boolean;
   empty: string;
   today: string;
-  limit: number;
   result: { state: NearPage; retry: () => void };
   moreHref: string;
 };
 
-function NearSection({ title, unit, empty, today, limit, result, moreHref }: SectionProps) {
+function NearSection({ title, tiles = false, empty, today, result, moreHref }: SectionProps) {
   const { state, retry } = result;
   const page = state.kind === "ok" ? state.page : null;
   return (
     <section className={homeStyles.section} aria-busy={page === null && state.kind !== "failed" ? "true" : undefined}>
-      <div className={homeStyles.sectionHead}>
-        <h2 className={homeStyles.sectionTitle}>{title}</h2>
-        {page && <span className={homeStyles.count}>{unit(page.total)}</span>}
-      </div>
+      <SectionHead title={title} href={moreHref} total={page?.total ?? null} />
       {state.kind === "failed" ? (
         <LoadFailed onRetry={retry} />
       ) : state.kind === "blocked" ? (
@@ -252,13 +250,14 @@ function NearSection({ title, unit, empty, today, limit, result, moreHref }: Sec
         </>
       ) : page.items.length === 0 ? (
         <p className={homeStyles.notice}>{empty}</p>
+      ) : tiles ? (
+        <TileRow>
+          {page.items.map((card) => (
+            <PlaceTile key={card.id} card={card} today={today} />
+          ))}
+        </TileRow>
       ) : (
         page.items.map((card) => <PlaceCard key={card.id} card={card} today={today} />)
-      )}
-      {page && page.total > limit && (
-        <Link href={moreHref} className={homeStyles.more}>
-          {page.total.toLocaleString("ko-KR")}곳 모두 보기
-        </Link>
       )}
     </section>
   );

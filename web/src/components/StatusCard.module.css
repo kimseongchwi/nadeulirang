@@ -1,34 +1,59 @@
+/* 상태 카드(목업 최종판: 가운데 맞춤). */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
+  padding: var(--space-6) 20px;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
 }
 
-.icon {
-  color: var(--ink-2);
+.icon,
+.iconWarn {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconWarn {
+  background: var(--bg);
+  color: var(--warn);
 }
 
 .title {
+  margin-top: var(--space-1);
   font-size: 1.0625rem;
   line-height: 1.5rem;
   font-weight: 600;
 }
 
 .text {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-2);
 }
 
-.button {
-  min-height: 44px;
-  padding: 0 var(--space-4);
+.actions {
+  margin-top: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.button,
+.plain {
+  min-height: 48px;
+  min-width: 160px;
+  padding: 0 20px;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--primary);
@@ -37,8 +62,15 @@
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+.plain {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
 }
 
 .button:disabled {
@@ -46,7 +78,8 @@
   cursor: default;
 }
 
-.button:focus-visible {
+.button:focus-visible,
+.plain:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

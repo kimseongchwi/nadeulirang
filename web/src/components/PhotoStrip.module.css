@@ -5,7 +5,7 @@
 /* 옆으로 밀면 한 장씩 멈춘다. */
 .strip {
   display: flex;
-  height: 240px;
+  height: 280px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;

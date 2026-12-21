@@ -1,19 +1,96 @@
-/* 홈의 '언제'·'어디' 줄. 조건 버튼과 시트 모양은 Sheet.module.css, 달력은 Calendar.module.css에 있다. */
-.row {
+/* 홈의 날짜·지역 셀렉트 두 칸과 시트 안쪽. 시트 모양은 Sheet.module.css, 달력은 Calendar.module.css에 있다. */
+.selects {
   display: flex;
   gap: var(--space-2);
-  align-items: center;
-  flex-wrap: wrap;
 }
 
-.label {
-  width: 36px;
+.select,
+.selectOn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.selectOn {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.select:focus-visible,
+.selectOn:focus-visible,
+.reset:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.icon {
   flex: none;
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  color: var(--primary);
+}
+
+.selectText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.selectLabel {
+  font-size: 0.75rem;
+  line-height: 1rem;
   color: var(--ink-2);
 }
 
+.selectValue {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.reset {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.subTitle {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+.chips,
 .regions {
   display: flex;
   flex-wrap: wrap;

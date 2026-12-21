@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Kind, Region } from "@/lib/api";
@@ -12,6 +11,7 @@ import {
   KINDS,
   MAX_Q,
   SORT_NAMES,
+  conditionCount,
   dateFor,
   dateLabel,
   searchHref,
@@ -22,24 +22,26 @@ import {
 } from "@/lib/search";
 import { Calendar } from "./Calendar";
 import { PICK_REGION, useLocation } from "./Near";
-import { KIND_NAMES } from "./PlaceCard";
+import { KIND_ICONS, KIND_NAMES, kindStyle } from "./PlaceCard";
 import styles from "./SearchControls.module.css";
 import sheet from "./Sheet.module.css";
 
 /*
- * 찾기 위쪽: 이름 검색칸, 조건 버튼 한 줄, 결과 수와 정렬, 그리고 조건 시트(목업 '찾기 결과', '찾기 조건 시트').
+ * 검색 위쪽: 제목, 이름 검색칸, 필터 아이콘과 셀렉트 셋(종류·지역·날짜), 결과 수와 정렬, 그리고 조건 시트
+ * (목업 최종판 '검색 결과', '검색 조건 시트').
  *
  * 흐름: 조건은 주소에 있다(lib/search.ts). 이 부품은 주소를 바꾸기만 하고, 서버가 주소를 읽어 결과를 다시 만든다.
  *       - 검색칸: 글자를 멈추고 잠깐(0.5초) 지나거나 Enter를 누르면 주소의 q를 바꾼다.
- *       - 종류·지역·날짜·정렬 버튼: 시트를 연다. 시트에서 고르는 값은 '결과 N곳 보기'를 눌러야 주소에 들어간다.
- *       - 무료만: 바로 켜고 끄는 링크다.
+ *       - 필터 아이콘·셀렉트·정렬: 모두 같은 조건 시트를 연다. 시트에서 고르는 값은 'N곳 보기'를 눌러야 주소에 들어간다.
+ *         필터 아이콘의 숫자는 고른 조건 수다(검색어는 세지 않는다). 무료만과 정렬은 시트에서만 고른다.
+ *       - 검색 첫 화면(검색어도 조건도 없을 때)에는 결과 수와 정렬 줄이 없다.
  * 선택: 검색칸은 기록을 남기지 않게 router.replace로 바꾼다(글자마다 뒤로 가기가 쌓이지 않는다). 시트의 '보기'는 push다.
  *       결과 수는 서버가 목록을 받아야 알 수 있어, 서버가 만든 조각(count)을 받아 그 자리에 끼운다.
  *       지역의 '내 주변'을 누르면 그때 위치를 얻고(처음이면 브라우저가 허용을 묻는다) 정렬을 가까운 순으로 바꾼다.
- *       가까운 순은 내 주변일 때만 누를 수 있다. 내 주변을 풀면 정렬도 곧 끝나는 순으로 돌아간다.
+ *       가까운 순은 내 주변일 때만 누를 수 있다. 내 주변을 풀면 정렬도 마감 임박순으로 돌아간다.
  */
 
-type Props = { today: string; state: SearchState; regions: Region[]; count: ReactNode };
+type Props = { today: string; state: SearchState; regions: Region[]; count: ReactNode | null };
 
 export function SearchControls({ today, state, regions, count }: Props) {
   const router = useRouter();
@@ -94,73 +96,73 @@ export function SearchControls({ today, state, regions, count }: Props) {
   const kindsLabel =
     state.kinds.length === 0
       ? null
-      : state.kinds.length <= 3
+      : state.kinds.length <= 2
         ? state.kinds.map((kind) => KIND_NAMES[kind]).join("·")
         : `종류 ${state.kinds.length}개`;
   const whenLabel = dateLabel(state.date);
+  const picked = conditionCount(state);
 
   return (
-    <header className={styles.header}>
-      <form
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          // 휴대폰 자판을 내린다.
-          (document.activeElement as HTMLElement | null)?.blur();
-          const q = text.trim();
-          if (q !== state.q) sendQ(q);
-        }}
-      >
-        <label className={styles.field}>
-          <SearchIcon />
-          <input
-            type="search"
-            value={text}
-            maxLength={MAX_Q}
-            placeholder="이름으로 찾기"
-            aria-label="이름으로 찾기"
-            enterKeyHint="search"
-            className={styles.input}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
-      </form>
-
-      <div className={styles.chips}>
-        <button type="button" onClick={open} className={kindsLabel ? sheet.on : sheet.pill}>
-          {kindsLabel ?? "종류"}
-        </button>
-        <button type="button" onClick={open} className={regionName ? sheet.on : sheet.pill}>
-          {regionName ?? "지역"}
-        </button>
-        <button type="button" onClick={open} className={whenLabel ? sheet.on : sheet.pill}>
-          {whenLabel ?? "날짜"}
-        </button>
-        <Link
-          href={searchHref({ ...state, free: !state.free })}
-          scroll={false}
-          className={state.free ? sheet.on : sheet.pill}
-          aria-pressed={state.free}
-          role="button"
+    <>
+      <header className={styles.header}>
+        <h1 className={styles.title}>검색</h1>
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            // 휴대폰 자판을 내린다.
+            (document.activeElement as HTMLElement | null)?.blur();
+            const q = text.trim();
+            if (q !== state.q) sendQ(q);
+          }}
         >
-          무료만
-        </Link>
-      </div>
+          <label className={styles.field}>
+            <SearchIcon />
+            <input
+              type="search"
+              value={text}
+              maxLength={MAX_Q}
+              placeholder="축제·박물관 이름으로 검색"
+              aria-label="이름으로 검색"
+              enterKeyHint="search"
+              className={styles.input}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </label>
+        </form>
 
-      <div className={styles.countRow}>
-        <div className={styles.count} aria-live="polite">
-          {count}
+        <div className={styles.chips} role="group" aria-label="검색 조건">
+          <button
+            type="button"
+            onClick={open}
+            className={picked > 0 ? styles.selectOn : styles.select}
+            aria-label={picked > 0 ? `필터, 조건 ${picked}개 고름` : "필터"}
+          >
+            <FilterIcon />
+            {picked > 0 && picked}
+          </button>
+          <Select label="종류" value={kindsLabel} onClick={open} />
+          <Select label="지역" value={regionName ?? null} onClick={open} />
+          <Select label="날짜" value={whenLabel} onClick={open} />
         </div>
-        <button type="button" onClick={open} className={styles.sort}>
-          <SortIcon />
-          {SORT_NAMES[state.sort]}
-        </button>
-      </div>
+      </header>
+
+      {count !== null && (
+        <div className={styles.countRow}>
+          <div className={styles.count} aria-live="polite">
+            {count}
+          </div>
+          <button type="button" onClick={open} className={styles.sort}>
+            <SortIcon />
+            {SORT_NAMES[state.sort]}
+          </button>
+        </div>
+      )}
 
       <dialog
         ref={dialog}
         className={sheet.sheet}
-        aria-label="찾기 조건"
+        aria-label="검색 조건"
         onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
       >
         {opened > 0 && (
@@ -177,7 +179,32 @@ export function SearchControls({ today, state, regions, count }: Props) {
           />
         )}
       </dialog>
-    </header>
+    </>
+  );
+}
+
+/** 셀렉트 한 칸. 고르지 않았으면 이름표(종류), 골랐으면 고른 값을 보인다. 누르면 조건 시트를 연다. */
+function Select({ label, value, onClick }: { label: string; value: string | null; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={value ? styles.selectOn : styles.select}
+      aria-label={`${label} ${value ?? "전체"}, 바꾸기`}
+    >
+      {value ?? label}
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </button>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />
+    </svg>
   );
 }
 
@@ -191,7 +218,6 @@ type SheetProps = {
 
 /** 조건 시트의 안쪽. 열 때마다 새로 그려(key) 지난번에 펼친 지역·달력을 접는다. */
 function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
-  const [allRegions, setAllRegions] = useState(false);
   const [calendar, setCalendar] = useState(draft.date.mode === "custom");
   const total = useCount(draft);
 
@@ -217,8 +243,6 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
     if (draft.date.mode !== "custom") setDraft({ ...draft, date: { mode: "custom", from: today, to: today } });
   }
 
-  const picked = regions.find((r) => r.code === draft.region);
-  const shownRegions = allRegions ? regions : picked ? [picked] : [];
   const date: DateCond = draft.date;
 
   return (
@@ -234,16 +258,30 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
             setDraft({ ...EMPTY_SEARCH, q: draft.q, sort: draft.sort === "near" ? "ending" : draft.sort });
           }}
         >
-          모두 지우기
+          초기화
         </button>
       </div>
 
       <Group title="종류">
-        {KINDS.map((kind) => (
-          <Chip key={kind} on={draft.kinds.includes(kind)} onClick={() => toggleKind(kind)}>
-            {KIND_NAMES[kind]}
-          </Chip>
-        ))}
+        {KINDS.map((kind) => {
+          const on = draft.kinds.includes(kind);
+          return (
+            <button
+              key={kind}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              className={on ? styles.kindOn : styles.kind}
+              style={kindStyle(kind)}
+              onClick={() => toggleKind(kind)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={KIND_ICONS[kind]} />
+              </svg>
+              {KIND_NAMES[kind]}
+            </button>
+          );
+        })}
       </Group>
 
       <Group title="지역">
@@ -259,19 +297,14 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         >
           내 주변
         </Chip>
-        {shownRegions.map((r) => (
+        {regions.map((r) => (
           <Chip key={r.code} on={!draft.near && draft.region === r.code} onClick={() => setDraft(leaveNear({ ...draft, region: r.code }))}>
             {r.name}
           </Chip>
         ))}
-        {!allRegions && regions.length > 0 && (
-          <button type="button" className={sheet.pill} onClick={() => setAllRegions(true)}>
-            다른 지역
-          </button>
-        )}
       </Group>
 
-      <Group title="날짜">
+      <Group title="날짜" note={calendar ? undefined : "날짜 고르기를 누르면 홈과 같은 달력이 열려요."}>
         <Chip on={date.mode === "today"} onClick={() => pickDate("today")}>
           오늘
         </Chip>
@@ -294,13 +327,13 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         />
       )}
 
-      <Group title="요금" note="요금이 미확인인 곳은 무료만 보기에서 빠져요.">
+      <Group title="요금" note="요금을 확인하지 못한 곳은 무료만 보기에서 빠져요.">
         <Chip on={draft.free} onClick={() => setDraft({ ...draft, free: !draft.free })}>
           무료만
         </Chip>
       </Group>
 
-      <Group title="정렬" note={draft.near ? undefined : "가까운 순은 지역에서 내 주변을 골랐을 때 고를 수 있어요."}>
+      <Group title="정렬" note={draft.near ? undefined : "가까운 순은 지역을 내 주변으로 고르면 쓸 수 있어요."}>
         {(["ending", "starting"] as Sort[]).map((sort) => (
           <Chip key={sort} on={draft.sort === sort} onClick={() => setDraft({ ...draft, sort })}>
             {SORT_NAMES[sort]}
@@ -317,9 +350,11 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         )}
       </Group>
 
-      <button type="button" className={sheet.apply} onClick={onApply}>
-        {total === null ? "결과 보기" : `결과 ${total.toLocaleString("ko-KR")}곳 보기`}
-      </button>
+      <div className={styles.applyBar}>
+        <button type="button" className={sheet.apply} onClick={onApply}>
+          {total === null ? "결과 보기" : `${total.toLocaleString("ko-KR")}곳 보기`}
+        </button>
+      </div>
     </div>
   );
 }

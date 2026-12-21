@@ -1,0 +1,45 @@
+/* 아래 행동 막대 바로 위에 뜬다(목업: 아래에서 92px). */
+.slot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--space-4);
+  pointer-events: none;
+}
+
+.toast,
+.withLink {
+  width: 100%;
+  max-width: calc(var(--app-width) - 2 * var(--space-4));
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  pointer-events: auto;
+}
+
+.toast {
+  padding: 12px var(--space-4);
+  text-align: center;
+}
+
+.withLink {
+  min-height: 48px;
+  padding: 0 4px 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--primary-soft);
+  text-decoration: none;
+}

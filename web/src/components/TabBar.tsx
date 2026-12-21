@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import styles from "./TabBar.module.css";
 
 /*
- * 하단 탭 네 칸(홈·찾기·저장·더보기). 모든 화면 아래에 붙어 있다.
+ * 하단 탭 네 칸(홈·검색·북마크·더보기). 모든 화면 아래에 붙어 있다.
  *
  * 선택: 지금 어느 탭인지는 주소로 안다. 주소는 브라우저에서 바뀌므로 이 부품만 클라이언트 컴포넌트다.
  *       상세(/places/…)는 어느 탭에도 속하지 않아 아무 칸도 켜지지 않는다.
@@ -15,8 +15,8 @@ import styles from "./TabBar.module.css";
  */
 const TABS = [
   { href: "/", label: "홈", icon: "M4 11l8-7 8 7v9h-5v-6H9v6H4z" },
-  { href: "/search", label: "찾기", icon: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.5 16.5L21 21" },
-  { href: "/saved", label: "저장", icon: "M6 4h12v17l-6-4-6 4z" },
+  { href: "/search", label: "검색", icon: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.5 16.5L21 21" },
+  { href: "/saved", label: "북마크", icon: "M6 4h12v17l-6-4-6 4z" },
   { href: "/more", label: "더보기", icon: "M5 6h14M5 12h14M5 18h14" },
 ];
 

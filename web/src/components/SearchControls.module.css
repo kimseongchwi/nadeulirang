@@ -1,8 +1,10 @@
+/* 위쪽 묶음. 다른 탭 화면처럼 바탕색 위에 두고, 검색칸과 버튼만 흰 칸이다
+   (목업의 흰 띠는 넓은 화면에서 위쪽만 떠 보여서 뺐다, 사용자 요청). */
 .header {
-  padding: var(--space-3) var(--space-4) var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-2);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 /* 이름 검색칸. 칸 전체가 label이라 아이콘을 눌러도 입력으로 간다. */
@@ -10,11 +12,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 48px;
-  padding: 0 14px;
+  min-height: 46px;
+  padding: 0 var(--space-3);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   color: var(--ink-2);
 }
 
@@ -26,12 +28,14 @@
 .input {
   flex: 1;
   min-width: 0;
-  min-height: 46px;
+  min-height: 44px;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
+  /* 16px 아래면 iOS가 입력할 때 화면을 키운다. */
+  font-size: 1rem;
 }
 
 .input::placeholder {
@@ -54,6 +58,7 @@
 }
 
 .countRow {
+  padding: var(--space-1) var(--space-4) 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -62,9 +67,13 @@
 }
 
 .count {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-2);
+}
+
+.count b {
+  color: var(--ink);
 }
 
 .sort,
@@ -109,4 +118,83 @@
 .clear:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* ---------- 최종 목업: 제목, 필터 아이콘과 셀렉트, 종류 색 칩, 아래에 붙는 보기 버튼 ---------- */
+.title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+}
+
+.select,
+.selectOn {
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.selectOn {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.select:focus-visible,
+.selectOn:focus-visible,
+.kind:focus-visible,
+.kindOn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.kind,
+.kindOn {
+  min-height: 40px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kind svg {
+  color: var(--kind);
+}
+
+.kindOn {
+  background: var(--kind-soft);
+  color: var(--kind);
+  border: 1.5px solid var(--kind);
+  font-weight: 600;
+}
+
+/* 시트가 길어도 보기 버튼은 아래에 붙어 있다. */
+.applyBar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--space-4)) calc(-20px - env(safe-area-inset-bottom));
+  padding: var(--space-2) var(--space-4) calc(20px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }

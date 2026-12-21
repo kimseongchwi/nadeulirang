@@ -5,7 +5,7 @@ import { SOURCES } from "@/lib/sources";
 import styles from "./more.module.css";
 
 /*
- * 더보기(목업 '더보기'): 화면 밝기, 안내(데이터 출처·개인정보 처리방침), 앱 버전.
+ * 더보기(목업 최종판 '더보기'): 설정(화면 밝기·글자 크기), 안내(데이터 출처·개인정보 처리방침), 앱(버전).
  *
  * 선택: 화면 밝기는 이 기기에만 둔다(lib/theme.ts). 글자 크기는 따로 고르지 않고 기기 설정을 따른다(rem).
  *       목업의 문의하기·오픈소스 라이선스·앱 공유하기·Google Play 평가는 아직 넣지 않았다.
@@ -21,9 +21,18 @@ export default function MorePage() {
       </header>
       <div className={styles.page}>
         <section className={styles.group}>
-          <h2 className={styles.groupTitle}>화면</h2>
-          <ThemePicker />
-          <p className={styles.small}>글자 크기는 기기 설정을 따라요.</p>
+          <h2 className={styles.groupTitle}>설정</h2>
+          <ul className={styles.menu}>
+            <li className={styles.setting}>
+              <span>화면 밝기</span>
+              <ThemePicker />
+              <p className={styles.small}>기기 설정은 휴대폰의 밝기 모드를 그대로 따라가요.</p>
+            </li>
+            <li className={styles.item}>
+              <span>글자 크기</span>
+              <span className={styles.value}>기기 설정을 따라요</span>
+            </li>
+          </ul>
         </section>
 
         <section className={styles.group}>

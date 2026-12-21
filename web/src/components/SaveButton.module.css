@@ -26,3 +26,24 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* 사진 위: 누르는 자리는 44px 그대로, 보이는 것은 동그라미(가로 카드 32px, 상세 40px). */
+.tile,
+.hero {
+  isolation: isolate;
+}
+
+.tile::before,
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  z-index: -1;
+}
+
+.hero::before {
+  inset: 2px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}

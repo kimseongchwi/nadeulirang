@@ -3,7 +3,7 @@
  *
  * 색은 light-dark(밝은 값, 어두운 값)으로 두 벌을 함께 적는다. 어느 쪽을 쓸지는 color-scheme이 정한다.
  *   - 기본: 기기 설정을 따른다(color-scheme: light dark).
- *   - 더보기 > 화면에서 '밝게'·'어둡게'를 고르면 <html data-theme="…">이 붙어 그쪽으로 고정된다(ThemePicker, layout의 스크립트).
+ *   - 더보기 > 설정 > 화면 밝기에서 '밝게'·'어둡게'를 고르면 <html data-theme="…">이 붙어 그쪽으로 고정된다(ThemePicker, layout의 스크립트).
  * --dim은 시트 뒤를 가리는 색이다.
  */
 :root {
@@ -21,6 +21,18 @@
   --warn: light-dark(#b4380b, #ff9e7a);
   --ad-bg: light-dark(#eef0f4, #20252b);
   --dim: light-dark(rgba(20, 32, 29, 0.45), rgba(0, 0, 0, 0.6));
+
+  /* 종류 색(목업 최종판). 글자·아이콘 색과 사진 없는 칸의 옅은 바탕을 한 쌍씩 둔다. */
+  --kind-festival: light-dark(#b4400f, #ffa070);
+  --kind-festival-soft: light-dark(#fce5d8, #3a2419);
+  --kind-event: light-dark(#7a3fb0, #c9a6f0);
+  --kind-event-soft: light-dark(#eee4f8, #2e2540);
+  --kind-exhibition: light-dark(#3d4bb3, #a3abf5);
+  --kind-exhibition-soft: light-dark(#e3e6fa, #232845);
+  --kind-museum: light-dark(#86560f, #e2b66c);
+  --kind-museum-soft: light-dark(#f5ead4, #352a16);
+  --kind-site: light-dark(#2e7a3a, #8ad39a);
+  --kind-site-soft: light-dark(#ddf0e0, #1c3322);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -78,4 +90,13 @@ p {
   min-height: 100%;
   /* 하단 탭에 마지막 카드가 가려지지 않게 그만큼 비운다. */
   padding-bottom: calc(var(--tab-height) + env(safe-area-inset-bottom));
+}
+
+/* 상세처럼 아래에 행동 막대가 붙는 화면에서는 하단 탭을 숨긴다(목업 최종판 상세). */
+body:has([data-detail-bar]) nav[aria-label="하단 탭"] {
+  display: none;
+}
+
+.app:has([data-detail-bar]) {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }

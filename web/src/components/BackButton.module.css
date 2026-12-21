@@ -15,3 +15,20 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* 사진 위: 누르는 자리는 44px, 보이는 것은 그림자 있는 40px 동그라미. */
+.round {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+}
+
+.round::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  z-index: -1;
+}

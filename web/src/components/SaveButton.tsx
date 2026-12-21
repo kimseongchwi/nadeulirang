@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Card } from "@/lib/api";
 import { readSaved, refreshSaved, subscribeSaved, toggleSaved, type SavedPlace } from "@/lib/saved";
+import { showToast } from "./Toast";
 import styles from "./SaveButton.module.css";
 
 /*
@@ -19,7 +20,17 @@ export function useSaved(): SavedPlace[] | null {
   return useSyncExternalStore<SavedPlace[] | null>(subscribeSaved, readSaved, () => null);
 }
 
-export function SaveButton({ card, refresh = false }: { card: Card; refresh?: boolean }) {
+type Props = {
+  card: Card;
+  /** 상세: 열 때 저장해 둔 값을 새 값으로 고친다. */
+  refresh?: boolean;
+  /** 사진 위에 올리는 둥근 버튼. tile은 홈 가로 카드(32px), hero는 상세 사진 위(40px, 그림자). */
+  floating?: false | "tile" | "hero";
+  /** 북마크하면 '북마크했어요 · 보기' 알림을 띄운다(상세). */
+  toast?: boolean;
+};
+
+export function SaveButton({ card, refresh = false, floating = false, toast = false }: Props) {
   const saved = (useSaved() ?? NONE).some((item) => item.card.id === card.id);
 
   useEffect(() => {
@@ -29,15 +40,18 @@ export function SaveButton({ card, refresh = false }: { card: Card; refresh?: bo
   return (
     <button
       type="button"
-      aria-label="저장"
+      aria-label="북마크"
       aria-pressed={saved}
-      title={saved ? "저장에서 빼기" : "저장하기"}
-      className={saved ? styles.saved : styles.button}
-      onClick={() => toggleSaved(card)}
+      title={saved ? "북마크 해제" : "북마크"}
+      className={`${saved ? styles.saved : styles.button}${floating ? ` ${styles[floating]}` : ""}`}
+      onClick={() => {
+        toggleSaved(card);
+        if (toast && !saved) showToast("북마크했어요", { href: "/saved", label: "보기" });
+      }}
     >
       <svg
-        width="24"
-        height="24"
+        width={floating === "tile" ? 18 : floating === "hero" ? 20 : 24}
+        height={floating === "tile" ? 18 : floating === "hero" ? 20 : 24}
         viewBox="0 0 24 24"
         fill={saved ? "currentColor" : "none"}
         stroke="currentColor"

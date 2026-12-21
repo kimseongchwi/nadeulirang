@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Card, Kind } from "@/lib/api";
 import { dateRange, remainingBadge } from "@/lib/dates";
 import { SaveButton } from "./SaveButton";
@@ -11,7 +12,9 @@ import styles from "./PlaceCard.module.css";
  *       사진은 원천의 주소를 그대로 <img>로 보여 준다. Next.js의 이미지 최적화(next/image)는 사진을 줄여 서버에 저장하므로
  *       '사진 파일을 저장하거나 편집하지 않는다'는 규칙에 어긋나서 쓰지 않는다.
  *       오른쪽 위에 저장 버튼(SaveButton)이 있다. 이 부품은 서버·브라우저 어디서나 그려지고, 저장 버튼만 브라우저에서 움직인다.
- *       끝난 행사(끝난 날이 오늘보다 앞)에는 '종료'를 단다. 목록에는 끝난 것이 오지 않고, 저장 화면에서 쓰인다.
+ *       끝난 행사(끝난 날이 오늘보다 앞)에는 '종료'를 단다. 목록에는 끝난 것이 오지 않고, 북마크 화면에서 쓰인다.
+ *       종류마다 색이 있다(목업 최종판). 종류 이름표 글자와, 사진이 없을 때의 칸(옅은 바탕에 종류 아이콘)이 그 색이다.
+ *       사진 없는 칸에는 '사진이 없어요' 같은 문구를 두지 않는다.
  */
 
 export const KIND_NAMES: Record<Kind, string> = {
@@ -32,8 +35,23 @@ export const KIND_ICONS: Record<Kind, string> = {
   CULTURAL_SITE: "M2 11c4 0 7-3 10-6 3 3 6 6 10 6M5 11v9h14v-9M10 20v-5h4v5",
 };
 
+/** 종류 색의 CSS 변수 이름 앞부분(globals.css의 --kind-…). */
+export const KIND_TONES: Record<Kind, string> = {
+  FESTIVAL: "festival",
+  EVENT: "event",
+  EXHIBITION: "exhibition",
+  MUSEUM: "museum",
+  CULTURAL_SITE: "site",
+};
+
+/** 종류 색을 style로 넘긴다. CSS 모듈은 --kind와 --kind-soft만 쓴다. */
+export function kindStyle(kind: Kind): CSSProperties {
+  const tone = KIND_TONES[kind];
+  return { "--kind": `var(--kind-${tone})`, "--kind-soft": `var(--kind-${tone}-soft)` } as CSSProperties;
+}
+
 function whenText(card: Card): string {
-  if (card.period === "PERMANENT") return "늘 여는 곳 · 운영시간은 상세에서";
+  if (card.period === "PERMANENT") return "상시 운영 · 운영시간은 상세에서 확인";
   if (card.scheduleConflict) return "일정이 출처마다 다름";
   if (!card.startDate || !card.endDate) return "일정 미확인";
   return dateRange(card.startDate, card.endDate);
@@ -66,15 +84,15 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
   const ended = card.period !== "PERMANENT" && card.endDate !== null && card.endDate < today;
   return (
-    <article className={styles.card}>
+    <article className={styles.card} style={kindStyle(card.kind)}>
       <div className={styles.thumb}>
         {card.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- 사진을 저장·편집하지 않으려고 원천 주소를 그대로 쓴다
           <img src={card.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <svg
-            width="32"
-            height="32"
+            width="28"
+            height="28"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

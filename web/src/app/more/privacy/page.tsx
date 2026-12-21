@@ -28,7 +28,7 @@ export default function PrivacyPage() {
         </section>
         <section className={styles.clause}>
           <h2>이 기기에만 두는 것</h2>
-          <p>저장한 곳과 화면 설정은 이 기기에만 저장해요. 서버로 보내지 않고, 앱을 지우면 함께 사라져요.</p>
+          <p>북마크와 화면 설정은 이 기기에만 저장해요. 서버로 보내지 않고, 앱을 지우면 함께 사라져요.</p>
         </section>
         <section className={styles.clause}>
           <h2>위치</h2>

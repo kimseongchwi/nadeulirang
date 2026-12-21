@@ -2,7 +2,7 @@ import type { Kind, PlaceQuery } from "./api";
 import { dateRange, isDate, thisMonth, thisWeekend } from "./dates";
 
 /*
- * 찾기 조건(목업 '찾기 결과', '찾기 조건 시트'). 서버의 화면·통로와 브라우저의 시트가 함께 쓴다.
+ * 검색 조건(목업 최종판 '검색 결과', '검색 조건 시트'). 서버의 화면·통로와 브라우저의 시트가 함께 쓴다.
  *
  * 문제: 찾기 조건은 주소에 둔다(새로 고침·뒤로 가기·링크 공유가 그대로 되게). 주소를 읽는 곳(화면, /api/search)과
  *       주소를 만드는 곳(시트, 검색칸)이 여럿이라, 읽고 쓰는 규칙이 한곳에 있어야 서로 어긋나지 않는다.
@@ -20,7 +20,7 @@ export const KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION", "MUSEUM", "CULT
 
 export type Sort = "ending" | "starting" | "near";
 
-export const SORT_NAMES: Record<Sort, string> = { ending: "곧 끝나는 순", starting: "시작일 순", near: "가까운 순" };
+export const SORT_NAMES: Record<Sort, string> = { ending: "마감 임박순", starting: "시작일 순", near: "가까운 순" };
 
 export type DateCond =
   | { mode: "any" }
@@ -47,6 +47,21 @@ export const EMPTY_SEARCH: SearchState = {
   free: false,
   sort: "ending",
 };
+
+/** 고른 조건 수(필터 아이콘의 숫자). 종류·지역(내 주변 포함)·날짜·무료만을 하나씩 센다. 검색어와 정렬은 세지 않는다. */
+export function conditionCount(state: SearchState): number {
+  return (
+    (state.kinds.length > 0 ? 1 : 0) +
+    (state.near || state.region ? 1 : 0) +
+    (state.date.mode !== "any" ? 1 : 0) +
+    (state.free ? 1 : 0)
+  );
+}
+
+/** 검색어도 조건도 없다(검색 첫 화면). 정렬만 바꾼 것도 여기에 든다. */
+export function isBlankSearch(state: SearchState): boolean {
+  return state.q === "" && conditionCount(state) === 0;
+}
 
 /** 서버의 q 한도와 같다. */
 export const MAX_Q = 50;

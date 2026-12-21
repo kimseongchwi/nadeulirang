@@ -53,6 +53,13 @@
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
 }
 
+/* 시트 안의 칩은 40px(목업 최종판: 홈·검색 시트가 같다). */
+.sheet .pill,
+.sheet .on {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
 .sheet::backdrop {
   background: var(--dim);
 }

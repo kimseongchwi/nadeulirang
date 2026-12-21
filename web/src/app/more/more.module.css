@@ -11,10 +11,10 @@
 }
 
 .page {
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 20px;
 }
 
 .group {
@@ -23,10 +23,21 @@
   gap: var(--space-2);
 }
 
+/* 묶음 이름(목업 최종판: 작은 회색 글자). */
 .groupTitle {
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
+  margin: 0 var(--space-1);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* 화면 밝기 칸: 이름, 세 칸 고르기, 안내를 위아래로. */
+.setting {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .small {

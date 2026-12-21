@@ -11,7 +11,7 @@ export async function StaleEvents() {
   if (!status?.eventsStale) return null;
   return (
     <StaleNotice>
-      행사 정보 갱신이 늦어지고 있어요. 마지막 확인{" "}
+      정보 업데이트가 늦어지고 있어요 · 마지막 확인{" "}
       {status.eventsCheckedAt ? checkedTime(status.eventsCheckedAt) : "미확인"}
     </StaleNotice>
   );

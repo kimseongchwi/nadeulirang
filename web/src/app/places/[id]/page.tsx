@@ -1,28 +1,35 @@
 import { io } from "next/cache";
+import { headers } from "next/headers";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
-import { Directions } from "@/components/Directions";
-import { CalendarButton, CopyAddress, ShareButton } from "@/components/PlaceActions";
+import { NaverDirections } from "@/components/NaverDirections";
+import { CopyAddress, ShareButton } from "@/components/PlaceActions";
 import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
-import { StaleNotice } from "@/components/StatusCard";
-import { KIND_ICONS, KIND_NAMES, PlaceCard, whereText } from "@/components/PlaceCard";
-import { fetchPlace, fetchPlaces, type SourceValue } from "@/lib/api";
+import { Toaster } from "@/components/Toast";
+import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
+import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
 import { checkedTime, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import styles from "./page.module.css";
 
 /*
- * 상세(기획서 3장, 목업 '상세 2종'): 가기 전에 일정·주소·요금을 확인한다.
+ * 상세(기획서 3장, 목업 최종판 '상세 2종'): 가기 전에 일정·주소·요금을 확인한다.
+ *
+ * 모양: 사진(없으면 종류 색 칸) 위에 뒤로·공유·북마크 둥근 버튼 → 종류·남은 기간·이름·지역 → 기간·요금 꼬리표
+ *       → 안내 한 칸(주의할 것이 있으면 주황 테두리, 없으면 '자세히'로 펼치는 청록 칸) → 이용 정보 카드 → 소개
+ *       → 출처 한 줄 → 근처에 가볼 곳 → 아래에 붙는 주 버튼 하나(네이버 지도로 길찾기, 없으면 공식 홈페이지).
  *
  * 흐름: 주소의 번호 → Next.js 서버가 Spring 서버의 /api/places/{id}를 부른다 → 원천별 값(sources)을 줄마다 모아 보여 준다.
  * 선택: 원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
- *       길찾기는 좌표가 있고 주소가 출처마다 같을 때만 보인다(2026-12-16 결정 '주소가 출처마다 다르면 길찾기를 숨긴다').
- *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때), 일정에 넣기는 기간이 확인됐고 끝나지 않았을 때만 보인다
- *       (기획서 2장 '값이 없을 때'). 공유는 늘 보인다. 버튼들은 components/PlaceActions.tsx에 있다.
+ *       길찾기는 좌표가 있고 주소가 출처마다 같을 때만, 그리고 네이버 지도 앱을 열 수 있는 휴대폰(Android·iOS)에서만 보인다.
+ *       기기는 요청의 User-Agent로 가른다(앱을 열 수 없는 PC에서는 주소 복사만 둔다, 2026-12-21 결정).
+ *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때)만 보인다(기획서 2장 '값이 없을 때'). 공유는 늘 보인다.
+ *       아래 막대가 있으면 하단 탭은 숨긴다(globals.css의 [data-detail-bar]). 막대가 없으면 하단 탭이 그대로 보인다.
  */
 
 /** 원천 이름을 꼬리표에 쓸 만큼 줄인 것. */
@@ -33,14 +40,50 @@ const SHORT_NAMES: Record<string, string> = {
   CULTURE_INFO: "문화정보",
 };
 
-const PERIOD_NAMES: Record<string, string> = {
-  ONGOING: "기간 중",
-  UPCOMING: "시작 전",
-  PERMANENT: "늘 여는 곳",
-  ENDED: "종료",
-  CANCELLED: "취소",
-  UNKNOWN: "일정 미확인",
-};
+/** "12.27". 기간 꼬리표에 쓴다. */
+function monthDay(date: string): string {
+  const [, month, day] = date.split("-");
+  return `${Number(month)}.${Number(day)}`;
+}
+
+type Pill = { text: string; tone: "primary" | "plain" | "warn" | "unknown" };
+
+/** 기간 꼬리표(목업 최종판: '진행 중 · 12.27까지', '상시 운영'). */
+function periodPill(card: Card): Pill {
+  if (card.scheduleConflict) return { text: "일정 출처마다 다름", tone: "warn" };
+  switch (card.period) {
+    case "ONGOING":
+      return { text: card.endDate ? `진행 중 · ${monthDay(card.endDate)}까지` : "진행 중", tone: "primary" };
+    case "UPCOMING":
+      return { text: card.startDate ? `시작 전 · ${monthDay(card.startDate)}부터` : "시작 전", tone: "plain" };
+    case "PERMANENT":
+      return { text: "상시 운영", tone: "plain" };
+    case "ENDED":
+      return { text: "종료", tone: "warn" };
+    case "CANCELLED":
+      return { text: "취소", tone: "warn" };
+    default:
+      return { text: "일정 미확인", tone: "unknown" };
+  }
+}
+
+/** 요금 꼬리표. 빈 요금은 무료로 보지 않는다(미확인). */
+function feePill(card: Card): Pill {
+  if (card.feeConflict) return { text: "요금 출처마다 다름", tone: "warn" };
+  if (card.feeStatus === "FREE") return { text: "무료", tone: "primary" };
+  if (card.feeStatus === "PAID") {
+    return { text: card.feeAmount !== null ? `${card.feeAmount.toLocaleString("ko-KR")}원` : "유료", tone: "plain" };
+  }
+  return { text: "요금 미확인", tone: "unknown" };
+}
+
+/** 네이버 지도 앱을 열 수 있는 휴대폰인가. 요청의 User-Agent로 가른다. */
+async function mobilePlatform(): Promise<"android" | "ios" | null> {
+  const agent = (await headers()).get("user-agent") ?? "";
+  if (/Android/i.test(agent)) return "android";
+  if (/iPhone|iPad|iPod/i.test(agent)) return "ios";
+  return null;
+}
 
 /** 한 줄에 보여 줄 값 하나와 그 값을 준 원천들. */
 type Value = { text: string; sources: string[] };
@@ -75,34 +118,18 @@ function scheduleLine(start: string | null, end: string | null): string | null {
   return start === end ? fullDate(start) : `${fullDate(start)} ~ ${start.slice(0, 4) === end.slice(0, 4) ? shortDate(end) : fullDate(end)}`;
 }
 
-/**
- * 위쪽 줄의 저장 버튼과 본문이 같은 곳을 한 번만 받도록, 한 요청 안에서는 결과를 나눠 쓴다(React cache).
- */
+/** 한 요청 안에서 같은 곳을 두 번 받지 않도록 결과를 나눠 쓴다(React cache). */
 const getPlace = cache(fetchPlace);
 
 export default function PlacePage(props: PageProps<"/places/[id]">) {
   return (
     <>
-      <header className={styles.bar}>
-        <BackButton />
-        <Suspense fallback={null}>
-          <SaveSlot params={props.params} />
-        </Suspense>
-      </header>
       <Suspense fallback={<DetailSkeleton />}>
         <PlaceDetail params={props.params} />
       </Suspense>
+      <Toaster />
     </>
   );
-}
-
-/** 위쪽 줄 오른쪽의 저장 버튼(목업 상세). 열 때마다 저장해 둔 값을 새로 받은 값으로 고친다. 없는 곳이거나 받지 못하면 그리지 않는다. */
-async function SaveSlot({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  if (!/^\d{1,12}$/.test(id)) return null;
-  const detail = await getPlace(Number(id));
-  if (detail === null || detail === "missing") return null;
-  return <SaveButton card={detail.card} refresh />;
 }
 
 async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -125,7 +152,6 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
 
   const images = [...new Set([card.imageUrl, ...sources.flatMap((s) => s.extras.images)].filter((url) => url !== null))];
-  const conflicts = [card.addressConflict, card.feeConflict, card.scheduleConflict].filter(Boolean).length;
 
   const address = collect(sources, (s) => [s.addr1, s.addr2].filter(Boolean).join(" "));
   const fees = collect(sources, feeLine);
@@ -135,144 +161,194 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const homepages = collect(sources, (s) => s.extras.homepage);
   const overviews = collect(sources, (s) => s.extras.overview);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
+  const platform = await mobilePlatform();
   const directions =
-    detail.latitude !== null && detail.longitude !== null && !card.addressConflict
+    platform && detail.latitude !== null && detail.longitude !== null && !card.addressConflict
       ? { latitude: detail.latitude, longitude: detail.longitude }
       : null;
   const phone = tels.length === 1 && isPhone(tels[0].text) ? tels[0].text : null;
   const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
-  const calendar =
-    dated && card.startDate && card.endDate && !card.scheduleConflict && card.period !== "ENDED"
-      ? { start: card.startDate, end: card.endDate }
-      : null;
+  const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
+  const hours = collect(sources, (s) => s.extras.hours);
+  const closed = collect(sources, (s) => s.extras.closed);
+  const period = periodPill(card);
+  const fee = feePill(card);
+
+  // 주의할 것(목업 최종판: 한 칸 '가기 전에 꼭 확인해 주세요'에 해당하는 줄만 모은다).
+  const conflictNames = [
+    card.addressConflict && "주소",
+    card.feeConflict && "요금",
+    card.scheduleConflict && "일정",
+  ].filter((item): item is string => typeof item === "string");
+  const warnings = [
+    detail.hidden && "원천에서 지금은 보여 주지 않는 정보예요. 취소되었다는 뜻은 아니에요.",
+    card.stale &&
+      (dated
+        ? `정보 업데이트가 늦어지고 있어요 · 마지막 확인 ${detail.lastFetchedAt ? checkedTime(detail.lastFetchedAt) : "미확인"}`
+        : "확인한 지 30일이 넘은 정보예요."),
+    conflictNames.length > 0 &&
+      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. 둘 다 아래에 보여 드려요.`,
+  ].filter((item): item is string => typeof item === "string");
+
+  // 이용 정보 카드 아래 한 줄: 값이 없는 운영시간·휴무(행사는 휴무를 묻지 않는다).
+  const missing = [hours.length === 0 && "운영시간", !dated && closed.length === 0 && "휴무"].filter(
+    (item): item is string => typeof item === "string",
+  );
+  const checkWith = homepage ? "공식 홈페이지에서" : phone ? "전화로" : "가기 전에 꼭";
+  const missingLine =
+    missing.length === 0
+      ? null
+      : `${missing.join("·")}${missing[missing.length - 1] === "휴무" ? "는" : "은"} 아직 확인하지 못했어요. ${checkWith} 확인해 주세요.`;
 
   return (
     <main>
-      {card.stale && (
-        // 갱신 지연(목업 '상태 모음'): 행사는 받은 지 48시간, 시설은 30일이 넘었을 때 위쪽에 알린다.
-        <div className={styles.staleTop}>
-          <StaleNotice>
-            {dated ? "행사 정보 갱신이 늦어지고 있어요." : "확인한 지 30일이 넘은 정보예요."} 마지막 확인{" "}
-            {detail.lastFetchedAt ? checkedTime(detail.lastFetchedAt) : "미확인"}
-          </StaleNotice>
+      <div className={styles.hero} style={kindStyle(card.kind)}>
+        {images.length > 0 ? (
+          <PhotoStrip images={images} />
+        ) : (
+          <div className={styles.noPhoto} role="img" aria-label={`${KIND_NAMES[card.kind]} (사진 없음)`}>
+            <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={KIND_ICONS[card.kind]} />
+            </svg>
+          </div>
+        )}
+        <div className={styles.heroLeft}>
+          <BackButton round />
         </div>
-      )}
-      {images.length > 0 ? (
-        <PhotoStrip images={images} />
-      ) : (
-        <div className={styles.noPhoto}>
-          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={KIND_ICONS[card.kind]} />
-          </svg>
-          <span>쓸 수 있는 사진이 없어요</span>
+        <div className={styles.heroRight}>
+          <ShareButton title={name} />
+          <SaveButton card={card} refresh floating="hero" toast />
         </div>
-      )}
+      </div>
 
       <div className={styles.main}>
-        <div className={styles.head}>
+        <div className={styles.head} style={kindStyle(card.kind)}>
           <div className={styles.tags}>
             <span className={styles.kind}>{KIND_NAMES[card.kind]}</span>
             {badge && <span className={styles.badge}>{badge}</span>}
-            {card.period === "ENDED" && <span className={styles.ended}>종료</span>}
           </div>
-          <h1 className={styles.title}>{card.title ?? "이름 미확인"}</h1>
-          <p className={styles.sub}>
-            {PERIOD_NAMES[card.period]} · {whereText(card)}
-          </p>
+          <h1 className={styles.title}>{name}</h1>
+          <p className={styles.sub}>{whereText(card)}</p>
+          <div className={styles.pills}>
+            <span className={styles[period.tone]}>{period.text}</span>
+            <span className={styles[fee.tone]}>{fee.text}</span>
+          </div>
         </div>
 
-        {/* 가기 버튼들 */}
-        <div className={styles.actions}>
-          {directions && (
-            <Directions
-              name={card.title ?? "목적지"}
-              latitude={directions.latitude}
-              longitude={directions.longitude}
-              address={address.length === 1 ? address[0].text : null}
-            />
-          )}
-          <div className={styles.actionRow}>
-            {phone && (
-              <a className={styles.action} href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
+        {warnings.length > 0 ? (
+          <div className={styles.warnBox} role="note">
+            <p className={styles.warnTitle}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />
+              </svg>
+              가기 전에 꼭 확인해 주세요
+            </p>
+            <ul className={styles.warnList}>
+              {warnings.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p className={styles.small}>전화나 공식 홈페이지가 가장 정확해요.</p>
+          </div>
+        ) : (
+          <details className={styles.note}>
+            <summary className={styles.noteHead}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" />
+              </svg>
+              <span className={styles.noteText}>
+                {dated ? "가기 전에 일정과 요금을 꼭 확인해 주세요." : "가기 전에 운영시간과 요금을 꼭 확인해 주세요."}
+              </span>
+              <span className={styles.noteMore}>
+                자세히
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
                 </svg>
-                전화
-              </a>
-            )}
-            {calendar && (
-              <CalendarButton id={card.id} title={name} start={calendar.start} end={calendar.end} location={knownAddress} />
-            )}
-            <ShareButton title={name} />
-          </div>
-        </div>
-
-        {detail.hidden && (
-          <p className={styles.warnBox}>원천에서 지금은 보여 주지 않는 정보예요. 취소되었다는 뜻은 아니에요. 가기 전에 꼭 확인해 주세요.</p>
+              </span>
+            </summary>
+            <ul className={styles.noteList}>
+              {dated ? (
+                <>
+                  <li>일정과 요금은 주최 측 사정으로 바뀔 수 있어요.</li>
+                  <li>진행 기간이라도 날마다 여는 것은 아니에요. 쉬는 날이 있을 수 있어요.</li>
+                </>
+              ) : (
+                <li>운영시간·휴무·요금은 바뀔 수 있어요.</li>
+              )}
+              <li>여기 정보는 공공데이터를 받아 보여 드리는 것이라 늦을 수 있어요. 전화나 공식 홈페이지가 가장 정확해요.</li>
+            </ul>
+          </details>
         )}
 
-        <div className={styles.infoBox}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />
-          </svg>
-          <p>
-            {conflicts > 0
-              ? `출처마다 값이 다른 항목이 ${conflicts}개 있어요. 하나를 고르지 않고 둘 다 보여 드려요. 가기 전에 전화나 공식 홈페이지로 확인해 주세요.`
-              : dated
-                ? "일정과 요금은 바뀔 수 있어요. 가기 전에 공식 홈페이지나 전화로 확인해 주세요. 기간 중이라고 해서 그날 문을 연다는 뜻은 아니에요."
-                : "운영시간과 요금은 바뀔 수 있어요. 가기 전에 공식 홈페이지나 전화로 확인해 주세요."}
-          </p>
-        </div>
-
-        <dl className={styles.rows}>
-          {dated && (
-            <Row label="일정" conflict={card.scheduleConflict} values={schedules} empty="미확인" />
-          )}
-          <Row label="장소" values={collect(sources, (s) => s.extras.venue)} />
-          <Row label="주소" conflict={card.addressConflict} values={address} empty="미확인">
-            {knownAddress && <CopyAddress address={knownAddress} />}
-          </Row>
-          <Row label="운영시간" values={collect(sources, (s) => s.extras.hours)} empty="미확인 · 공식 홈페이지에서 확인해 주세요" />
-          <Row label="휴무" values={collect(sources, (s) => s.extras.closed)} empty={dated ? undefined : "미확인"} />
-          <Row label="요금" conflict={card.feeConflict} values={fees} empty="미확인 · 요금 정보가 없어요">
-            {feeNotes.map((note) => (
-              <p key={note.text} className={styles.small}>
-                {note.text}
-              </p>
-            ))}
-          </Row>
-          <Row label="주차" values={collect(sources, (s) => s.extras.parking)} />
-          <Row label="교통" values={collect(sources, (s) => s.extras.transit)} />
-          {tels.length > 0 && (
-            <div className={styles.row}>
-              <dt>연락처</dt>
-              <dd>
-                {tels.map((tel) =>
-                  isPhone(tel.text) ? (
-                    <a key={tel.text} className={styles.link} href={`tel:${tel.text.replace(/[^\d+]/g, "")}`}>
-                      {tel.text}
-                    </a>
+        <section className={styles.section}>
+          <h2 className={styles.h2}>이용 정보</h2>
+          <dl className={styles.card}>
+            {dated && <Row label="일정" conflict={card.scheduleConflict} values={schedules} empty="미확인" />}
+            <Row label="장소" values={collect(sources, (s) => s.extras.venue)} />
+            <Row label="주소" conflict={card.addressConflict} values={address} empty="미확인" tight={knownAddress !== null}>
+              {knownAddress && <CopyAddress address={knownAddress} />}
+              {card.addressConflict && address.length > 1 && (
+                <p className={styles.small}>주소가 출처마다 달라 길찾기와 주소 복사는 보여 드리지 않아요.</p>
+              )}
+            </Row>
+            <Row label="운영시간" values={hours} />
+            <Row label="휴무" values={closed} />
+            <Row label="요금" conflict={card.feeConflict} values={fees} empty="미확인 · 요금 정보가 아직 없어요">
+              {feeNotes.map((note) => (
+                <p key={note.text} className={styles.small}>
+                  {note.text}
+                </p>
+              ))}
+            </Row>
+            <Row label="주차" values={collect(sources, (s) => s.extras.parking)} />
+            <Row label="교통" values={collect(sources, (s) => s.extras.transit)} />
+            {tels.length > 0 && (
+              <div className={styles.rowAction}>
+                <dt>연락처</dt>
+                <dd>
+                  {phone ? (
+                    <div className={styles.phone}>
+                      <span>{phone}</span>
+                      <a className={styles.call} href={`tel:${phone.replace(/[^\d+]/g, "")}`} aria-label={`${phone} 전화 걸기`}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
+                        </svg>
+                      </a>
+                    </div>
                   ) : (
-                    <p key={tel.text}>{tel.text}</p>
-                  ),
-                )}
-              </dd>
-            </div>
-          )}
-          {homepages.length > 0 && (
-            <div className={styles.row}>
-              <dt>홈페이지</dt>
-              <dd>
-                {homepages.map((page) => (
-                  <a key={page.text} className={styles.link} href={page.text} target="_blank" rel="noopener noreferrer">
-                    {homepages.length > 1 ? page.text.replace(/^https?:\/\//, "") : "공식 홈페이지 열기"}
-                  </a>
-                ))}
-              </dd>
-            </div>
-          )}
-        </dl>
+                    tels.map((tel) => (
+                      <p key={tel.text} className={styles.value}>
+                        {tel.text}
+                        {tels.length > 1 && <Tags sources={tel.sources} />}
+                      </p>
+                    ))
+                  )}
+                </dd>
+              </div>
+            )}
+            {homepages.length > 0 && (
+              <div className={styles.rowAction}>
+                <dt>홈페이지</dt>
+                <dd>
+                  {homepages.map((page) => (
+                    <a key={page.text} className={styles.link} href={page.text} target="_blank" rel="noopener noreferrer">
+                      {homepages.length > 1 ? `${page.text.replace(/^https?:\/\//, "")} ↗` : "공식 홈페이지 열기 ↗"}
+                    </a>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {missingLine && (
+              <div className={styles.missing}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" />
+                </svg>
+                <p>{missingLine}</p>
+              </div>
+            )}
+          </dl>
+        </section>
 
         {overviews.length > 0 && (
           <section className={styles.section}>
@@ -286,12 +362,10 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </section>
         )}
 
-        <div className={styles.checked}>
-          <p className={styles.small}>
-            {fetched ? `마지막 확인 ${fetched.replaceAll("-", ".")}` : "마지막 확인 미확인"} ·{" "}
-            {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")}
-          </p>
-        </div>
+        <Link href="/more/sources" className={styles.source}>
+          출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}
+          {fetched ? fetched.replaceAll("-", ".") : "미확인"} ›
+        </Link>
 
         {detail.latitude !== null && detail.longitude !== null && (
           <Suspense fallback={null}>
@@ -299,6 +373,20 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </Suspense>
         )}
       </div>
+
+      {(directions || homepage) && (
+        <div className={styles.bottomBar} data-detail-bar>
+          {directions && platform ? (
+            <NaverDirections platform={platform} name={name} latitude={directions.latitude} longitude={directions.longitude} />
+          ) : (
+            homepage && (
+              <a className={styles.homepage} href={homepage} target="_blank" rel="noopener noreferrer">
+                공식 홈페이지 ↗
+              </a>
+            )
+          )}
+        </div>
+      )}
     </main>
   );
 }
@@ -310,13 +398,15 @@ type RowProps = {
   conflict?: boolean;
   /** 값이 없을 때 적을 말. 없으면 줄을 보이지 않는다. */
   empty?: string;
+  /** 아래에 44px 글자 버튼(주소 복사)이 붙어 아래 여백을 줄인다. */
+  tight?: boolean;
   children?: ReactNode;
 };
 
-function Row({ label, values, conflict = false, empty, children }: RowProps) {
+function Row({ label, values, conflict = false, empty, tight = false, children }: RowProps) {
   if (values.length === 0 && empty === undefined) return null;
   return (
-    <div className={styles.row}>
+    <div className={tight ? `${styles.row} ${styles.tight}` : styles.row}>
       <dt>{label}</dt>
       <dd>
         {conflict && values.length > 1 && <p className={styles.conflict}>출처마다 다름</p>}
@@ -350,14 +440,14 @@ function isPhone(text: string): boolean {
   return /^[\d\-+() ]{7,20}$/.test(text);
 }
 
-/** 이 근처 다른 곳: 이곳의 좌표에서 가까운 순으로 세 곳. 방문자의 위치는 쓰지 않는다. */
+/** 근처에 가볼 곳: 이곳의 좌표에서 가까운 순으로 세 곳. 방문자의 위치는 쓰지 않는다. */
 async function Nearby({ id, latitude, longitude, today }: { id: number; latitude: number; longitude: number; today: string }) {
   const page = await fetchPlaces({ near: `${latitude},${longitude}`, sort: "near", limit: 4 });
   const items = (page?.items ?? []).filter((card) => card.id !== id).slice(0, 3);
   if (items.length === 0) return null;
   return (
     <section className={styles.section}>
-      <h2 className={styles.h2}>이 근처 다른 곳</h2>
+      <h2 className={styles.h2}>근처에 가볼 곳</h2>
       {items.map((card) => (
         <PlaceCard key={card.id} card={card} today={today} />
       ))}
@@ -368,7 +458,7 @@ async function Nearby({ id, latitude, longitude, today }: { id: number; latitude
 function DetailSkeleton() {
   return (
     <main aria-busy="true">
-      <div className={styles.noPhoto} />
+      <div className={styles.skeletonHero} />
       <div className={styles.main}>
         <span className={`${styles.bone} ${styles.boneShort}`} />
         <span className={`${styles.bone} ${styles.boneTitle}`} />

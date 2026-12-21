@@ -3,15 +3,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MoreResults } from "@/components/MoreResults";
 import { NearCount, NearResults } from "@/components/Near";
-import { PlaceCard, PlaceCardSkeleton } from "@/components/PlaceCard";
+import { KIND_ICONS, KIND_NAMES, PlaceCard, PlaceCardSkeleton, kindStyle } from "@/components/PlaceCard";
 import { LoadFailed } from "@/components/Retry";
 import { SearchControls } from "@/components/SearchControls";
 import { StaleEvents } from "@/components/StaleEvents";
-import { fetchPlaces, fetchRegions, type Page } from "@/lib/api";
+import { DATED_KINDS, fetchPlaces, fetchRegions, type Page, type Region } from "@/lib/api";
 import { seoulToday } from "@/lib/dates";
 import {
   EMPTY_SEARCH,
+  KINDS,
   dateFor,
+  dateLabel,
+  isBlankSearch,
   readSearch,
   searchHref,
   toParams,
@@ -21,11 +24,13 @@ import {
 import styles from "./page.module.css";
 
 /*
- * 찾기(기획서 3장, 목업 '찾기 결과', '찾기 조건 시트', '찾기 결과 없음').
+ * 검색(기획서 3장, 목업 최종판 '검색 첫 화면', '검색 결과', '검색 조건 시트', '검색 결과 없음').
  *
  * 흐름: 주소의 조건을 읽는다(lib/search.ts) → Next.js 서버가 Spring의 /api/places로 첫 쪽(20곳)을 받아 카드로 그린다
  *       → 나머지는 브라우저가 스크롤에 맞춰 /api/search로 이어 받는다(MoreResults).
  *       결과가 없으면 조건을 하나씩 푼 경우의 곳 수를 함께 세어 '풀면 나오는 조건'을 보여 준다.
+ *       검색어도 조건도 없으면(하단 '검색' 탭) 결과 대신 검색 첫 화면이다: 종류로 둘러보기, 바로 찾기, 이번 주말 행사가 많은 지역.
+ *       홈의 '전체 ›'와 바로가기는 조건이 걸린 주소로 오므로 곧바로 결과가 나온다.
  * 선택: 조건을 주소에 두어 새로 고침·뒤로 가기·링크 공유가 그대로 된다. 홈의 '모두 보기'도 이 주소로 온다.
  *       첫 쪽을 기다리는 동안에도 검색칸과 조건 버튼은 먼저 보이고, 목록 자리에는 카드 모양 자리를 둔다.
  *       조건이 바뀌면 <Suspense key>가 바뀌어 지난 결과 대신 카드 모양 자리를 다시 보여 준다.
@@ -44,7 +49,6 @@ function one(value: string | string[] | undefined): string | undefined {
 export default function SearchPage(props: PageProps<"/search">) {
   return (
     <main>
-      <h1 className={styles.hidden}>찾기</h1>
       <Suspense fallback={<ListSkeleton />}>
         <SearchContent searchParams={props.searchParams} />
       </Suspense>
@@ -63,6 +67,15 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Query> })
   if (state.region && regions.length > 0 && !regions.some((r) => r.code === state.region)) state.region = null;
 
   const key = toParams(state).toString();
+
+  if (isBlankSearch(state)) {
+    return (
+      <>
+        <SearchControls today={today} state={state} regions={regions} count={null} />
+        <SearchStart today={today} regions={regions} />
+      </>
+    );
+  }
 
   if (state.near) {
     return (
@@ -98,7 +111,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Query> })
         </div>
       </Suspense>
       <Suspense key={key} fallback={<ListSkeleton />}>
-        <Results state={state} page={page} today={today} query={key} />
+        <Results state={state} page={page} today={today} query={key} regions={regions} />
       </Suspense>
     </>
   );
@@ -106,12 +119,16 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Query> })
 
 async function Count({ page }: { page: Promise<Page | null> }) {
   const result = await page;
-  return result ? <span>결과 {result.total.toLocaleString("ko-KR")}곳</span> : null;
+  return result ? (
+    <span>
+      결과 <b>{result.total.toLocaleString("ko-KR")}곳</b>
+    </span>
+  ) : null;
 }
 
-type ResultsProps = { state: SearchState; page: Promise<Page | null>; today: string; query: string };
+type ResultsProps = { state: SearchState; page: Promise<Page | null>; today: string; query: string; regions: Region[] };
 
-async function Results({ state, page, today, query }: ResultsProps) {
+async function Results({ state, page, today, query, regions }: ResultsProps) {
   const result = await page;
   if (result === null) {
     return (
@@ -120,7 +137,7 @@ async function Results({ state, page, today, query }: ResultsProps) {
       </div>
     );
   }
-  if (result.total === 0) return <Empty state={state} today={today} />;
+  if (result.total === 0) return <Empty state={state} today={today} regions={regions} />;
   return (
     <div className={styles.list}>
       {result.items.map((card) => (
@@ -138,7 +155,7 @@ async function Results({ state, page, today, query }: ResultsProps) {
   );
 }
 
-/** 조건 하나를 푼 찾기. 풀 수 있는 조건만, 넓히는 순서대로(목업 '찾기 결과 없음'). */
+/** 조건 하나를 푼 검색. 풀 수 있는 조건만, 넓히는 순서대로(목업 '검색 결과 없음'). */
 function relaxations(state: SearchState, today: string): { label: string; state: SearchState }[] {
   const list: { label: string; state: SearchState }[] = [];
   if (state.region) list.push({ label: "지역을 전국으로 넓히기", state: { ...state, region: null } });
@@ -156,13 +173,25 @@ function relaxations(state: SearchState, today: string): { label: string; state:
         : { label: "날짜 조건 풀기", state: { ...state, date: { mode: "any" } } },
     );
   }
-  if (state.kinds.length > 0) list.push({ label: "종류를 모두로 넓히기", state: { ...state, kinds: [] } });
+  if (state.kinds.length > 0) list.push({ label: "종류를 전체로 넓히기", state: { ...state, kinds: [] } });
   if (state.free) list.push({ label: "무료만 끄기", state: { ...state, free: false } });
   if (state.q) list.push({ label: `검색어 ‘${state.q}’ 지우기`, state: { ...state, q: "" } });
   return list;
 }
 
-async function Empty({ state, today }: { state: SearchState; today: string }) {
+/** '전시 · 세종 · 오늘 · 무료만'. 고른 조건을 사람이 읽는 말로. */
+function conditionNames(state: SearchState, regions: Region[]): string[] {
+  const names: string[] = [];
+  if (state.kinds.length > 0) names.push(state.kinds.map((kind) => KIND_NAMES[kind]).join("·"));
+  if (state.near) names.push("내 주변");
+  else if (state.region) names.push(regions.find((r) => r.code === state.region)?.name ?? "지역");
+  const when = dateLabel(state.date);
+  if (when) names.push(when);
+  if (state.free) names.push("무료만");
+  return names;
+}
+
+async function Empty({ state, today, regions }: { state: SearchState; today: string; regions: Region[] }) {
   const options = relaxations(state, today);
   const counted = await Promise.all(
     options.map(async (option) => ({
@@ -172,33 +201,129 @@ async function Empty({ state, today }: { state: SearchState; today: string }) {
   );
   // 풀어도 0곳인 조건은 권하지 않는다. 세지 못한 것은 숫자 없이 둔다.
   const shown = counted.filter((option) => option.total !== 0);
-  const hasConditions = options.length > 0;
+  const names = conditionNames(state, regions);
+  const searched = [
+    state.q ? `검색어 “${state.q}”` : null,
+    names.length > 0 ? `조건 ${names.length}개(${names.join(" · ")})` : null,
+  ].filter(Boolean);
   return (
     <div className={styles.empty}>
       <div className={styles.emptyHead}>
-        <h2 className={styles.emptyTitle}>
-          {hasConditions ? "조건에 맞는 곳이 없어요" : "아직 보여 드릴 곳이 없어요"}
-        </h2>
-        {shown.length > 0 && <p className={styles.emptyNote}>조건을 하나 풀면 아래만큼 나와요.</p>}
+        <h2 className={styles.emptyTitle}>조건에 맞는 곳이 없어요</h2>
+        {searched.length > 0 && <p className={styles.emptyNote}>{searched.join(", ")}에 맞는 곳을 찾지 못했어요.</p>}
       </div>
       {shown.length > 0 && (
-        <div className={styles.relaxList}>
-          {shown.map((option) => (
-            <Link key={option.label} href={searchHref(option.state)} className={styles.relax}>
-              <span>{option.label}</span>
-              {option.total !== null && (
-                <span className={styles.relaxCount}>{option.total.toLocaleString("ko-KR")}곳</span>
-              )}
+        <>
+          <h3 className={styles.relaxTitle}>하나만 바꿔 보세요</h3>
+          <div className={styles.relaxList}>
+            {shown.map((option) => (
+              <Link key={option.label} href={searchHref(option.state)} className={styles.relax}>
+                <span>{option.label}</span>
+                {option.total !== null && (
+                  <span className={styles.relaxCount}>{option.total.toLocaleString("ko-KR")}곳</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+      <Link href={searchHref({ ...EMPTY_SEARCH, sort: state.sort })} className={styles.clearAll}>
+        조건 모두 풀고 다시 보기
+      </Link>
+    </div>
+  );
+}
+
+/* ---------- 검색 첫 화면 ---------- */
+
+/** 바로 찾기 칩. 조건 하나짜리 검색이고, 곳 수를 함께 보인다. */
+function quickSearches(today: string): { label: string; state: SearchState }[] {
+  return [
+    { label: "오늘", state: { ...EMPTY_SEARCH, date: dateFor("today", today) } },
+    { label: "이번 주말", state: { ...EMPTY_SEARCH, date: dateFor("weekend", today) } },
+    { label: "이번 달", state: { ...EMPTY_SEARCH, date: dateFor("month", today) } },
+    { label: "무료", state: { ...EMPTY_SEARCH, free: true } },
+  ];
+}
+
+/** 이번 주말 행사가 많은 지역: 시도마다 이번 주말의 축제·행사·전시 수를 세어 많은 4곳. */
+const TOP_REGIONS = 4;
+
+function SearchStart({ today, regions }: { today: string; regions: Region[] }) {
+  return (
+    <div className={styles.start}>
+      <section className={styles.startSection}>
+        <h2 className={styles.startTitle}>종류로 둘러보기</h2>
+        <nav aria-label="종류로 둘러보기" className={styles.kinds}>
+          {KINDS.map((kind) => (
+            <Link key={kind} href={searchHref({ ...EMPTY_SEARCH, kinds: [kind] })} className={styles.kindLink} style={kindStyle(kind)}>
+              <span className={styles.kindIcon}>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={KIND_ICONS[kind]} />
+                </svg>
+              </span>
+              {KIND_NAMES[kind]}
+            </Link>
+          ))}
+        </nav>
+      </section>
+      <section className={styles.startSection}>
+        <h2 className={styles.startTitle}>바로 찾기</h2>
+        <div className={styles.quick}>
+          {quickSearches(today).map((quick) => (
+            <Link key={quick.label} href={searchHref(quick.state)} className={styles.quickLink}>
+              {quick.label}
+              <Suspense fallback={null}>
+                <QuickCount state={quick.state} />
+              </Suspense>
             </Link>
           ))}
         </div>
-      )}
-      {hasConditions && (
-        <Link href={searchHref({ ...EMPTY_SEARCH, sort: state.sort })} className={styles.clearAll}>
-          조건 모두 지우기
-        </Link>
-      )}
+      </section>
+      <Suspense fallback={null}>
+        <BusyRegions today={today} regions={regions} />
+      </Suspense>
     </div>
+  );
+}
+
+async function QuickCount({ state }: { state: SearchState }) {
+  const page = await fetchPlaces({ ...toPlaceQuery(state), limit: 1 });
+  return page ? <span className={styles.quickCount}>{page.total.toLocaleString("ko-KR")}</span> : null;
+}
+
+async function BusyRegions({ today, regions }: { today: string; regions: Region[] }) {
+  const weekend = dateFor("weekend", today);
+  const counted = await Promise.all(
+    regions.map(async (region) => {
+      const state: SearchState = { ...EMPTY_SEARCH, kinds: DATED_KINDS, region: region.code, date: weekend };
+      const page = await fetchPlaces({ ...toPlaceQuery(state), limit: 1 });
+      return { region, state, total: page?.total ?? 0 };
+    }),
+  );
+  const top = counted
+    .filter((item) => item.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, TOP_REGIONS);
+  // 세지 못했거나 이번 주말에 열리는 곳이 없으면 구간을 두지 않는다.
+  if (top.length === 0) return null;
+  return (
+    <section className={styles.startSection}>
+      <h2 className={styles.startTitle}>이번 주말 행사가 많은 지역</h2>
+      <div className={styles.rows}>
+        {top.map((item) => (
+          <Link key={item.region.code} href={searchHref(item.state)} className={styles.row}>
+            <span>{item.region.name}</span>
+            <span className={styles.rowCount}>
+              {item.total.toLocaleString("ko-KR")}곳
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

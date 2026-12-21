@@ -1,22 +1,37 @@
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px var(--space-2);
+/* 상세(목업 최종판 '상세 2종'). */
+
+/* 사진(280px) 또는 사진 없는 종류 색 칸(200px). 위에 둥근 버튼을 올린다. */
+.hero {
+  position: relative;
 }
 
 .noPhoto {
-  height: 160px;
-  background: var(--surface-2);
-  color: var(--ink-2);
+  height: 200px;
+  background: var(--kind-soft, var(--surface-2));
+  color: var(--kind, var(--ink-2));
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
+}
+
+.heroLeft,
+.heroRight {
+  position: absolute;
+  top: var(--space-2);
+  display: flex;
+}
+
+.heroLeft {
+  left: var(--space-2);
+}
+
+.heroRight {
+  right: var(--space-2);
+}
+
+.skeletonHero {
+  height: 200px;
+  background: var(--surface-2);
 }
 
 .main {
@@ -41,7 +56,6 @@
 
 .kind,
 .badge,
-.ended,
 .tag,
 .conflict {
   font-size: 0.75rem;
@@ -50,20 +64,13 @@
 }
 
 .kind {
-  color: var(--primary);
+  color: var(--kind, var(--primary));
 }
 
 .badge {
   background: var(--sun);
   color: var(--on-sun);
   padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-.ended {
-  color: var(--warn);
-  border: 1px solid var(--warn);
-  padding: 1px 6px;
   border-radius: var(--radius-sm);
 }
 
@@ -78,77 +85,203 @@
   color: var(--ink-2);
 }
 
-/* 길찾기(큰 버튼) 아래에 전화·일정에 넣기·공유가 한 줄로 선다(목업 상세). */
-.actions {
+/* 기간·요금 꼬리표. */
+.pills {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.actionRow {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.actionRow > * {
-  flex: 1;
-}
-
-.action {
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
 }
 
-.infoBox {
-  background: var(--primary-soft);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
+.primary,
+.plain,
+.warn,
+.unknown {
   font-size: 0.8125rem;
   line-height: 1.125rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 
-.infoBox svg {
-  flex: none;
+.primary {
+  background: var(--primary-soft);
   color: var(--primary);
-  margin-top: 1px;
 }
 
+.plain {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.warn {
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  padding: 2px 8px;
+}
+
+.unknown {
+  color: var(--ink-2);
+  border: 1px dashed var(--ink-2);
+  padding: 2px 8px;
+}
+
+/* 주의할 것이 있을 때의 한 칸. */
 .warnBox {
   border: 1px solid var(--warn);
-  color: var(--warn);
   border-radius: var(--radius-md);
   padding: 12px 14px;
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.rows {
+.warnTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.warnList {
   margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.warnList li {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.warnList li::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+}
+
+/* 주의할 것이 없을 때: 한 문장과 '자세히'로 펼치는 칸. */
+.note {
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) 10px var(--space-2) 14px;
+}
+
+.noteHead {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.noteHead::-webkit-details-marker {
+  display: none;
+}
+
+.noteHead > svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.noteText {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.noteMore {
+  flex: none;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.note[open] .noteMore svg {
+  transform: rotate(180deg);
+}
+
+.noteList {
+  margin: 6px 0 6px 30px;
+  padding: 0 0 0 14px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.noteHead:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.h2 {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  font-weight: 700;
+}
+
+/* 이용 정보 카드. */
+.card {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 var(--space-4);
   display: flex;
   flex-direction: column;
 }
 
-.row {
+.row,
+.rowAction {
   display: flex;
   gap: var(--space-3);
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
 
-.row dt {
+.tight {
+  padding-bottom: var(--space-1);
+}
+
+/* 전화·홈페이지처럼 44px 버튼이 있는 줄. */
+.rowAction {
+  padding: var(--space-1) 0;
+}
+
+.rowAction dt {
+  padding-top: 11px;
+}
+
+.card > :last-child {
+  border-bottom: 0;
+}
+
+.row dt,
+.rowAction dt {
   width: 68px;
   flex: none;
   font-size: 0.8125rem;
@@ -156,7 +289,8 @@
   color: var(--ink-2);
 }
 
-.row dd {
+.row dd,
+.rowAction dd {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -172,8 +306,12 @@
   flex-direction: column;
 }
 
-.unknown {
-  color: var(--ink-2);
+.row dd > .unknown {
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 400;
 }
 
 .conflict {
@@ -187,12 +325,33 @@
   padding: 1px 6px;
   margin-left: 6px;
   white-space: nowrap;
+  align-self: flex-start;
 }
 
 .small {
   font-size: 0.8125rem;
   line-height: 1.125rem;
   color: var(--ink-2);
+}
+
+.phone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+.call {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .link {
@@ -203,31 +362,62 @@
   font-weight: 600;
   text-decoration: none;
   word-break: break-all;
-  /* 누르는 자리는 44px로 두되, 글자는 왼쪽 이름표와 같은 높이에 오게 위아래로 당긴다((44 - 22) / 2). */
-  margin: -11px 0;
 }
 
-.section {
+/* 값이 없는 운영시간·휴무를 카드 아래 한 줄로 모은다. */
+.missing {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
 }
 
-.h2 {
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 700;
+.missing svg {
+  flex: none;
+  margin-top: 1px;
 }
 
-.checked {
+.source {
+  min-height: 44px;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: center;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+  text-decoration: none;
 }
 
-/* 갱신 지연 안내. 뒤로 줄 바로 아래, 사진 위에 둔다. */
-.staleTop {
-  padding: 0 var(--space-4) var(--space-3);
+/* 아래에 붙는 주 버튼 하나(하단 탭 자리). */
+.bottomBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  max-width: var(--app-width);
+  margin: 0 auto;
+  display: flex;
+  gap: var(--space-2);
+  padding: 10px var(--space-4) calc(14px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.homepage {
+  flex: 1;
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .bone {
@@ -246,8 +436,10 @@
   height: 2rem;
 }
 
-.action:focus-visible,
-.link:focus-visible {
+.call:focus-visible,
+.link:focus-visible,
+.source:focus-visible,
+.homepage:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

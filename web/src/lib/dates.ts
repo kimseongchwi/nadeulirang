@@ -78,7 +78,7 @@ export function dateRange(from: string, to: string): string {
 }
 
 /**
- * 남은 기간 꼬리표(기획서 2장): '오늘 마지막 날', '3일 남음', '5일 뒤 시작'.
+ * 남은 기간 꼬리표(기획서 2장): '오늘 마감', '3일 남음', '토요일부터', '9일 뒤 시작'.
  * 한 달 넘게 남은 것에는 붙이지 않는다(노란 꼬리표는 조금만 쓴다).
  */
 export function remainingBadge(
@@ -89,11 +89,14 @@ export function remainingBadge(
   if (!start || !end) return null;
   if (start > today) {
     const until = daysBetween(today, start);
-    return until === 1 ? "내일 시작" : `${until}일 뒤 시작`;
+    // 한 주 안이면 요일로 적는다(목업 최종판 '토요일부터').
+    if (until === 1) return "내일부터";
+    if (until <= 6) return `${WEEKDAYS[weekday(start)]}요일부터`;
+    return `${until}일 뒤 시작`;
   }
   const left = daysBetween(today, end);
   if (left < 0) return null;
-  if (left === 0) return "오늘 마지막 날";
+  if (left === 0) return "오늘 마감";
   return left <= 30 ? `${left}일 남음` : null;
 }
 

@@ -22,7 +22,7 @@ export default function SourcesPage() {
       </header>
       <div className={styles.sub}>
         <p className={styles.lead}>
-          나들이랑의 정보는 아래 공공데이터에서 받아요. 받은 내용을 바꾸지 않고, 원천에 없는 값은 미확인으로 보여 드려요.
+          나들이랑의 정보는 아래 공공데이터에서 받아요. 받은 값의 뜻을 바꾸지 않고, 원천에 없는 값은 미확인으로 보여 드려요.
         </p>
         {SOURCES.map((source) => (
           <article key={source.name} className={styles.source}>
