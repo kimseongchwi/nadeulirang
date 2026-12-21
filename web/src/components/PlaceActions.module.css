@@ -1,0 +1,39 @@
+/* 상세의 아래 줄 버튼(목업: 높이 48px, 바탕색 칸, 줄 바꿈 없이). 상세의 전화(.action)와 같은 모양이다. */
+.action {
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* 주소 행 아래의 '주소 복사'(목업: 주 색 글자, 왼쪽 정렬). */
+.inline {
+  min-height: 44px;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.action:focus-visible,
+.inline:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

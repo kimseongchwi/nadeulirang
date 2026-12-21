@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
 import { Directions } from "@/components/Directions";
+import { CalendarButton, CopyAddress, ShareButton } from "@/components/PlaceActions";
 import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
@@ -20,7 +21,8 @@ import styles from "./page.module.css";
  * 선택: 원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
  *       길찾기는 좌표가 있고 주소가 출처마다 같을 때만 보인다(2026-12-16 결정 '주소가 출처마다 다르면 길찾기를 숨긴다').
- *       주소 복사·일정에 넣기·공유는 기기 기능 단계(7단계)에서 넣는다. 전화와 홈페이지는 링크라 지금 된다.
+ *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때), 일정에 넣기는 기간이 확인됐고 끝나지 않았을 때만 보인다
+ *       (기획서 2장 '값이 없을 때'). 공유는 늘 보인다. 버튼들은 components/PlaceActions.tsx에 있다.
  */
 
 /** 원천 이름을 꼬리표에 쓸 만큼 줄인 것. */
@@ -138,6 +140,12 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
       ? { latitude: detail.latitude, longitude: detail.longitude }
       : null;
   const phone = tels.length === 1 && isPhone(tels[0].text) ? tels[0].text : null;
+  const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
+  const calendar =
+    dated && card.startDate && card.endDate && !card.scheduleConflict && card.period !== "ENDED"
+      ? { start: card.startDate, end: card.endDate }
+      : null;
+  const name = card.title ?? "이름 미확인";
 
   return (
     <main>
@@ -174,28 +182,31 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </p>
         </div>
 
-        {(directions || phone) && (
-          <div className={styles.actions}>
-            {directions && (
-              <Directions
-                name={card.title ?? "목적지"}
-                latitude={directions.latitude}
-                longitude={directions.longitude}
-                address={address.length === 1 ? address[0].text : null}
-              />
-            )}
+        {/* 가기 버튼들 */}
+        <div className={styles.actions}>
+          {directions && (
+            <Directions
+              name={card.title ?? "목적지"}
+              latitude={directions.latitude}
+              longitude={directions.longitude}
+              address={address.length === 1 ? address[0].text : null}
+            />
+          )}
+          <div className={styles.actionRow}>
             {phone && (
-              <div className={styles.actionRow}>
-                <a className={styles.action} href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
-                  </svg>
-                  전화
-                </a>
-              </div>
+              <a className={styles.action} href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
+                </svg>
+                전화
+              </a>
             )}
+            {calendar && (
+              <CalendarButton id={card.id} title={name} start={calendar.start} end={calendar.end} location={knownAddress} />
+            )}
+            <ShareButton title={name} />
           </div>
-        )}
+        </div>
 
         {detail.hidden && (
           <p className={styles.warnBox}>원천에서 지금은 보여 주지 않는 정보예요. 취소되었다는 뜻은 아니에요. 가기 전에 꼭 확인해 주세요.</p>
@@ -219,7 +230,9 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             <Row label="일정" conflict={card.scheduleConflict} values={schedules} empty="미확인" />
           )}
           <Row label="장소" values={collect(sources, (s) => s.extras.venue)} />
-          <Row label="주소" conflict={card.addressConflict} values={address} empty="미확인" />
+          <Row label="주소" conflict={card.addressConflict} values={address} empty="미확인">
+            {knownAddress && <CopyAddress address={knownAddress} />}
+          </Row>
           <Row label="운영시간" values={collect(sources, (s) => s.extras.hours)} empty="미확인 · 공식 홈페이지에서 확인해 주세요" />
           <Row label="휴무" values={collect(sources, (s) => s.extras.closed)} empty={dated ? undefined : "미확인"} />
           <Row label="요금" conflict={card.feeConflict} values={fees} empty="미확인 · 요금 정보가 없어요">
