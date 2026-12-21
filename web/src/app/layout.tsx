@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_KR } from "next/font/google";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import { TabBar } from "@/components/TabBar";
 import { ThemeScript, ThemeSync } from "@/components/Theme";
 import "./globals.css";
@@ -18,6 +19,14 @@ export const metadata: Metadata = {
     "축제·행사·전시·박물관·문화관광지를 공공데이터로 찾고, 가기 전에 일정·요금을 확인해요.",
 };
 
+// 휴대폰 위쪽 띠(상태 표시줄) 색. 기기 밝기에 따라 바탕색(--bg)에 맞춘다.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f7f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#101514" },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: 아래 스크립트가 React보다 먼저 <html>에 data-theme을 붙이므로 그 차이는 경고하지 않게 한다.
@@ -31,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="app">{children}</div>
         <TabBar />
         <ThemeSync />
+        <ServiceWorker />
       </body>
     </html>
   );

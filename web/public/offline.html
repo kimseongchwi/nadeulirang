@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인터넷에 연결되지 않았어요 · 나들이랑</title>
+<!--
+  인터넷 끊김 화면(목업 최종판 '상태 모음'의 인터넷 끊김 카드). 서비스 워커(sw.js)가 기기에 담아 두었다가
+  끊긴 채 화면을 새로 열 때 보인다. 인터넷 없이 그려야 해서 다른 파일을 부르지 않는다:
+  색은 globals.css의 토큰 값을 옮겨 적고, 글꼴은 기기 글꼴을 쓰고, 아이콘은 StatusCard와 같은 선을 그대로 넣었다.
+-->
+<script>(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
+<style>
+:root {
+  --bg: light-dark(#f4f7f5, #101514);
+  --surface: light-dark(#ffffff, #1a2120);
+  --line: light-dark(#d5dfda, #33413f);
+  --ink: light-dark(#14201d, #eef3f1);
+  --ink-2: light-dark(#4a5b56, #a9b8b3);
+  --primary: light-dark(#0b6e5b, #5fd1b5);
+  --on-primary: light-dark(#ffffff, #08231d);
+  --primary-soft: light-dark(#dcefe9, #173a33);
+  color-scheme: light dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+}
+.icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+h1 { margin-top: 4px; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
+p { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-2); }
+button {
+  margin-top: 8px;
+  min-height: 48px;
+  min-width: 160px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card" role="status">
+    <span class="icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M12 19.5h.01M4 4l16 16"/></svg>
+    </span>
+    <h1>인터넷에 연결되지 않았어요</h1>
+    <p>연결을 확인한 뒤 다시 시도해 주세요.</p>
+    <button type="button" onclick="location.reload()">다시 시도</button>
+  </div>
+</main>
+<script>
+  // 연결이 돌아오면 저절로 다시 연다(보던 주소 그대로).
+  window.addEventListener("online", function () { location.reload(); });
+</script>
+</body>
+</html>
