@@ -10,7 +10,9 @@ import { fetchPage } from "@/lib/near";
 import { EMPTY_SEARCH, searchHref, type SearchState } from "@/lib/search";
 import { MoreResults } from "./MoreResults";
 import { PlaceCard, PlaceCardSkeleton } from "./PlaceCard";
-import { PlaceTile, TileRow } from "./PlaceTile";
+import { CountSkeleton, TileRowSkeleton } from "./Skeleton";
+import { PlaceTile } from "./PlaceTile";
+import { TileRow } from "./TileRow";
 import { SectionHead } from "./SectionHead";
 import { LoadFailed } from "./Retry";
 import { LOCATION, StatusCard, statusButton } from "./StatusCard";
@@ -121,7 +123,7 @@ export function NearCount({ query }: { query: string }) {
       </span>
     );
   if (state.kind === "locating") return <span>위치를 찾는 중</span>;
-  if (state.kind === "loading") return <span>결과를 세는 중</span>;
+  if (state.kind === "loading") return <CountSkeleton />;
   return null;
 }
 
@@ -244,10 +246,14 @@ function NearSection({ title, tiles = false, empty, today, result, moreHref }: S
       ) : state.kind === "blocked" ? (
         <Blocked reason={state.reason} retry={retry} />
       ) : page === null ? (
-        <>
-          <PlaceCardSkeleton />
-          <PlaceCardSkeleton />
-        </>
+        tiles ? (
+          <TileRowSkeleton />
+        ) : (
+          <>
+            <PlaceCardSkeleton />
+            <PlaceCardSkeleton />
+          </>
+        )
       ) : page.items.length === 0 ? (
         <p className={homeStyles.notice}>{empty}</p>
       ) : tiles ? (

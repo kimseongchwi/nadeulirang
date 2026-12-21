@@ -29,10 +29,6 @@
   right: var(--space-2);
 }
 
-.skeletonHero {
-  height: 200px;
-  background: var(--surface-2);
-}
 
 .main {
   padding: var(--space-4) var(--space-4) var(--space-6);
@@ -426,21 +422,6 @@
   text-decoration: none;
 }
 
-.bone {
-  display: block;
-  height: 1rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-
-.boneShort {
-  width: 20%;
-}
-
-.boneTitle {
-  width: 70%;
-  height: 2rem;
-}
 
 .call:focus-visible,
 .link:focus-visible,

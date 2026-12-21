@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { HomeControls, type When } from "@/components/HomeControls";
 import { NearHome } from "@/components/Near";
-import { KIND_ICONS, KIND_NAMES, PlaceCard, PlaceCardSkeleton, kindStyle } from "@/components/PlaceCard";
-import { PlaceTile, TileRow } from "@/components/PlaceTile";
+import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle } from "@/components/PlaceCard";
+import { HomeSectionSkeleton, HomeSkeleton } from "@/components/Skeleton";
+import { PlaceTile } from "@/components/PlaceTile";
+import { TileRow } from "@/components/TileRow";
 import { SectionHead } from "@/components/SectionHead";
 import { LoadFailed } from "@/components/Retry";
 import { StaleEvents } from "@/components/StaleEvents";
@@ -52,7 +54,7 @@ function readWhen(query: Query, today: string): When {
 export default function Home(props: PageProps<"/">) {
   return (
     <main className={styles.page}>
-      <Suspense fallback={<SectionSkeleton title="오늘의 축제·전시" />}>
+      <Suspense fallback={<HomeSkeleton />}>
         <HomeContent searchParams={props.searchParams} />
       </Suspense>
     </main>
@@ -104,7 +106,7 @@ function RegionSections({ today, when, region, whenTitle }: RegionProps) {
   const title = `${whenTitle}의 축제·전시`;
   return (
     <>
-      <Suspense fallback={<SectionSkeleton title={title} />}>
+      <Suspense fallback={<HomeSectionSkeleton tiles />}>
         <Section
           title={title}
           tiles
@@ -115,7 +117,7 @@ function RegionSections({ today, when, region, whenTitle }: RegionProps) {
           more={{ from: when.from, to: when.to, region }}
         />
       </Suspense>
-      <Suspense fallback={<SectionSkeleton title="상시 운영하는 곳" />}>
+      <Suspense fallback={<HomeSectionSkeleton />}>
         <Section
           title="상시 운영하는 곳"
           empty="이 지역에는 박물관·문화관광지가 없어요."
@@ -194,14 +196,3 @@ async function Section({ title, tiles = false, empty, today, kinds, page, more }
   );
 }
 
-function SectionSkeleton({ title }: { title: string }) {
-  return (
-    <section className={styles.section} aria-busy="true">
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>{title}</h2>
-      </div>
-      <PlaceCardSkeleton />
-      <PlaceCardSkeleton />
-    </section>
-  );
-}

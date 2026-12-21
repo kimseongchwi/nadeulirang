@@ -257,14 +257,6 @@
   margin-top: 1px;
 }
 
-.boneRow {
-  height: 92px;
-  background: var(--surface-2);
-}
-
-.boneRow + .boneRow {
-  border-top: 1px solid var(--line);
-}
 
 /* 북마크 없음. */
 .empty {

@@ -6,6 +6,7 @@ import { daysBetween, remainingBadge, seoulToday, shortDate } from "@/lib/dates"
 import { removeSaved, type SavedPlace } from "@/lib/saved";
 import { KIND_ICONS, KIND_NAMES, feeText, kindStyle, whereText } from "./PlaceCard";
 import { SaveButton, useSaved } from "./SaveButton";
+import { Bone } from "./Skeleton";
 import styles from "./SavedList.module.css";
 
 /*
@@ -56,8 +57,16 @@ export function SavedList() {
         </header>
         <div className={styles.list} aria-busy="true">
           <div className={styles.rows}>
-            <div className={styles.boneRow} />
-            <div className={styles.boneRow} />
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={styles.row}>
+                <Bone w={72} h={72} r={10} />
+                <div className={styles.body} style={{ gap: 6 }}>
+                  <Bone w={44} h={12} />
+                  <Bone w="75%" h={16} />
+                  <Bone w="55%" h={13} />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </>

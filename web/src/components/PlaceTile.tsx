@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { Card } from "@/lib/api";
 import { dateRange, remainingBadge } from "@/lib/dates";
 import { KIND_ICONS, KIND_NAMES, feeText, kindStyle, whereText } from "./PlaceCard";
@@ -46,7 +45,3 @@ export function PlaceTile({ card, today }: { card: Card; today: string }) {
   );
 }
 
-/** 가로 카드 줄. 화면 끝까지 넘기고, 다음 카드가 조금 보이게 한다. */
-export function TileRow({ children }: { children: ReactNode }) {
-  return <div className={styles.row}>{children}</div>;
-}

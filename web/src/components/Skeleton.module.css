@@ -1,0 +1,171 @@
+/* 불러오는 동안의 자리(components/Skeleton.tsx). 크기는 각 화면의 실제 값과 같게 둔다. */
+.bone {
+  display: block;
+  flex: none;
+  background: var(--surface-2);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selects {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.select {
+  flex: 1;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.sectionHead {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tileRow {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4) var(--space-1);
+  overflow: hidden;
+}
+
+.tile {
+  width: 248px;
+  flex: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.media {
+  height: 140px;
+  border-radius: 0;
+}
+
+.tileBody {
+  padding: 10px var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.list {
+  padding: 0 var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* 검색 위쪽(SearchControls와 같은 여백). */
+.searchHead {
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field {
+  height: 46px;
+  border-radius: 12px;
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.countRow {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+
+/* 상세(사진 280px, PhotoStrip과 같다). */
+.hero {
+  height: 280px;
+  border-radius: 0;
+}
+
+.detail {
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pills {
+  display: flex;
+  gap: 6px;
+}
+
+.notice {
+  height: 52px;
+  border-radius: var(--radius-md);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+}
+
+.cardRow {
+  min-height: 52px;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cardRow + .cardRow {
+  border-top: 1px solid var(--line);
+}

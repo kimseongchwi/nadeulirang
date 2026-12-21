@@ -12,6 +12,7 @@ import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
 import { Toaster } from "@/components/Toast";
 import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
+import { DetailSkeleton } from "@/components/Skeleton";
 import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
 import { checkedTime, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import styles from "./page.module.css";
@@ -466,16 +467,3 @@ async function Nearby({ id, latitude, longitude, today }: { id: number; latitude
   );
 }
 
-function DetailSkeleton() {
-  return (
-    <main aria-busy="true">
-      <div className={styles.skeletonHero} />
-      <div className={styles.main}>
-        <span className={`${styles.bone} ${styles.boneShort}`} />
-        <span className={`${styles.bone} ${styles.boneTitle}`} />
-        <span className={styles.bone} />
-        <span className={styles.bone} />
-      </div>
-    </main>
-  );
-}

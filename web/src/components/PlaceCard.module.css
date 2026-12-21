@@ -127,6 +127,29 @@
   background: var(--surface-2);
 }
 
+/* 불러오는 동안은 종류를 모르므로 사진 칸도 막대 색이다. */
+.skeletonThumb {
+  background: var(--surface-2);
+}
+
+.bone,
+.skeletonThumb {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone,
+  .skeletonThumb {
+    animation: none;
+  }
+}
+
 /* 저장 버튼: 오른쪽 위, 누르는 자리 44px를 카드 여백 안으로 당긴다(목업 margin -8px). */
 .save {
   flex: none;

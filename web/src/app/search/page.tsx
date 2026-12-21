@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MoreResults } from "@/components/MoreResults";
 import { NearCount, NearResults } from "@/components/Near";
-import { KIND_ICONS, KIND_NAMES, PlaceCard, PlaceCardSkeleton, kindStyle } from "@/components/PlaceCard";
+import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle } from "@/components/PlaceCard";
+import { Bone, CountSkeleton, ListSkeleton, SearchSkeleton } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/Retry";
 import { SearchControls } from "@/components/SearchControls";
 import { StaleEvents } from "@/components/StaleEvents";
@@ -49,7 +50,7 @@ function one(value: string | string[] | undefined): string | undefined {
 export default function SearchPage(props: PageProps<"/search">) {
   return (
     <main>
-      <Suspense fallback={<ListSkeleton />}>
+      <Suspense fallback={<SearchSkeleton />}>
         <SearchContent searchParams={props.searchParams} />
       </Suspense>
     </main>
@@ -100,7 +101,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<Query> })
         state={state}
         regions={regions}
         count={
-          <Suspense key={key} fallback={<span>결과를 세는 중</span>}>
+          <Suspense key={key} fallback={<CountSkeleton />}>
             <Count page={page} />
           </Suspense>
         }
@@ -273,17 +274,34 @@ function SearchStart({ today, regions }: { today: string; regions: Region[] }) {
           {quickSearches(today).map((quick) => (
             <Link key={quick.label} href={searchHref(quick.state)} className={styles.quickLink}>
               {quick.label}
-              <Suspense fallback={null}>
+              <Suspense fallback={<Bone w={32} h={12} />}>
                 <QuickCount state={quick.state} />
               </Suspense>
             </Link>
           ))}
         </div>
       </section>
-      <Suspense fallback={null}>
+      <Suspense fallback={<BusyRegionsSkeleton />}>
         <BusyRegions today={today} regions={regions} />
       </Suspense>
     </div>
+  );
+}
+
+/** '이번 주말 행사가 많은 지역'을 세는 동안: 제목과 네 줄. */
+function BusyRegionsSkeleton() {
+  return (
+    <section className={styles.startSection} aria-busy="true">
+      <h2 className={styles.startTitle}>이번 주말 행사가 많은 지역</h2>
+      <div className={styles.rows}>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={styles.row}>
+            <Bone w={64} h={15} />
+            <Bone w={40} h={13} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -327,12 +345,3 @@ async function BusyRegions({ today, regions }: { today: string; regions: Region[
   );
 }
 
-function ListSkeleton() {
-  return (
-    <div className={styles.list} aria-busy="true">
-      <PlaceCardSkeleton />
-      <PlaceCardSkeleton />
-      <PlaceCardSkeleton />
-    </div>
-  );
-}
