@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
+import { HideTabBar } from "@/components/HideTabBar";
 import { NaverDirections } from "@/components/NaverDirections";
 import { CopyAddress, ShareButton } from "@/components/PlaceActions";
 import { SaveButton } from "@/components/SaveButton";
@@ -30,7 +31,7 @@ import styles from "./page.module.css";
  *       길찾기는 좌표가 있고 주소가 출처마다 같을 때만, 그리고 네이버 지도 앱을 열 수 있는 휴대폰(Android·iOS)에서만 보인다.
  *       기기는 요청의 User-Agent로 가른다(앱을 열 수 없는 PC에서는 주소 복사만 둔다, 2026-12-21 결정).
  *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때)만 보인다(기획서 2장 '값이 없을 때'). 공유는 늘 보인다.
- *       아래 막대가 있으면 하단 탭은 숨긴다(globals.css의 [data-detail-bar]). 막대가 없으면 하단 탭이 그대로 보인다.
+ *       아래 막대가 보이는 동안 하단 탭은 숨긴다(`HideTabBar`). 막대가 없으면 하단 탭이 그대로 보인다.
  */
 
 /** 원천 이름을 꼬리표에 쓸 만큼 줄인 것. */
@@ -387,7 +388,8 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {(directions || homepage) && (
-        <div className={styles.bottomBar} data-detail-bar>
+        <div className={styles.bottomBar}>
+          <HideTabBar />
           {directions && platform ? (
             <NaverDirections platform={platform} name={name} latitude={directions.latitude} longitude={directions.longitude} />
           ) : (
