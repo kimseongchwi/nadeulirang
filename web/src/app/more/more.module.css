@@ -172,3 +172,55 @@ a.item:focus-visible {
   color: var(--primary);
   font-weight: 600;
 }
+
+/* 오픈소스 라이선스: 원문은 접어 두고 '라이선스 전문'을 누르면 펼친다. */
+.licenseFold summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.licenseFold summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 펼칠 수 있다는 꺾쇠. 펼치면 위를 본다. */
+.licenseFold summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.licenseFold[open] summary::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.licenseFold summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.licenseText {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
