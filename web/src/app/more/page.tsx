@@ -2,18 +2,20 @@ import Link from "next/link";
 import { ThemePicker } from "@/components/Theme";
 import packageJson from "../../../package.json";
 import { SOURCES } from "@/lib/sources";
+import { mailto } from "@/lib/contact";
 import styles from "./more.module.css";
 
 /*
- * 더보기(목업 최종판 '더보기'): 설정(화면 밝기·글자 크기), 안내(데이터 출처·개인정보 처리방침·오픈소스 라이선스), 앱(버전).
+ * 더보기(목업 최종판 '더보기'): 설정(화면 밝기·글자 크기), 안내(데이터 출처·개인정보 처리방침·오픈소스 라이선스), 앱(문의하기·버전).
  *
  * 선택: 화면 밝기는 이 기기에만 둔다(lib/theme.ts). 글자 크기는 따로 고르지 않고 기기 설정을 따른다(rem).
- *       목업의 문의하기·앱 공유하기·Google Play 평가는 아직 넣지 않았다.
- *       문의 수단이 정해지지 않았고, 공유·평가는 공개 주소와 스토어 등록이 있어야 해서다(CLAUDE.md '지금 단계').
+ *       문의하기는 메일 앱을 연다(lib/contact.ts). 문의 주소(CONTACT_EMAIL)가 비어 있으면 줄을 숨긴다.
+ *       목업의 앱 공유하기·Google Play 평가는 아직 넣지 않았다. 공개 주소와 스토어 등록이 있어야 해서다(CLAUDE.md '지금 단계').
  *       버전은 web/package.json의 version이다.
  */
 
 export default function MorePage() {
+  const contact = mailto("[나들이랑] 문의");
   return (
     <main>
       <header className={styles.head}>
@@ -53,6 +55,11 @@ export default function MorePage() {
         <section className={styles.group}>
           <h2 className={styles.groupTitle}>앱</h2>
           <ul className={styles.menu}>
+            {contact && (
+              <li>
+                <MenuLink href={contact} label="문의하기" external />
+              </li>
+            )}
             <li className={styles.item}>
               <span>버전</span>
               <span className={styles.value}>{packageJson.version}</span>
@@ -64,9 +71,11 @@ export default function MorePage() {
   );
 }
 
-function MenuLink({ href, label, value }: { href: string; label: string; value?: string }) {
+// external: 앱 밖으로 나가는 주소(mailto 등). Link는 앱 안의 화면에만 쓴다.
+function MenuLink({ href, label, value, external }: { href: string; label: string; value?: string; external?: boolean }) {
+  const Tag = external ? "a" : Link;
   return (
-    <Link href={href} className={styles.item}>
+    <Tag href={href} className={styles.item}>
       <span>{label}</span>
       <span className={styles.value}>
         {value}
@@ -84,6 +93,6 @@ function MenuLink({ href, label, value }: { href: string; label: string; value?:
           <path d="M9 5l7 7-7 7" />
         </svg>
       </span>
-    </Link>
+    </Tag>
   );
 }

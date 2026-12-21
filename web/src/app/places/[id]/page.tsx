@@ -15,6 +15,7 @@ import { LoadFailed } from "@/components/Retry";
 import { Toaster } from "@/components/Toast";
 import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
 import { DetailSkeleton } from "@/components/Skeleton";
+import { mailto } from "@/lib/contact";
 import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
 import { checkedTime, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import styles from "./page.module.css";
@@ -184,6 +185,10 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
   const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
+  const report = mailto(
+    `[나들이랑] 정보가 달라요: ${name}`,
+    `곳: ${name}\n번호: ${card.id}\n\n어떤 정보가 어떻게 다른지 적어 주세요(예: 요금, 운영시간, 일정).\n\n`,
+  );
   const hours = collect(sources, (s) => s.extras.hours);
   const closed = collect(sources, (s) => s.extras.closed);
   const period = periodPill(card);
@@ -381,10 +386,18 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </section>
         )}
 
-        <Link href="/more/sources" className={styles.source}>
-          출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}
-          {fetched ? fetched.replaceAll("-", ".") : "미확인"} ›
-        </Link>
+        <div className={styles.sourceBlock}>
+          <Link href="/more/sources" className={styles.source}>
+            출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}
+            {fetched ? fetched.replaceAll("-", ".") : "미확인"} ›
+          </Link>
+          {/* 정보가 달라요: 메일 앱에 이 곳의 이름과 번호를 채워 연다(lib/contact.ts). 문의 주소가 없으면 숨긴다. */}
+          {report && (
+            <a href={report} className={styles.report}>
+              정보가 달라요
+            </a>
+          )}
+        </div>
 
         {detail.latitude !== null && detail.longitude !== null && (
           <Suspense fallback={null}>

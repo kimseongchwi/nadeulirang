@@ -383,6 +383,22 @@
   margin-top: 1px;
 }
 
+/* 출처 한 줄과 그 아래 '정보가 달라요'(목업 최종판 상세). */
+.sourceBlock {
+  display: flex;
+  flex-direction: column;
+}
+
+.report {
+  min-height: 44px;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .source {
   min-height: 44px;
   display: flex;
@@ -432,6 +448,7 @@
 .call:focus-visible,
 .link:focus-visible,
 .source:focus-visible,
+.report:focus-visible,
 .homepage:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
