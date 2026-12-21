@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
+import { DistanceFromMe } from "@/components/DistanceFromMe";
 import { HideTabBar } from "@/components/HideTabBar";
 import { NaverDirections } from "@/components/NaverDirections";
 import { CopyAddress, ShareButton } from "@/components/PlaceActions";
@@ -242,7 +243,12 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             {badge && <span className={styles.badge}>{badge}</span>}
           </div>
           <h1 className={styles.title}>{name}</h1>
-          <p className={styles.sub}>{whereText(card)}</p>
+          <p className={styles.sub}>
+            {whereText(card)}
+            {detail.latitude !== null && detail.longitude !== null && (
+              <DistanceFromMe latitude={detail.latitude} longitude={detail.longitude} />
+            )}
+          </p>
           <div className={styles.pills}>
             <span className={styles[period.tone]}>{period.text}</span>
             <span className={styles[fee.tone]}>{fee.text}</span>

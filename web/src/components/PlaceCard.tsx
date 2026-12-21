@@ -73,8 +73,8 @@ export function whereText(card: Card): string {
   return district ? `${card.regionName} ${district}` : card.regionName;
 }
 
-/** "300m", "1.2km", "84km". 서버가 100m 단위로 준다. */
-function distanceText(meters: number): string {
+/** "300m", "1.2km", "84km". 서버가 100m 단위로 준다(상세의 DistanceFromMe도 같은 단위로 맞춘다). */
+export function distanceText(meters: number): string {
   if (meters < 1000) return `${meters}m`;
   const km = meters / 1000;
   return km < 10 ? `${km.toFixed(1)}km` : `${Math.round(km)}km`;
