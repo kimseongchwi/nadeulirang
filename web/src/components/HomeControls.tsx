@@ -10,6 +10,7 @@ import { Calendar } from "./Calendar";
 import { PICK_REGION, useLocation } from "./Near";
 import styles from "./HomeControls.module.css";
 import sheet from "./Sheet.module.css";
+import { SheetHead } from "./SheetHead";
 
 /*
  * 홈 위쪽의 날짜·지역 셀렉트 두 칸과, 날짜·지역을 고르는 시트(목업 최종판 '홈', '홈 날짜·지역 고르기').
@@ -172,13 +173,11 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
         onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
       >
         <div className={sheet.sheetBody}>
-          <div className={sheet.handle} aria-hidden="true" />
-          <div className={sheet.sheetHead}>
-            <h2 className={sheet.sheetTitle}>날짜와 지역</h2>
+          <SheetHead title="날짜와 지역">
             <button type="button" className={styles.reset} onClick={reset}>
               초기화
             </button>
-          </div>
+          </SheetHead>
           <div className={styles.group}>
             <h3 className={styles.subTitle}>날짜</h3>
             <div className={styles.chips}>

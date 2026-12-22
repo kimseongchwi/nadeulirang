@@ -65,10 +65,30 @@
 }
 
 .sheetBody {
-  padding: var(--space-2) var(--space-4) calc(20px + env(safe-area-inset-bottom));
+  padding: 0 var(--space-4) calc(20px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+/* 끌어서 닫는 위쪽(SheetHead). 안쪽을 스크롤해도 붙어 있다. 끄는 동안 브라우저가 스크롤로 가져가지 않게 한다. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--surface);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.top:active {
+  cursor: grabbing;
 }
 
 .handle {

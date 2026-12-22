@@ -25,6 +25,7 @@ import { PICK_REGION, useLocation } from "./Near";
 import { KIND_ICONS, KIND_NAMES, kindStyle } from "./PlaceCard";
 import styles from "./SearchControls.module.css";
 import sheet from "./Sheet.module.css";
+import { SheetHead } from "./SheetHead";
 
 /*
  * 검색 위쪽: 제목, 이름 검색칸, 필터 아이콘과 셀렉트 셋(종류·지역·날짜), 결과 수와 정렬, 그리고 조건 시트
@@ -247,9 +248,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
 
   return (
     <div className={sheet.sheetBody}>
-      <div className={sheet.handle} aria-hidden="true" />
-      <div className={sheet.sheetHead}>
-        <h2 className={sheet.sheetTitle}>조건</h2>
+      <SheetHead title="조건">
         <button
           type="button"
           className={styles.clear}
@@ -260,7 +259,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         >
           초기화
         </button>
-      </div>
+      </SheetHead>
 
       <Group title="종류">
         {KINDS.map((kind) => {
