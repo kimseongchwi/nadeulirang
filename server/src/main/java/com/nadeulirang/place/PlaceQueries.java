@@ -43,7 +43,7 @@ public class PlaceQueries {
 	}
 
 	public enum Sort {
-		ENDING, STARTING, NEAR
+		ENDING, STARTING, NEAR, LATEST, DAILY
 	}
 
 	/** 목록 카드 한 장. */
@@ -147,6 +147,10 @@ public class PlaceQueries {
 		String order = switch (search.sort()) {
 			case NEAR -> "distance, id";
 			case STARTING -> "start_date nulls last, title, id";
+			// 홈: 축제를 먼저, 그 안에서는 최근에 시작한 것부터. 곧 끝나는 순이면 오늘 끝나는 것만 맨 앞에 몰린다.
+			case LATEST -> "(kind = 'FESTIVAL') desc, start_date desc nulls last, end_date, id";
+			// 홈의 언제 가도 좋은 곳: 사진 있는 곳을 먼저, 그 안에서는 날마다 다르게 섞는다. 같은 날에는 누가 언제 열어도 순서가 같다.
+			case DAILY -> "(image_url is null), md5(id::text || cast(:today as date)::text), id";
 			// 곧 끝나는 순. 기간이 있는 것이 먼저, 늘 여는 곳과 날짜를 모르는 것은 뒤에 이름순이다.
 			case ENDING -> "end_date nulls last, title, id";
 		};

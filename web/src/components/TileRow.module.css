@@ -25,7 +25,7 @@
   user-select: none;
 }
 
-/* 이전·다음 화살표: 마우스가 있는 기기에서만. 사진 칸(140px) 가운데에 둔다. */
+/* 이전·다음 화살표: 마우스가 있는 기기에서만. 카드(164px) 가운데에 둔다. */
 .arrow {
   display: none;
 }
@@ -33,7 +33,7 @@
 @media (hover: hover) and (pointer: fine) {
   .arrow {
     position: absolute;
-    top: 50px;
+    top: 62px;
     width: 40px;
     height: 40px;
     border: 1px solid var(--line);

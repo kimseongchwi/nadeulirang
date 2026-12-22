@@ -24,11 +24,17 @@
   gap: 2px;
   font-size: 0.75rem;
   line-height: 1rem;
-  font-weight: 600;
+  font-weight: 400;
   text-decoration: none;
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 
+/* 지금 탭은 색만이 아니라 글자와 아이콘 선의 굵기로도 알린다. */
 .current {
-  color: var(--primary);
+  color: var(--tab-on);
+  font-weight: 700;
+}
+
+.current svg {
+  stroke-width: 2.1;
 }

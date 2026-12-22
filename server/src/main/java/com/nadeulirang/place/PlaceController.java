@@ -55,7 +55,8 @@ public class PlaceController {
 	 * @param kinds 종류. 쉼표로 여러 개(FESTIVAL,EVENT,EXHIBITION,MUSEUM,CULTURAL_SITE)
 	 * @param free true면 무료만
 	 * @param q 이름에 들어 있는 글자
-	 * @param sort ending(곧 끝나는 순, 기본)·starting(시작일 순)·near(가까운 순, near가 있어야 한다)
+	 * @param sort ending(곧 끝나는 순, 기본)·starting(시작일 순)·near(가까운 순, near가 있어야 한다)·latest(축제 먼저, 최근에
+	 *            시작한 순)·daily(사진 있는 곳 먼저, 날마다 다른 순서). 뒤의 둘은 홈이 쓴다
 	 * @param near "위도,경도". 주면 카드마다 거리(distanceMeters)가 붙는다
 	 * @param within 이 거리(m) 안에 있는 곳만('내 주변'). near가 있어야 하고, 좌표가 없는 곳은 빠진다
 	 */
@@ -91,6 +92,8 @@ public class PlaceController {
 			case "ending" -> Sort.ENDING;
 			case "starting" -> Sort.STARTING;
 			case "near" -> Sort.NEAR;
+			case "latest" -> Sort.LATEST;
+			case "daily" -> Sort.DAILY;
 			default -> throw bad("모르는 정렬");
 		};
 		if (order == Sort.NEAR && position == null) {

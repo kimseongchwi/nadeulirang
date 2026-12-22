@@ -27,43 +27,51 @@ export function SectionHeadSkeleton() {
   );
 }
 
-/** 홈 첫 구간의 가로 큰 카드 자리(PlaceTile과 같은 248px). */
+/** 홈 첫 구간의 가로 카드 자리(PlaceTile과 같은 232×164px). */
 export function TileRowSkeleton() {
   return (
     <div className={styles.tileRow}>
-      {[0, 1].map((i) => (
-        <div key={i} className={styles.tile}>
-          <span className={`${styles.bone} ${styles.media}`} />
-          <div className={styles.tileBody}>
-            <Bone w={36} h={12} />
-            <Bone w="80%" h={18} />
-            <Bone w="60%" h={13} />
-            <Bone w="50%" h={13} />
-          </div>
+      <span className={`${styles.bone} ${styles.tile}`} />
+      <span className={`${styles.bone} ${styles.tile}`} />
+    </div>
+  );
+}
+
+/** 전시 줄 목록 자리(PlaceRows). */
+export function RowsSkeleton() {
+  return (
+    <div className={styles.rows}>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className={styles.rowLines}>
+          <Bone w="70%" h={18} />
+          <Bone w="50%" h={13} />
         </div>
       ))}
     </div>
   );
 }
 
-/** 홈 구간 하나: 제목과 가로 카드 또는 목록 카드 둘. */
-export function HomeSectionSkeleton({ tiles = false }: { tiles?: boolean }) {
+/** 홈 구간 하나: 제목과 가로 카드·줄 목록·사진 격자 가운데 하나. */
+export function HomeSectionSkeleton({ shape }: { shape: "tiles" | "rows" | "grid" }) {
   return (
     <section className={styles.section} aria-busy="true">
       <SectionHeadSkeleton />
-      {tiles ? (
+      {shape === "tiles" ? (
         <TileRowSkeleton />
+      ) : shape === "rows" ? (
+        <RowsSkeleton />
       ) : (
-        <>
-          <PlaceCardSkeleton />
-          <PlaceCardSkeleton />
-        </>
+        <div className={styles.grid}>
+          {[0, 1, 2, 3].map((i) => (
+            <Bone key={i} h={178} r={14} />
+          ))}
+        </div>
       )}
     </section>
   );
 }
 
-/** 홈 전체: 이름·인사말, 날짜·지역 셀렉트, 종류 바로가기, 두 구간. */
+/** 홈 전체: 이름·인사말, 날짜·지역 셀렉트, 세 구간. */
 export function HomeSkeleton() {
   return (
     <div className={styles.stack} aria-busy="true">
@@ -75,16 +83,9 @@ export function HomeSkeleton() {
         <span className={`${styles.bone} ${styles.select}`} />
         <span className={`${styles.bone} ${styles.select}`} />
       </div>
-      <div className={styles.kinds}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className={styles.kind}>
-            <Bone w={52} h={52} r={16} />
-            <Bone w={32} h={12} />
-          </div>
-        ))}
-      </div>
-      <HomeSectionSkeleton tiles />
-      <HomeSectionSkeleton />
+      <HomeSectionSkeleton shape="tiles" />
+      <HomeSectionSkeleton shape="rows" />
+      <HomeSectionSkeleton shape="grid" />
     </div>
   );
 }

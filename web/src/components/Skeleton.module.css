@@ -41,21 +41,6 @@
   border-radius: 12px;
 }
 
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.kind {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-}
-
 .section {
   display: flex;
   flex-direction: column;
@@ -79,24 +64,35 @@
 }
 
 .tile {
-  width: 248px;
-  flex: none;
+  width: 232px;
+  height: 164px;
+  border-radius: var(--radius-md);
+}
+
+.rows {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  overflow: hidden;
 }
 
-.media {
-  height: 140px;
-  border-radius: 0;
-}
-
-.tileBody {
-  padding: 10px var(--space-3) var(--space-3);
+/* PlaceRows 한 줄(제목 22px, 아래 글 18px, 위아래 여백)과 같은 높이. */
+.rowLines {
+  height: 68px;
+  padding: 0 var(--space-4);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
+}
+
+.rowLines + .rowLines {
+  border-top: 1px solid var(--line);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .list {

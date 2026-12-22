@@ -10,7 +10,8 @@ import { fetchPage } from "@/lib/near";
 import { EMPTY_SEARCH, searchHref, type SearchState } from "@/lib/search";
 import { MoreResults } from "./MoreResults";
 import { PlaceCard, PlaceCardSkeleton } from "./PlaceCard";
-import { CountSkeleton, TileRowSkeleton } from "./Skeleton";
+import { CountSkeleton, RowsSkeleton, TileRowSkeleton } from "./Skeleton";
+import { PlaceRows } from "./PlaceRows";
 import { PlaceTile } from "./PlaceTile";
 import { TileRow } from "./TileRow";
 import { SectionHead } from "./SectionHead";
@@ -187,20 +188,23 @@ export function NearResults({ query, state: search, today }: { query: string; st
 /* ---------- 홈 ---------- */
 
 const NEAR_LIMIT = 10;
+const EXHIBITION_LIMIT = 4;
 const ALWAYS_LIMIT = 5;
 
-/** 홈의 내 주변: '가까운 축제·전시'(고른 날짜에 열리는 축제·행사·전시, 가로 카드)와 '가까운 박물관·관광지'. */
+/** 홈의 내 주변: 고른 날짜의 가까운 축제·행사(가로 카드)와 전시(줄 목록), 그리고 가까운 박물관·관광지(목록 카드). 모두 가까운 순이다. */
 export function NearHome({ from, to, today }: { from: string; to: string; today: string }) {
-  const dated = new URLSearchParams({ kinds: "FESTIVAL,EVENT,EXHIBITION", from, to, near: "1", sort: "near" }).toString();
+  const festivals = new URLSearchParams({ kinds: "FESTIVAL,EVENT", from, to, near: "1", sort: "near" }).toString();
+  const exhibitions = new URLSearchParams({ kinds: "EXHIBITION", from, to, near: "1", sort: "near" }).toString();
   const always = new URLSearchParams({ kinds: "MUSEUM,CULTURAL_SITE", near: "1", sort: "near" }).toString();
-  const first = useNearPage(dated, NEAR_LIMIT);
-  const second = useNearPage(always, ALWAYS_LIMIT);
+  const first = useNearPage(festivals, NEAR_LIMIT);
+  const second = useNearPage(exhibitions, EXHIBITION_LIMIT);
+  const third = useNearPage(always, ALWAYS_LIMIT);
 
   // 위치를 쓸 수 없으면 구간마다 같은 카드를 되풀이하지 않고 한 번만 보인다.
   if (first.state.kind === "blocked") {
     return (
       <section className={homeStyles.section}>
-        <SectionHead title="가까운 축제·전시" href={null} total={null} />
+        <SectionHead title="가까운 축제·행사" href={null} total={null} />
         <Blocked reason={first.state.reason} retry={first.retry} />
       </section>
     );
@@ -208,18 +212,27 @@ export function NearHome({ from, to, today }: { from: string; to: string; today:
   return (
     <>
       <NearSection
-        title="가까운 축제·전시"
-        tiles
-        empty="내 위치 30km 안에 이 날짜에 열리는 축제·행사·전시가 없어요."
+        title="가까운 축제·행사"
+        shape="tiles"
+        empty="내 위치 30km 안에 이 날짜에 열리는 축제·행사가 없어요."
         today={today}
         result={first}
-        moreHref={`/search?${dated}`}
+        moreHref={`/search?${festivals}`}
+      />
+      <NearSection
+        title="가까운 전시"
+        shape="rows"
+        empty="내 위치 30km 안에 이 날짜에 열리는 전시가 없어요."
+        today={today}
+        result={second}
+        moreHref={`/search?${exhibitions}`}
       />
       <NearSection
         title="가까운 박물관·관광지"
+        shape="cards"
         empty="내 위치 30km 안에는 박물관·문화관광지가 없어요."
         today={today}
-        result={second}
+        result={third}
         moreHref={`/search?${always}`}
       />
     </>
@@ -228,14 +241,14 @@ export function NearHome({ from, to, today }: { from: string; to: string; today:
 
 type SectionProps = {
   title: string;
-  tiles?: boolean;
+  shape: "tiles" | "rows" | "cards";
   empty: string;
   today: string;
   result: { state: NearPage; retry: () => void };
   moreHref: string;
 };
 
-function NearSection({ title, tiles = false, empty, today, result, moreHref }: SectionProps) {
+function NearSection({ title, shape, empty, today, result, moreHref }: SectionProps) {
   const { state, retry } = result;
   const page = state.kind === "ok" ? state.page : null;
   return (
@@ -246,8 +259,10 @@ function NearSection({ title, tiles = false, empty, today, result, moreHref }: S
       ) : state.kind === "blocked" ? (
         <Blocked reason={state.reason} retry={retry} />
       ) : page === null ? (
-        tiles ? (
+        shape === "tiles" ? (
           <TileRowSkeleton />
+        ) : shape === "rows" ? (
+          <RowsSkeleton />
         ) : (
           <>
             <PlaceCardSkeleton />
@@ -256,12 +271,14 @@ function NearSection({ title, tiles = false, empty, today, result, moreHref }: S
         )
       ) : page.items.length === 0 ? (
         <p className={homeStyles.notice}>{empty}</p>
-      ) : tiles ? (
+      ) : shape === "tiles" ? (
         <TileRow>
           {page.items.map((card) => (
             <PlaceTile key={card.id} card={card} today={today} />
           ))}
         </TileRow>
+      ) : shape === "rows" ? (
+        <PlaceRows cards={page.items} today={today} />
       ) : (
         page.items.map((card) => <PlaceCard key={card.id} card={card} today={today} />)
       )}

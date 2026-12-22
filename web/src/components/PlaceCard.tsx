@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Card, Kind } from "@/lib/api";
-import { dateRange, remainingBadge } from "@/lib/dates";
+import { dateRange, remainingBadge, shortDate } from "@/lib/dates";
 import { SaveButton } from "./SaveButton";
 import styles from "./PlaceCard.module.css";
 
@@ -64,6 +64,19 @@ export function feeText(card: Card): string {
     return `${card.feeAmount.toLocaleString("ko-KR")}원`;
   }
   return "요금 미확인";
+}
+
+/** 홈의 짧은 카드에 덧붙이는 요금. 확인된 것만 적고, 미확인·출처마다 다름은 상세에서 알린다. */
+export function knownFee(card: Card): string {
+  const known = !card.feeConflict && (card.feeStatus === "FREE" || (card.feeStatus === "PAID" && card.feeAmount !== null));
+  return known ? ` · ${feeText(card)}` : "";
+}
+
+/** 홈의 짧은 카드에 적는 일정. 이미 시작했으면 끝나는 날만 적는다("12.27 (일)까지"). */
+export function untilText(card: Card, today: string): string {
+  if (card.scheduleConflict) return "일정이 출처마다 다름";
+  if (!card.startDate || !card.endDate) return "일정 미확인";
+  return card.startDate > today ? dateRange(card.startDate, card.endDate) : `${shortDate(card.endDate)}까지`;
 }
 
 /** "경남 김해시". 시군구는 주소의 둘째 단어다. 지역을 못 맞춘 곳은 '지역 미확인'이다. */

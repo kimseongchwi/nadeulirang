@@ -45,7 +45,8 @@ export type PlaceQuery = {
   kinds?: Kind[];
   free?: boolean;
   q?: string;
-  sort?: "ending" | "starting" | "near";
+  /** latest(축제 먼저, 최근에 시작한 순)와 daily(사진 있는 곳 먼저, 날마다 다른 순서)는 홈만 쓴다. */
+  sort?: "ending" | "starting" | "near" | "latest" | "daily";
   /** "위도,경도". 서버가 약 100m로 뭉개 거리 계산에만 쓴다. */
   near?: string;
   /** 이 거리(m) 안만. near와 함께 쓴다('내 주변'). */

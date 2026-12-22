@@ -1,47 +1,39 @@
 import Link from "next/link";
 import type { Card } from "@/lib/api";
-import { dateRange, remainingBadge } from "@/lib/dates";
-import { KIND_ICONS, KIND_NAMES, feeText, kindStyle, whereText } from "./PlaceCard";
+import { remainingBadge } from "@/lib/dates";
+import { KIND_NAMES, distanceText, kindStyle, knownFee, untilText, whereText } from "./PlaceCard";
 import { SaveButton } from "./SaveButton";
 import styles from "./PlaceTile.module.css";
 
 /*
- * 홈 첫 구간의 가로로 넘기는 큰 카드(목업 최종판 '홈'). 나머지 목록은 모두 PlaceCard다.
+ * 홈 첫 구간(축제·행사)의 가로로 넘기는 카드. 종류 색 바탕에 이름을 크게 쓴다.
  *
- * 선택: 사진은 PlaceCard와 같이 원천 주소를 그대로 <img>로 보여 준다. 사진이 없으면 종류 색 칸에 큰 종류 아이콘이다.
- *       남은 기간 꼬리표는 사진 왼쪽 위, 북마크는 오른쪽 위 둥근 버튼이다.
+ * 문제: 축제·행사는 쓸 수 있는 사진이 없다(TourAPI 사진이 모두 변경 금지인 제3유형이다, 2026-12-22 확인).
+ *       사진 칸을 두면 아이콘만 있는 빈칸이 화면을 차지했다.
+ * 선택: 사진 칸을 없애고 이름·끝나는 날·지역만 둔다. 요금은 확인된 것만 적는다.
  */
 export function PlaceTile({ card, today }: { card: Card; today: string }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
-  const when =
-    card.scheduleConflict ? "일정이 출처마다 다름" : card.startDate && card.endDate ? dateRange(card.startDate, card.endDate) : "일정 미확인";
   return (
     <article className={styles.tile} style={kindStyle(card.kind)}>
-      <div className={styles.media}>
-        {card.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 사진을 저장·편집하지 않으려고 원천 주소를 그대로 쓴다
-          <img src={card.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-        ) : (
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={KIND_ICONS[card.kind]} />
-          </svg>
-        )}
+      <div className={styles.top}>
+        <span className={styles.kind}>{KIND_NAMES[card.kind]}</span>
         {badge && <span className={styles.badge}>{badge}</span>}
         <div className={styles.save}>
-          <SaveButton card={card} floating="tile" />
+          <SaveButton card={card} />
         </div>
       </div>
-      <div className={styles.body}>
-        <span className={styles.kind}>{KIND_NAMES[card.kind]}</span>
-        <Link href={`/places/${card.id}`} className={styles.title}>
-          {card.title ?? "이름 미확인"}
-        </Link>
-        <p className={styles.meta}>{when}</p>
+      <Link href={`/places/${card.id}`} className={styles.title}>
+        <span>{card.title ?? "이름 미확인"}</span>
+      </Link>
+      <div>
+        <p className={styles.meta}>{untilText(card, today)}</p>
         <p className={styles.meta}>
-          {whereText(card)} · {feeText(card)}
+          {card.distanceMeters !== null && `여기서 ${distanceText(card.distanceMeters)} · `}
+          {whereText(card)}
+          {knownFee(card)}
         </p>
       </div>
     </article>
   );
 }
-

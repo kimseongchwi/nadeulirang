@@ -30,49 +30,6 @@
   color: var(--ink-2);
 }
 
-/* 종류 바로가기 5칸. */
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-}
-
-.kindLink {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: none;
-  text-align: center;
-  word-break: keep-all;
-}
-
-.kindIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--kind-soft);
-  color: var(--kind);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.kindLink:focus-visible {
-  outline: none;
-}
-
-.kindLink:focus-visible .kindIcon {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 .controls {
   display: flex;
   flex-direction: column;
