@@ -8,9 +8,10 @@ import { Bone, CountSkeleton, ListSkeleton, SearchSkeleton } from "@/components/
 import { LoadFailed } from "@/components/Retry";
 import { SearchControls } from "@/components/SearchControls";
 import { StaleEvents } from "@/components/StaleEvents";
-import { DATED_KINDS, fetchPlaces, fetchRegions, type Page, type Region } from "@/lib/api";
+import { fetchPlaces, fetchRegions, type Page, type Region } from "@/lib/api";
 import { seoulToday } from "@/lib/dates";
 import {
+  DATED_KINDS,
   EMPTY_SEARCH,
   KINDS,
   dateFor,
@@ -18,6 +19,7 @@ import {
   isBlankSearch,
   readSearch,
   searchHref,
+  tidyKinds,
   toParams,
   toPlaceQuery,
   type SearchState,
@@ -174,7 +176,12 @@ function relaxations(state: SearchState, today: string): { label: string; state:
         : { label: "날짜 조건 풀기", state: { ...state, date: { mode: "any" } } },
     );
   }
-  if (state.kinds.length > 0) list.push({ label: "종류를 전체로 넓히기", state: { ...state, kinds: [] } });
+  // 날짜가 있으면 종류를 비워도 축제·행사·전시만 찾으므로, 다섯 종류를 모두 골라 넓힌다.
+  if (state.kinds.length > 0 && state.kinds.length < KINDS.length) {
+    list.push({ label: "종류를 전체로 넓히기", state: { ...state, kinds: tidyKinds(KINDS, state.date) } });
+  } else if (state.kinds.length === 0 && state.date.mode !== "any") {
+    list.push({ label: "박물관·문화관광지도 함께 보기", state: { ...state, kinds: KINDS } });
+  }
   if (state.free) list.push({ label: "무료만 끄기", state: { ...state, free: false } });
   if (state.q) list.push({ label: `검색어 ‘${state.q}’ 지우기`, state: { ...state, q: "" } });
   return list;

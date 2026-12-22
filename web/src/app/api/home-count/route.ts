@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
-import { DATED_KINDS, fetchPlaces } from "@/lib/api";
+import { fetchPlaces } from "@/lib/api";
 import { isDate } from "@/lib/dates";
+import { DATED_KINDS } from "@/lib/search";
 
 /*
  * 홈 시트의 보기 버튼에 적는 곳 수("12.19 (토) · 경남 34곳 보기", 목업 '홈 날짜·지역 시트').

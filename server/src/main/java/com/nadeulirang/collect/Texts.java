@@ -21,6 +21,9 @@ public final class Texts {
 	/** 스킴 없이 온 주소. 점이 있는 이름과 영문 최상위 도메인으로 끝나는 것만 주소로 본다. */
 	private static final Pattern BARE = Pattern.compile("^[a-z0-9][a-z0-9.-]*\\.[a-z]{2,}(/[^\\s\"'<>]*)?$", Pattern.CASE_INSENSITIVE);
 
+	/** 주소 바로 뒤에 다른 말이나 +가 붙어 온 것("www.gahoemuseum.org네이버"). 뒤에 점이 또 있으면 한글 도메인일 수 있어 자르지 않는다. */
+	private static final Pattern GLUED = Pattern.compile("^((?:[a-z0-9-]+\\.)+[a-z]{2,})[가-힣+][^.]*$", Pattern.CASE_INSENSITIVE);
+
 	private Texts() {
 	}
 
@@ -94,7 +97,7 @@ public final class Texts {
 		});
 	}
 
-	/** 값 안의 첫 http(s) 주소. 스킴이 빠진 주소 하나만 온 값은 http://를 붙인다. 주소가 없으면 null. */
+	/** 값 안의 첫 http(s) 주소. 주소 바로 뒤에 붙어 온 말은 뗀다. 스킴이 빠진 주소 하나만 온 값은 http://를 붙인다. 주소가 없으면 null. */
 	public static String url(String text) {
 		if (text == null || text.isBlank()) {
 			return null;
@@ -104,7 +107,11 @@ public final class Texts {
 			String found = unescape(url.group());
 			// 사용자 정보가 붙은 주소(user:pass@host)는 다른 곳으로 속여 보내는 데 쓰이므로 받지 않는다.
 			String authority = found.replaceFirst("(?i)^https?://", "").split("[/?#]", 2)[0];
-			return authority.contains("@") ? null : found;
+			if (authority.contains("@")) {
+				return null;
+			}
+			Matcher glued = GLUED.matcher(authority);
+			return glued.matches() ? found.substring(0, found.indexOf(authority)) + glued.group(1) : found;
 		}
 		String trimmed = text.trim();
 		return BARE.matcher(trimmed).matches() ? "http://" + trimmed : null;

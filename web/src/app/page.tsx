@@ -10,8 +10,9 @@ import { TileRow } from "@/components/TileRow";
 import { SectionHead } from "@/components/SectionHead";
 import { LoadFailed } from "@/components/Retry";
 import { StaleEvents } from "@/components/StaleEvents";
-import { PERMANENT_KINDS, fetchPlaces, fetchRegions, type Card, type Kind, type Page } from "@/lib/api";
+import { fetchPlaces, fetchRegions, type Card, type Kind, type Page } from "@/lib/api";
 import { dateRange, isDate, seoulToday, thisWeekend } from "@/lib/dates";
+import { PERMANENT_KINDS } from "@/lib/search";
 import styles from "./page.module.css";
 
 /*

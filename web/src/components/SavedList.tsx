@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { daysBetween, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import { removeSaved, type SavedPlace } from "@/lib/saved";
-import { KIND_ICONS, KIND_NAMES, feeText, kindStyle, whereText } from "./PlaceCard";
+import { KIND_ICONS, KIND_NAMES, feeTail, kindStyle, whereText } from "./PlaceCard";
 import { SaveButton, useSaved } from "./SaveButton";
 import { Bone } from "./Skeleton";
 import styles from "./SavedList.module.css";
@@ -236,7 +236,7 @@ function SavedRow({ item, today, ended }: { item: SavedPlace; today: string; end
   const where = whereText(card);
   const line =
     card.kind === "MUSEUM" || card.kind === "CULTURAL_SITE"
-      ? `${where} · ${feeText(card)}`
+      ? `${where}${feeTail(card)}`
       : card.endDate
         ? `${shortDate(card.endDate)}까지 · ${where}`
         : `일정 미확인 · ${where}`;

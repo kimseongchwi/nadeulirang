@@ -55,9 +55,6 @@ export type PlaceQuery = {
   limit?: number;
 };
 
-/** 기간이 있는 종류와 늘 여는 종류. 홈의 구간을 나누는 데 쓴다. */
-export const DATED_KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION"];
-export const PERMANENT_KINDS: Kind[] = ["MUSEUM", "CULTURAL_SITE"];
 
 async function read<T>(path: string): Promise<T | null> {
   try {

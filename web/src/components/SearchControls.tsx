@@ -14,7 +14,10 @@ import {
   conditionCount,
   dateFor,
   dateLabel,
+  onlyPermanent,
   searchHref,
+  sortName,
+  tidyKinds,
   toParams,
   type DateCond,
   type SearchState,
@@ -39,6 +42,7 @@ import { SheetHead } from "./SheetHead";
  * 선택: 검색칸은 기록을 남기지 않게 router.replace로 바꾼다(글자마다 뒤로 가기가 쌓이지 않는다). 시트의 '보기'는 push다.
  *       결과 수는 서버가 목록을 받아야 알 수 있어, 서버가 만든 조각(count)을 받아 그 자리에 끼운다.
  *       지역의 '내 주변'을 누르면 그때 위치를 얻고(처음이면 브라우저가 허용을 묻는다) 정렬을 가까운 순으로 바꾼다.
+ *       박물관·문화관광지만 고르면 마감도 시작일도 없어 정렬은 '이름순' 하나다.
  *       가까운 순은 내 주변일 때만 누를 수 있다. 내 주변을 풀면 정렬도 마감 임박순으로 돌아간다.
  */
 
@@ -155,7 +159,7 @@ export function SearchControls({ today, state, regions, count }: Props) {
           </div>
           <button type="button" onClick={open} className={styles.sort}>
             <SortIcon />
-            {SORT_NAMES[state.sort]}
+            {sortName(state)}
           </button>
         </div>
       )}
@@ -224,8 +228,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
 
   function toggleKind(kind: Kind) {
     const kinds = draft.kinds.includes(kind) ? draft.kinds.filter((k) => k !== kind) : [...draft.kinds, kind];
-    // 다섯 종류를 다 고른 것은 고르지 않은 것과 같다.
-    setDraft({ ...draft, kinds: kinds.length === KINDS.length ? [] : KINDS.filter((k) => kinds.includes(k)) });
+    setDraft({ ...draft, kinds: tidyKinds(kinds, draft.date) });
   }
 
   function pickDate(mode: "today" | "weekend" | "month") {
@@ -303,7 +306,11 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         ))}
       </Group>
 
-      <Group title="날짜" note={calendar ? undefined : "날짜 고르기를 누르면 홈과 같은 달력이 열려요."}>
+      <Group title="날짜" note={
+          date.mode !== "any" && draft.kinds.length === 0
+            ? "날짜를 고르면 축제·행사·전시만 찾아요. 박물관·문화관광지도 보려면 종류에서 골라 주세요."
+            : undefined
+        }>
         <Chip on={date.mode === "today"} onClick={() => pickDate("today")}>
           오늘
         </Chip>
@@ -333,11 +340,17 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
       </Group>
 
       <Group title="정렬" note={draft.near ? undefined : "가까운 순은 지역을 내 주변으로 고르면 쓸 수 있어요."}>
-        {(["ending", "starting"] as Sort[]).map((sort) => (
-          <Chip key={sort} on={draft.sort === sort} onClick={() => setDraft({ ...draft, sort })}>
-            {SORT_NAMES[sort]}
+        {onlyPermanent(draft.kinds) ? (
+          <Chip on={draft.sort !== "near"} onClick={() => setDraft({ ...draft, sort: "ending" })}>
+            이름순
           </Chip>
-        ))}
+        ) : (
+          (["ending", "starting"] as Sort[]).map((sort) => (
+            <Chip key={sort} on={draft.sort === sort} onClick={() => setDraft({ ...draft, sort })}>
+              {SORT_NAMES[sort]}
+            </Chip>
+          ))
+        )}
         {draft.near ? (
           <Chip on={draft.sort === "near"} onClick={() => setDraft({ ...draft, sort: "near" })}>
             {SORT_NAMES.near}

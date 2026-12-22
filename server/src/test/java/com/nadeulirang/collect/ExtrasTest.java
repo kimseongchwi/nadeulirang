@@ -76,6 +76,19 @@ class ExtrasTest {
 	}
 
 	@Test
+	void 주소_뒤에_붙어_온_말은_뗀다() {
+		// 가회민화박물관(place 4) 등은 주소 바로 뒤에 다음 항목의 이름이 붙어 온다.
+		assertThat(Texts.url("공식 홈페이지 http://www.gahoemuseum.org네이버 블로그 https://blog.naver.com/abc")).isEqualTo("http://www.gahoemuseum.org");
+		assertThat(Texts.url("https://ngcm.ggcf.kr공식 인스타그램 https://www.instagram.com/abc")).isEqualTo("https://ngcm.ggcf.kr");
+		// 표준데이터는 주소 둘을 +로 잇기도 한다.
+		assertThat(Texts.url("http://www.gimc.or.kr+http://www.animationmuseum.com")).isEqualTo("http://www.gimc.or.kr");
+		// 한글 도메인은 그대로 둔다.
+		assertThat(Texts.url("http://성암미술관.한국")).isEqualTo("http://성암미술관.한국");
+		assertThat(Texts.url("http://www.조각보박물관.kr/")).isEqualTo("http://www.조각보박물관.kr/");
+		assertThat(Texts.url("http://www.ab박물관.kr")).isEqualTo("http://www.ab박물관.kr");
+	}
+
+	@Test
 	void 주소가_아니면_홈페이지는_없다() {
 		assertThat(Texts.url("홈페이지 참고")).isNull();
 		assertThat(Texts.url("javascript:alert(1)")).isNull();
