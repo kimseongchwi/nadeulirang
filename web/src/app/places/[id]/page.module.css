@@ -339,23 +339,6 @@
 }
 
 /* 모르는 값을 카드 끝 한 칸에 모은다. */
-.missing {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  padding: 14px 0;
-}
-
-.missing svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--ink-2);
-}
-
-.missingTitle {
-  font-weight: 600;
-}
-
 /* 가기 전에 알아 둘 것. 줄 앞에 ※를 달고, 둘째 줄부터는 글자에 맞춰 들여 쓴다. */
 .notes {
   margin: 0 0 var(--space-1);

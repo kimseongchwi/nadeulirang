@@ -32,7 +32,7 @@ import styles from "./page.module.css";
  * 선택: 같은 말을 두 번 하지 않는다. 날짜와 요금은 핵심 카드에만 두고 꼬리표로 되풀이하지 않는다.
  *       요금은 원문 그대로 보인다(무료(일부 프로그램 유료)처럼 규칙상 미확인인 문장도 감추지 않되, 무료라고 단정하는 표시는 달지 않는다).
  *       늘 여는 곳의 '언제'는 운영시간과 휴무다. 운영시간이 길거나 출처마다 다르면 핵심 카드 대신 이용 정보의 줄에 둔다.
- *       모르는 운영시간·휴무·요금은 이용 정보 카드 끝의 한 칸에 모으고, 무엇을 모르는지 제목에 적는다('운영시간·요금을 아직 확인하지 못했어요').
+ *       모르는 운영시간·휴무·요금은 따로 떼지 않고 값이 있을 때와 같은 자리에 '미확인'이라고 적는다. 그 뜻은 아래 ※ 한 줄이 알린다.
  *       원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
  *       아래 버튼은 네이버 지도 앱을 열 수 있는 휴대폰(Android·iOS)에서 늘 보인다. 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 네이버 지도에서 찾는다.
@@ -209,17 +209,12 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
       `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. 둘 다 아래에 보여 드려요.`,
   ].filter((item): item is string => typeof item === "string");
 
-  // 이용 정보 카드 끝의 한 칸: 값이 없는 운영시간·휴무·요금(행사는 휴무를 묻지 않는다).
-  // 입장료는 없고 셔틀버스 같은 기타 요금만 있으면 요금 줄을 그대로 두어 기타 요금을 보인다.
+  // 모르는 것이 있으면 아래 ※에서 '미확인'이 무슨 뜻인지 알린다. 행사의 휴무는 묻지 않는다.
   const feeMissing = fees.length === 0 && feeNotes.length === 0;
-  const missing = [hours.length === 0 && "운영시간", !dated && closed.length === 0 && "휴무", feeMissing && "요금"].filter(
-    (item): item is string => typeof item === "string",
-  );
-  const checkWith = homepage ? "공식 홈페이지에서" : phone ? "전화로" : "가기 전에";
-  const missingTitle =
-    missing.length === 0 ? null : `${missing.join("·")}${missing[missing.length - 1] === "휴무" ? "를" : "을"} 아직 확인하지 못했어요`;
+  const unknown = hours.length === 0 || (!dated && closed.length === 0) || feeMissing;
+  const checkWith = homepage ? "공식 홈페이지에서 " : phone ? "전화로 " : "";
   const hasInfo =
-    (hours.length > 0 && keyHours === null) || (closed.length > 0 && keyClosed === null) || parking.length + transit.length + tels.length + homepages.length > 0 || missingTitle !== null;
+    keyHours === null || keyClosed === null || parking.length + transit.length + tels.length + homepages.length > 0;
 
   const heading = (
     <div className={styles.head}>
@@ -314,15 +309,13 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
               <p className={styles.small}>주소가 출처마다 달라 {platform ? "길찾기 대신 네이버 지도에서 찾아 드려요." : "주소 복사는 보여 드리지 않아요."}</p>
             )}
           </KeyRow>
-          {!feeMissing && (
-            <KeyRow label="요금" icon="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v2M14 11v2M14 15v2" values={fees} conflict={card.feeConflict} empty="입장료 미확인">
-              {feeNotes.map((note) => (
-                <p key={note.text} className={styles.small}>
-                  {note.text}
-                </p>
-              ))}
-            </KeyRow>
-          )}
+          <KeyRow label="요금" icon="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v2M14 11v2M14 15v2" values={fees} conflict={card.feeConflict} empty={feeMissing ? "요금 미확인" : "입장료 미확인"}>
+            {feeNotes.map((note) => (
+              <p key={note.text} className={styles.small}>
+                {note.text}
+              </p>
+            ))}
+          </KeyRow>
         </dl>
 
         {overviews.length > 0 && (
@@ -341,8 +334,8 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           <section className={styles.section}>
             <h2 className={styles.h2}>이용 정보</h2>
             <dl className={styles.card}>
-              {keyHours === null && <Row label="운영시간" values={hours} />}
-              {keyClosed === null && <Row label="휴무" values={closed} />}
+              {keyHours === null && <Row label="운영시간" values={hours} empty="미확인" />}
+              {keyClosed === null && <Row label="휴무" values={closed} empty={dated ? undefined : "미확인"} />}
               <Row label="주차" values={parking} />
               <Row label="교통" values={transit} />
               {phone ? (
@@ -374,29 +367,18 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
                   </dd>
                 </div>
               )}
-              {missingTitle && (
-                <div className={styles.missing}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" />
-                  </svg>
-                  <div>
-                    <p className={styles.missingTitle}>{missingTitle}</p>
-                    <p className={styles.small}>{checkWith} 확인해 주세요.</p>
-                  </div>
-                </div>
-              )}
             </dl>
           </section>
         )}
 
         <div className={styles.sourceBlock}>
-          {/* 운영시간도 요금도 모르면 위의 '확인하지 못했어요'가 이미 같은 말을 한다. */}
-          {(dated || hours.length > 0 || !feeMissing) && (
-            <ul className={styles.notes}>
-              <li>{dated ? "일정과 요금" : "운영시간과 요금"}은 바뀔 수 있어요. 가기 전에 확인해 주세요.</li>
-              {dated && <li>진행 기간에도 쉬는 날이 있을 수 있어요.</li>}
-            </ul>
-          )}
+          <ul className={styles.notes}>
+            <li>
+              {dated ? "일정과 요금" : "운영시간과 요금"}은 바뀔 수 있어요. 가기 전에 {checkWith}확인해 주세요.
+            </li>
+            {dated && <li>진행 기간에도 쉬는 날이 있을 수 있어요.</li>}
+            {unknown && <li>‘미확인’은 공공데이터에 없거나 아직 받지 못한 정보예요.</li>}
+          </ul>
           <Link href="/more/sources" className={styles.source}>
             출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}
             {fetched ? fetched.replaceAll("-", ".") : "미확인"} ›
@@ -426,14 +408,14 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-/** 이용 정보의 한 줄. 값이 없으면 보이지 않는다. */
-function Row({ label, values }: { label: string; values: Value[] }) {
-  if (values.length === 0) return null;
+/** 이용 정보의 한 줄. 값이 없으면 empty를 적고, empty도 없으면 줄을 두지 않는다. */
+function Row({ label, values, empty }: { label: string; values: Value[]; empty?: string }) {
+  if (values.length === 0 && !empty) return null;
   return (
     <div className={styles.row}>
       <dt>{label}</dt>
       <dd>
-        <Values values={values} />
+        {values.length === 0 ? <p className={styles.unknown}>{empty}</p> : <Values values={values} />}
       </dd>
     </div>
   );
