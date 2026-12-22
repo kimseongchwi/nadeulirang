@@ -200,9 +200,9 @@
 }
 
 .ended {
-  color: var(--warn);
-  border: 1px solid var(--warn);
-  padding: 1px 6px;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  padding: 2px 6px;
   border-radius: var(--radius-sm);
 }
 

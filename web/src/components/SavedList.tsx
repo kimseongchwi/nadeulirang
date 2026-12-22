@@ -12,12 +12,12 @@ import styles from "./SavedList.module.css";
 /*
  * 북마크 화면(목업 최종판 '북마크', '북마크 없음', '북마크 지우기 확인').
  *
- * 흐름: 이 기기에 저장해 둔 카드 값(lib/saved.ts)을 읽는다 → 오늘(서울 날짜)과 견주어 기간 한정·상시 운영·끝난 행사로 나눈다
+ * 흐름: 이 기기에 저장해 둔 카드 값(lib/saved.ts)을 읽는다 → 오늘(서울 날짜)과 견주어 기간 한정·상시 운영·종료로 나눈다
  *       → 작은 줄 목록으로 그린다. 서버에는 묻지 않는다. 저장할 때의 값이라 바뀌었을 수 있고, 상세를 열면 새 값으로 고쳐진다.
- * 모양: 제목 옆 곳 수와 '모두 지우기', 나눠 보기 칩(전체·기간 한정·상시 운영·끝난 행사), 일주일 안에 끝나는 곳 알림 한 줄,
- *       구간마다 한 카드 안의 줄 목록, 아래에 '이 기기에만 저장' 안내. 끝난 행사는 흐리게 보이고 'N곳 지우기'가 있다.
+ * 모양: 제목 옆 곳 수와 '모두 지우기', 나눠 보기 칩(전체·기간 한정·상시 운영·종료), 일주일 안에 끝나는 곳 알림 한 줄,
+ *       구간마다 한 카드 안의 줄 목록, 아래에 '이 기기에만 저장' 안내. 종료된 곳은 흐리게 보이고 'N곳 지우기'가 있다.
  * 선택: 기간 한정은 끝나는 날이 빠른 순(날짜를 모르는 것은 뒤), 상시 운영은 이름순이다.
- *       모두 지우기·끝난 행사 지우기는 되돌릴 수 없어서 같은 확인 창(<dialog>)으로 한 번 묻는다.
+ *       모두 지우기·종료된 곳 지우기는 되돌릴 수 없어서 같은 확인 창(<dialog>)으로 한 번 묻는다.
  *       곧 끝남 알림은 이 화면을 열었을 때만 보인다(푸시 알림은 없다).
  *       서버에서 그릴 때는 북마크를 모르므로 제목과 줄 모양 자리만 그린다.
  */
@@ -27,7 +27,7 @@ type Group = "all" | "dated" | "always" | "ended";
 const GROUP_NAMES: Record<Exclude<Group, "all">, string> = {
   dated: "기간 한정",
   always: "상시 운영",
-  ended: "끝난 행사",
+  ended: "종료",
 };
 
 /** 곧 끝남 알림을 띄우는 날 수(오늘 포함 일주일). */
@@ -212,7 +212,7 @@ export function SavedList() {
       >
         <div className={styles.dialogBody}>
           <h2 id="saved-confirm-title" className={styles.dialogTitle}>
-            {confirm === "all" ? `북마크 ${confirmCount}곳을 모두 지울까요?` : `끝난 행사 ${confirmCount}곳을 지울까요?`}
+            {confirm === "all" ? `북마크 ${confirmCount}곳을 모두 지울까요?` : `종료된 ${confirmCount}곳을 지울까요?`}
           </h2>
           <p className={styles.dialogText}>지운 북마크는 되돌릴 수 없어요. 다시 보려면 검색해서 북마크해 주세요.</p>
           <div className={styles.dialogButtons}>
@@ -238,7 +238,7 @@ function SavedRow({ item, today, ended }: { item: SavedPlace; today: string; end
     card.kind === "MUSEUM" || card.kind === "CULTURAL_SITE"
       ? `${where} · ${feeText(card)}`
       : card.endDate
-        ? `${shortDate(card.endDate)}${ended ? "에 끝남" : "까지"} · ${where}`
+        ? `${shortDate(card.endDate)}까지 · ${where}`
         : `일정 미확인 · ${where}`;
   return (
     <div className={styles.row} style={kindStyle(card.kind)}>

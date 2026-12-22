@@ -5,7 +5,7 @@ import { THEME_SCRIPT, applyTheme, readTheme, saveTheme, type Theme } from "@/li
 import styles from "./Theme.module.css";
 
 /*
- * 화면 밝기 고르기(목업 최종판 '더보기'의 설정 묶음, 세 칸짜리 고르기)와, 고른 값을 다시 붙이는 일.
+ * 화면 밝기 고르기('더보기 > 화면 밝기'의 세 줄), 더보기 줄에 보이는 지금 값(ThemeName), 고른 값을 다시 붙이는 일.
  *
  * 흐름: 고른 값은 localStorage에 있다(lib/theme.ts). 버튼은 그 값을 읽어 켜진 것을 보이고, 누르면 고쳐 쓴다.
  * 선택: 서버는 localStorage를 모르므로 서버에서 그릴 때는 '기기 설정'으로 그리고, 브라우저에서 실제 값으로 바꾼다
@@ -13,8 +13,8 @@ import styles from "./Theme.module.css";
  *       다른 창에서 바꾼 값도 storage 사건으로 따라간다.
  */
 
-const OPTIONS: { value: Theme; label: string }[] = [
-  { value: "system", label: "기기 설정" },
+const OPTIONS: { value: Theme; label: string; note?: string }[] = [
+  { value: "system", label: "기기 설정", note: "휴대폰의 밝기 모드를 그대로 따라가요." },
   { value: "light", label: "밝게" },
   { value: "dark", label: "어둡게" },
 ];
@@ -30,8 +30,18 @@ function subscribe(listener: () => void) {
   };
 }
 
+function useTheme(): Theme {
+  return useSyncExternalStore(subscribe, readTheme, () => "system" as Theme);
+}
+
+/** 더보기 줄 오른쪽의 지금 값("기기 설정"). */
+export function ThemeName() {
+  const theme = useTheme();
+  return OPTIONS.find((option) => option.value === theme)?.label;
+}
+
 export function ThemePicker() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "system" as Theme);
+  const theme = useTheme();
 
   function pick(value: Theme) {
     saveTheme(value);
@@ -39,17 +49,25 @@ export function ThemePicker() {
   }
 
   return (
-    <div className={styles.segments} role="radiogroup" aria-label="화면 밝기">
+    <div className={styles.options} role="radiogroup" aria-label="화면 밝기">
       {OPTIONS.map((option) => (
         <button
           key={option.value}
           type="button"
           role="radio"
           aria-checked={theme === option.value}
-          className={theme === option.value ? styles.on : styles.segment}
+          className={styles.option}
           onClick={() => pick(option.value)}
         >
-          {option.label}
+          <span className={styles.text}>
+            <span className={styles.name}>{option.label}</span>
+            {option.note && <span className={styles.note}>{option.note}</span>}
+          </span>
+          {theme === option.value && (
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
         </button>
       ))}
     </div>

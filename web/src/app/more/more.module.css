@@ -1,4 +1,4 @@
-/* 더보기와 그 아래 화면(데이터 출처, 개인정보 처리방침)이 함께 쓰는 모양. */
+/* 더보기와 그 아래 화면(화면 밝기, 도움말, 자주 묻는 질문, 데이터 출처, 개인정보 처리방침, 오픈소스 라이선스)이 함께 쓰는 모양. */
 
 .head {
   padding: var(--space-4) var(--space-4) var(--space-2);
@@ -32,21 +32,13 @@
   color: var(--ink-2);
 }
 
-/* 화면 밝기 칸: 이름, 세 칸 고르기, 안내를 위아래로. */
-.setting {
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .small {
   font-size: 0.8125rem;
   line-height: 1.125rem;
   color: var(--ink-2);
 }
 
-/* 안내·앱 목록: 줄마다 한 칸, 칸 사이에 선. */
+/* 목록: 줄마다 한 칸. */
 .menu {
   margin: 0;
   padding: 0;
@@ -57,19 +49,50 @@
   overflow: hidden;
 }
 
-.menu > li + li {
-  border-top: 1px solid var(--line);
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: 14px;
+  color: inherit;
+  text-decoration: none;
 }
 
-.item {
-  min-height: 56px;
-  padding: 0 14px;
+/* 아이콘 칸. 바꿀 수 있는 설정만 청록이다. */
+.icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+}
+
+.iconSetting {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* 줄 사이 선은 아이콘 아래를 비우고 글자부터 긋는다. */
+.rowBody {
+  flex: 1;
+  min-width: 0;
+  min-height: 57px;
+  padding: 8px 14px 8px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  color: inherit;
-  text-decoration: none;
+}
+
+.menu > li + li .rowBody {
+  border-top: 1px solid var(--line);
+}
+
+.label {
+  font-weight: 600;
 }
 
 a.item:focus-visible {
@@ -110,28 +133,10 @@ a.item:focus-visible {
 }
 
 .lead {
-  color: var(--ink-2);
-}
-
-.source {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.sourceName {
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
-  font-weight: 600;
-}
-
-.line {
+  margin: 0 var(--space-1);
   font-size: 0.8125rem;
   line-height: 1.125rem;
+  color: var(--ink-2);
 }
 
 .link {
@@ -149,23 +154,32 @@ a.item:focus-visible {
   outline-offset: 2px;
 }
 
-.policy {
-  padding: var(--space-2) var(--space-4) var(--space-6);
+/* 개인정보 처리방침의 한 항목. 접지 않는다. */
+.clause {
+  margin-left: 14px;
+  padding: 14px 14px 14px 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-1);
 }
 
-.clause {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.clause + .clause {
+  border-top: 1px solid var(--line);
 }
 
 .clause h2 {
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
+  font-size: inherit;
+  line-height: 1.375rem;
   font-weight: 600;
+}
+
+.clause p {
+  color: var(--ink-2);
+}
+
+/* 카드 위아래의 작은 글은 카드 모서리만큼 들여 .lead와 맞춘다. */
+.sub > .small {
+  margin: 0 var(--space-1);
 }
 
 .small a {
@@ -173,43 +187,54 @@ a.item:focus-visible {
   font-weight: 600;
 }
 
-/* 오픈소스 라이선스: 원문은 접어 두고 '라이선스 전문'을 누르면 펼친다. */
-.licenseFold summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 600;
-  color: var(--ink-2);
-  gap: var(--space-2);
+/* 누르면 펼쳐지는 줄(Fold.tsx). 줄 모양은 .item·.rowBody를 함께 쓴다. */
+.fold summary {
   list-style: none;
+  cursor: pointer;
 }
 
-.licenseFold summary::-webkit-details-marker {
+.fold summary::-webkit-details-marker {
   display: none;
 }
 
-/* 펼칠 수 있다는 꺾쇠. 펼치면 위를 본다. */
-.licenseFold summary::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  margin-top: -3px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.licenseFold[open] summary::after {
-  margin-top: 3px;
-  transform: rotate(-135deg);
-}
-
-.licenseFold summary:focus-visible {
+.fold summary:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+.fold + .fold .rowBody {
+  border-top: 1px solid var(--line);
+}
+
+.note {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.chevron {
+  flex: none;
+  display: flex;
+  color: var(--ink-2);
+}
+
+.fold[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.foldBody {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink-2);
+}
+
+/* 아이콘이 있는 줄은 글자에 맞춰 들여 쓴다(왼쪽 14 + 아이콘 34 + 사이 12). */
+.foldIndent {
+  padding-left: 60px;
 }
 
 .licenseText {

@@ -1,18 +1,33 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ThemePicker } from "@/components/Theme";
+import { ThemeName } from "@/components/Theme";
 import packageJson from "../../../package.json";
 import { SOURCES } from "@/lib/sources";
 import { mailto } from "@/lib/contact";
+import { Icon } from "./Fold";
 import styles from "./more.module.css";
 
 /*
- * 더보기(목업 최종판 '더보기'): 설정(화면 밝기·글자 크기), 안내(데이터 출처·개인정보 처리방침·오픈소스 라이선스), 앱(문의하기·버전).
+ * 더보기: 설정(화면 밝기), 도움(도움말·자주 묻는 질문·문의하기), 정보(데이터 출처·개인정보 처리방침·오픈소스 라이선스·앱 버전).
  *
- * 선택: 화면 밝기는 이 기기에만 둔다(lib/theme.ts). 글자 크기는 따로 고르지 않고 기기 설정을 따른다(rem).
+ * 선택: 이 화면은 어디로 갈지 고르는 목록만 둔다. 고르는 일과 읽는 일은 줄을 눌러 들어간 화면에서 한다(2026-12-22 사용자 요청).
+ *       그래서 줄 모양이 모두 같다: 아이콘 칸, 이름, 지금 값, 꺾쇠. 바꿀 수 있는 설정만 아이콘 칸이 청록이다.
+ *       글자 크기는 기기 설정을 따르며(rem) 고를 것이 없어 줄을 두지 않는다.
  *       문의하기는 메일 앱을 연다(lib/contact.ts). 문의 주소(CONTACT_EMAIL)가 비어 있으면 줄을 숨긴다.
  *       목업의 앱 공유하기·Google Play 평가는 아직 넣지 않았다. 공개 주소와 스토어 등록이 있어야 해서다(CLAUDE.md '지금 단계').
  *       버전은 web/package.json의 version이다.
  */
+
+const ICONS = {
+  theme: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.5h.01",
+  faq: "M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.7A7.5 7.5 0 1 1 20 11.5z",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  source: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+  privacy: "M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6zM9 12l2 2 4-4",
+  license: "M9 8l-4 4 4 4M15 8l4 4-4 4",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
+};
 
 export default function MorePage() {
   const contact = mailto("[나들이랑] 문의");
@@ -22,77 +37,74 @@ export default function MorePage() {
         <h1 className={styles.title}>더보기</h1>
       </header>
       <div className={styles.page}>
-        <section className={styles.group}>
-          <h2 className={styles.groupTitle}>설정</h2>
-          <ul className={styles.menu}>
-            <li className={styles.setting}>
-              <span>화면 밝기</span>
-              <ThemePicker />
-              <p className={styles.small}>기기 설정은 휴대폰의 밝기 모드를 그대로 따라가요.</p>
-            </li>
-            <li className={styles.item}>
-              <span>글자 크기</span>
-              <span className={styles.value}>기기 설정을 따라요</span>
-            </li>
-          </ul>
-        </section>
-
-        <section className={styles.group}>
-          <h2 className={styles.groupTitle}>안내</h2>
-          <ul className={styles.menu}>
-            <li>
-              <MenuLink href="/more/sources" label="데이터 출처" value={`${SOURCES.length}곳`} />
-            </li>
-            <li>
-              <MenuLink href="/more/privacy" label="개인정보 처리방침" />
-            </li>
-            <li>
-              <MenuLink href="/more/licenses" label="오픈소스 라이선스" />
-            </li>
-          </ul>
-        </section>
-
-        <section className={styles.group}>
-          <h2 className={styles.groupTitle}>앱</h2>
-          <ul className={styles.menu}>
-            {contact && (
-              <li>
-                <MenuLink href={contact} label="문의하기" external />
-              </li>
-            )}
-            <li className={styles.item}>
-              <span>버전</span>
-              <span className={styles.value}>{packageJson.version}</span>
-            </li>
-          </ul>
-        </section>
+        <Group title="설정">
+          <MenuRow href="/more/theme" icon={ICONS.theme} label="화면 밝기" value={<ThemeName />} setting />
+        </Group>
+        <Group title="도움">
+          <MenuRow href="/more/help" icon={ICONS.help} label="도움말" />
+          <MenuRow href="/more/faq" icon={ICONS.faq} label="자주 묻는 질문" />
+          {contact && <MenuRow href={contact} icon={ICONS.mail} label="문의하기" external />}
+        </Group>
+        <Group title="정보">
+          <MenuRow href="/more/sources" icon={ICONS.source} label="데이터 출처" value={`${SOURCES.length}곳`} />
+          <MenuRow href="/more/privacy" icon={ICONS.privacy} label="개인정보 처리방침" />
+          <MenuRow href="/more/licenses" icon={ICONS.license} label="오픈소스 라이선스" />
+          <MenuRow icon={ICONS.info} label="앱 버전" value={packageJson.version} />
+        </Group>
       </div>
     </main>
   );
 }
 
-// external: 앱 밖으로 나가는 주소(mailto 등). Link는 앱 안의 화면에만 쓴다.
-function MenuLink({ href, label, value, external }: { href: string; label: string; value?: string; external?: boolean }) {
-  const Tag = external ? "a" : Link;
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Tag href={href} className={styles.item}>
-      <span>{label}</span>
-      <span className={styles.value}>
-        {value}
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+    <section className={styles.group}>
+      <h2 className={styles.groupTitle}>{title}</h2>
+      <ul className={styles.menu}>{children}</ul>
+    </section>
+  );
+}
+
+type MenuRowProps = {
+  /** 없으면 누를 수 없는 줄(앱 버전)이고 꺾쇠를 두지 않는다. */
+  href?: string;
+  icon: string;
+  label: string;
+  value?: ReactNode;
+  /** 바꿀 수 있는 설정. 아이콘 칸을 청록으로 둔다. */
+  setting?: boolean;
+  /** 앱 밖으로 나가는 주소(mailto). Link는 앱 안의 화면에만 쓴다. */
+  external?: boolean;
+};
+
+function MenuRow({ href, icon, label, value, setting = false, external = false }: MenuRowProps) {
+  const content = (
+    <>
+      <span className={setting ? `${styles.icon} ${styles.iconSetting}` : styles.icon}>
+        <Icon path={icon} />
       </span>
-    </Tag>
+      <span className={styles.rowBody}>
+        <span className={styles.label}>{label}</span>
+        <span className={styles.value}>
+          {value}
+          {href && <Icon path="M9 5l7 7-7 7" size={18} />}
+        </span>
+      </span>
+    </>
+  );
+  return (
+    <li>
+      {!href ? (
+        <div className={styles.item}>{content}</div>
+      ) : external ? (
+        <a href={href} className={styles.item}>
+          {content}
+        </a>
+      ) : (
+        <Link href={href} className={styles.item}>
+          {content}
+        </Link>
+      )}
+    </li>
   );
 }

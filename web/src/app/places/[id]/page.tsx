@@ -13,7 +13,7 @@ import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
 import { Toaster } from "@/components/Toast";
-import { KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
+import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
 import { DetailSkeleton } from "@/components/Skeleton";
 import { mailto } from "@/lib/contact";
 import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
@@ -24,15 +24,15 @@ import styles from "./page.module.css";
  * 상세(기획서 3장, 목업 최종판 '상세 2종'): 가기 전에 일정·주소·요금을 확인한다.
  *
  * 모양(2026-12-22 시안): 맨 위만 사진에 따라 다르다. 사진이 있으면 사진 위에 뒤로·공유·북마크 둥근 버튼을 올리고 그 아래에 이름을 둔다.
- *       없으면 홈의 축제 카드처럼 옅은 종류 색 바탕에 버튼과 종류·이름·지역을 함께 담는다.
+ *       없으면 버튼 한 줄 아래에 목록 카드와 같은 종류 색 아이콘 칸을 이름 위에 둔다(색을 넓게 깔면 위쪽만 떠 보였다).
  *       → 주의할 것이 있을 때만 주황 테두리 칸 → 핵심 카드(언제·어디·얼마) → 소개 → 이용 정보 카드(나머지)
- *       → 바뀔 수 있다는 작은 글과 출처 한 줄 → 근처에 가볼 곳 → 아래에 붙는 주 버튼 하나(네이버 지도로 길찾기).
+ *       → ※를 단 작은 글(바뀔 수 있다는 것)과 출처 한 줄 → 근처에 가볼 곳 → 아래에 붙는 주 버튼 하나(네이버 지도로 길찾기).
  *
  * 흐름: 주소의 번호 → Next.js 서버가 Spring 서버의 /api/places/{id}를 부른다 → 원천별 값(sources)을 줄마다 모아 보여 준다.
  * 선택: 같은 말을 두 번 하지 않는다. 날짜와 요금은 핵심 카드에만 두고 꼬리표로 되풀이하지 않는다.
  *       요금은 원문 그대로 보인다(무료(일부 프로그램 유료)처럼 규칙상 미확인인 문장도 감추지 않되, 무료라고 단정하는 표시는 달지 않는다).
  *       늘 여는 곳의 '언제'는 운영시간과 휴무다. 운영시간이 길거나 출처마다 다르면 핵심 카드 대신 이용 정보의 줄에 둔다.
- *       모르는 운영시간·휴무·요금은 이용 정보 카드 끝의 '아직 확인하지 못했어요' 한 칸에 모은다.
+ *       모르는 운영시간·휴무·요금은 이용 정보 카드 끝의 한 칸에 모으고, 무엇을 모르는지 제목에 적는다('운영시간·요금을 아직 확인하지 못했어요').
  *       원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
  *       아래 버튼은 네이버 지도 앱을 열 수 있는 휴대폰(Android·iOS)에서 늘 보인다. 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 네이버 지도에서 찾는다.
@@ -58,7 +58,7 @@ function periodText(card: Card): string | null {
     case "UPCOMING":
       return "아직 시작 전이에요";
     case "ENDED":
-      return "끝난 행사예요";
+      return "종료된 행사예요";
     case "CANCELLED":
       return "취소된 행사예요";
     default:
@@ -216,16 +216,21 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
     (item): item is string => typeof item === "string",
   );
   const checkWith = homepage ? "공식 홈페이지에서" : phone ? "전화로" : "가기 전에";
-  const missingLine =
-    missing.length === 0
-      ? null
-      : `${missing.join("·")}${missing[missing.length - 1] === "휴무" ? "는" : "은"} ${checkWith} 확인해 주세요.`;
+  const missingTitle =
+    missing.length === 0 ? null : `${missing.join("·")}${missing[missing.length - 1] === "휴무" ? "를" : "을"} 아직 확인하지 못했어요`;
   const hasInfo =
-    (hours.length > 0 && keyHours === null) || (closed.length > 0 && keyClosed === null) || parking.length + transit.length + tels.length + homepages.length > 0 || missingLine !== null;
+    (hours.length > 0 && keyHours === null) || (closed.length > 0 && keyClosed === null) || parking.length + transit.length + tels.length + homepages.length > 0 || missingTitle !== null;
 
   const heading = (
     <div className={styles.head}>
       <p className={styles.kind}>
+        {images.length === 0 && (
+          <span className={styles.kindIcon}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={KIND_ICONS[card.kind]} />
+            </svg>
+          </span>
+        )}
         {KIND_NAMES[card.kind]}
         {!dated && " · 상시 운영"}
       </p>
@@ -253,20 +258,17 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
       ) : (
-        <div className={styles.tint}>
-          <div className={styles.bar}>
-            <BackButton />
-            <div className={styles.barRight}>
-              <ShareButton title={name} />
-              <SaveButton card={card} refresh toast />
-            </div>
+        <div className={styles.bar}>
+          <BackButton />
+          <div className={styles.barRight}>
+            <ShareButton title={name} />
+            <SaveButton card={card} refresh toast />
           </div>
-          {heading}
         </div>
       )}
 
-      <div className={styles.main}>
-        {images.length > 0 && heading}
+      <div className={images.length > 0 ? styles.main : `${styles.main} ${styles.noPhoto}`}>
+        {heading}
 
         {warnings.length > 0 && (
           <div className={styles.warnBox} role="note">
@@ -287,7 +289,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
         <dl className={styles.card}>
           {dated && (
-            <KeyRow label="언제" icon="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4" values={schedules} conflict={card.scheduleConflict} empty="일정 미확인" aside={badge && <span className={styles.badge}>{badge}</span>}>
+            <KeyRow label="언제" icon="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4" values={schedules} conflict={card.scheduleConflict} empty="일정 미확인" aside={badge ? <span className={styles.badge}>{badge}</span> : card.period === "ENDED" && <span className={styles.ended}>종료</span>}>
               {period && <p className={card.period === "ENDED" || card.period === "CANCELLED" ? styles.over : styles.small}>{period}</p>}
             </KeyRow>
           )}
@@ -372,14 +374,14 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
                   </dd>
                 </div>
               )}
-              {missingLine && (
+              {missingTitle && (
                 <div className={styles.missing}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01" />
                   </svg>
                   <div>
-                    <p className={styles.missingTitle}>아직 확인하지 못했어요</p>
-                    <p className={styles.small}>{missingLine}</p>
+                    <p className={styles.missingTitle}>{missingTitle}</p>
+                    <p className={styles.small}>{checkWith} 확인해 주세요.</p>
                   </div>
                 </div>
               )}
@@ -388,13 +390,12 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         <div className={styles.sourceBlock}>
-          {/* 운영시간도 요금도 모르면 위의 '아직 확인하지 못했어요'가 이미 같은 말을 한다. */}
+          {/* 운영시간도 요금도 모르면 위의 '확인하지 못했어요'가 이미 같은 말을 한다. */}
           {(dated || hours.length > 0 || !feeMissing) && (
-            <p className={styles.small}>
-              {dated
-                ? "일정과 요금은 바뀔 수 있고, 진행 기간에도 쉬는 날이 있을 수 있어요. 가기 전에 확인해 주세요."
-                : "운영시간과 요금은 바뀔 수 있어요. 가기 전에 확인해 주세요."}
-            </p>
+            <ul className={styles.notes}>
+              <li>{dated ? "일정과 요금" : "운영시간과 요금"}은 바뀔 수 있어요. 가기 전에 확인해 주세요.</li>
+              {dated && <li>진행 기간에도 쉬는 날이 있을 수 있어요.</li>}
+            </ul>
           )}
           <Link href="/more/sources" className={styles.source}>
             출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}

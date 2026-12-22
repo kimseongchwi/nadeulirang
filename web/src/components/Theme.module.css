@@ -1,35 +1,56 @@
-/* 화면 밝기 세 칸(목업 최종판 더보기). 고른 칸만 흰 바탕에 그림자. */
-.segments {
-  display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: 12px;
-  background: var(--surface-2);
+/* 화면 밝기 세 줄. 고른 줄은 청록 글자와 체크 표시. */
+.options {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
-.segment,
-.on {
-  flex: 1;
-  min-height: 40px;
+.option {
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   border: 0;
-  border-radius: 10px;
   background: none;
-  color: var(--ink-2);
+  color: inherit;
   font: inherit;
-  font-size: 0.875rem;
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
 }
 
-.on {
-  background: var(--surface);
-  color: var(--primary);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+.option + .option {
+  border-top: 1px solid var(--line);
 }
 
-.segment:focus-visible,
-.on:focus-visible {
+.option[aria-checked="true"] {
+  color: var(--primary);
+}
+
+.option svg {
+  flex: none;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.note {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
+}
+
+.option:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }

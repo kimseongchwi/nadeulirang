@@ -5,16 +5,7 @@
   position: relative;
 }
 
-/* 사진이 없을 때: 홈의 축제 카드처럼 옅은 종류 색 바탕에 버튼과 이름을 함께 담는다. */
-.tint {
-  background: var(--kind-soft, var(--surface-2));
-  padding-bottom: 20px;
-}
-
-.tint .head {
-  padding: 10px var(--space-4) 0;
-}
-
+/* 사진이 없을 때의 위쪽 버튼 한 줄. */
 .bar {
   display: flex;
   justify-content: space-between;
@@ -56,6 +47,7 @@
 
 .kind,
 .badge,
+.ended,
 .tag,
 .conflict {
   font-size: 0.75rem;
@@ -67,11 +59,40 @@
   font-size: 0.8125rem;
   line-height: 1.125rem;
   color: var(--kind, var(--primary));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 사진이 없을 때 종류 이름 앞의 아이콘 칸(목록 카드의 종류 색 칸과 같은 색). */
+.kindIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--kind-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.noPhoto {
+  padding-top: var(--space-2);
+}
+
+.noPhoto .kind {
+  margin-bottom: var(--space-1);
 }
 
 .badge {
   background: var(--sun);
   color: var(--on-sun);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.ended {
+  background: var(--surface-2);
+  color: var(--ink-2);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
 }
@@ -333,6 +354,32 @@
 
 .missingTitle {
   font-weight: 600;
+}
+
+/* 가기 전에 알아 둘 것. 줄 앞에 ※를 달고, 둘째 줄부터는 글자에 맞춰 들여 쓴다. */
+.notes {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ink-2);
+}
+
+.notes li {
+  padding-left: 1.25em;
+  text-indent: -1.25em;
+}
+
+.notes li::before {
+  content: "※";
+  content: "※" / "";
+  display: inline-block;
+  width: 1.25em;
+  text-indent: 0;
 }
 
 /* 출처 한 줄과 그 아래 '정보가 달라요'(목업 최종판 상세). */

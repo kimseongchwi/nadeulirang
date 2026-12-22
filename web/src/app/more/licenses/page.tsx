@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import { BackButton } from "@/components/BackButton";
+import { Fold } from "../Fold";
 import styles from "../more.module.css";
 
 /*
@@ -50,22 +51,16 @@ export default function LicensesPage() {
       </header>
       <div className={styles.sub}>
         <p className={styles.lead}>나들이랑은 아래 오픈소스를 써서 만들었어요. 고마운 마음을 담아 라이선스를 함께 적어요.</p>
-        {notices().map((notice) => (
-          <article key={notice.name} className={styles.source}>
-            <h2 className={styles.sourceName}>{notice.name}</h2>
-            <p className={styles.small}>
-              {notice.version && `${notice.version} · `}
-              {notice.license}
-            </p>
-            <a href={notice.url} target="_blank" rel="noopener noreferrer" className={styles.link}>
-              프로젝트 보기
-            </a>
-            <details className={styles.licenseFold}>
-              <summary>라이선스 전문</summary>
+        <div className={styles.menu}>
+          {notices().map((notice) => (
+            <Fold key={notice.name} title={notice.name} note={[notice.version, notice.license].filter(Boolean).join(" · ")}>
+              <a href={notice.url} target="_blank" rel="noopener noreferrer" className={styles.link}>
+                프로젝트 보기
+              </a>
               <pre className={styles.licenseText}>{notice.text}</pre>
-            </details>
-          </article>
-        ))}
+            </Fold>
+          ))}
+        </div>
       </div>
     </main>
   );
