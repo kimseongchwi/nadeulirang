@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * (scripts/collect.ps1과 scripts/link.ps1이 그렇게 부른다).
  *
  * 선택: 방문자 요청과 수집을 섞지 않으려고, 웹 서버 안의 주소가 아니라 따로 실행하는 명령으로 두었다.
- * 정해진 시각에 자동으로 돌리는 것은 공개 서버 단계에서 정한다.
+ * 공개 서버에서는 예약(deploy/systemd/nadeulirang-collect.timer)이 날마다 이 명령을 부른다.
  */
 @Component
 @ConditionalOnProperty(name = "collect.run")

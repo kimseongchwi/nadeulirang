@@ -1,0 +1,10 @@
+# 날마다 새벽 5시(서울), 수집이 끝난 뒤에 백업한다.
+[Unit]
+Description=Nadeulirang daily backup
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 Asia/Seoul
+Persistent=true
+
+[Install]
+WantedBy=timers.target

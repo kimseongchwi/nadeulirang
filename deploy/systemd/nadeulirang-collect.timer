@@ -1,0 +1,11 @@
+# 날마다 새벽 3시 10분(서울)에 수집한다. 그때 서버가 꺼져 있었으면 켜진 뒤 한 번 돌린다.
+[Unit]
+Description=Nadeulirang daily collection
+
+[Timer]
+OnCalendar=*-*-* 03:10:00 Asia/Seoul
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

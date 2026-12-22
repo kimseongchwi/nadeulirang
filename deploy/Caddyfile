@@ -1,0 +1,16 @@
+# 바깥 요청을 받아 웹(Next.js)으로 넘긴다. setup.sh가 {$SITE}를 도메인(없으면 :80)으로 바꿔 /etc/caddy/Caddyfile에 둔다.
+# 도메인이면 Caddy가 HTTPS 인증서를 저절로 받고 갱신하며, http는 https로 돌린다.
+# Spring 서버(8080)와 DB(5432)는 여기 없으므로 바깥에서 닿지 않는다.
+# 방문 기록(access log)은 남기지 않는다. 개인정보 처리방침대로 위치도 기록되지 않는다.
+{$SITE} {
+	reverse_proxy 127.0.0.1:3000
+	request_body {
+		max_size 64KB
+	}
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

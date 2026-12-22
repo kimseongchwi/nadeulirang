@@ -1,0 +1,21 @@
+# 화면(Next.js). 꺼지면 다시 켠다. 바깥 요청은 Caddy가 받아 넘긴다.
+[Unit]
+Description=Nadeulirang web
+Wants=network-online.target
+After=network-online.target nadeulirang-server.service
+
+[Service]
+User=nadeulirang
+Environment=NODE_ENV=production NODE_OPTIONS=--max-old-space-size=384
+WorkingDirectory=/srv/nadeulirang/current/web
+ExecStart=/opt/node/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

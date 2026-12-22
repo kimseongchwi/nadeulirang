@@ -1,0 +1,22 @@
+# 조회 API(Spring Boot). 꺼지면 다시 켠다.
+[Unit]
+Description=Nadeulirang API server
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
+
+[Service]
+User=nadeulirang
+EnvironmentFile=/etc/nadeulirang/server.env
+WorkingDirectory=/srv/nadeulirang/current/server
+ExecStart=/usr/bin/java -Xmx384m -XX:+UseSerialGC -jar app.jar
+# Java는 SIGTERM으로 끝나면 143을 돌려준다. 고장이 아니다.
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

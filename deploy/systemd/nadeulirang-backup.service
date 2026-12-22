@@ -1,0 +1,9 @@
+# DB 백업 한 번.
+[Unit]
+Description=Nadeulirang database backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/opt/nadeulirang/backup.sh

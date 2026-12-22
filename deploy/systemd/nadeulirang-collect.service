@@ -1,0 +1,18 @@
+# 공공데이터 수집 한 번. 바로 돌리려면: sudo systemctl start nadeulirang-collect
+[Unit]
+Description=Nadeulirang data collection
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=nadeulirang
+EnvironmentFile=/etc/nadeulirang/server.env
+WorkingDirectory=/srv/nadeulirang/current/server
+ExecStart=/opt/nadeulirang/collect.sh
+TimeoutStartSec=3h
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
