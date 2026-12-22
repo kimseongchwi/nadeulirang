@@ -144,7 +144,7 @@ export function SearchControls({ today, state, regions, count }: Props) {
             aria-label={picked > 0 ? `필터, 조건 ${picked}개 고름` : "필터"}
           >
             <FilterIcon />
-            {picked > 0 && picked}
+            {picked > 0 ? picked : count === null && "필터"}
           </button>
           <Select label="종류" value={kindsLabel} onClick={open} />
           <Select label="지역" value={regionName ?? null} onClick={open} />

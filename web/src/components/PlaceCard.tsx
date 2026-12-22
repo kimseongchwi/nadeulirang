@@ -116,8 +116,8 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
           <img src={card.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <svg
-            width="28"
-            height="28"
+            width="36"
+            height="36"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
