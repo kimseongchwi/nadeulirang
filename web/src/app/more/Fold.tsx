@@ -12,7 +12,7 @@ type FoldProps = {
   /** 있으면 이름 앞에 아이콘 칸을 둔다. */
   icon?: string;
   /** 이름 아래의 작은 글(제공기관, 버전). 접혀 있어도 보인다. */
-  note?: string;
+  note?: ReactNode;
   children: ReactNode;
 };
 

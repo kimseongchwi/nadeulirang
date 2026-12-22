@@ -6,13 +6,12 @@ import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
 import { DistanceFromMe } from "@/components/DistanceFromMe";
 import { HideTabBar } from "@/components/HideTabBar";
-import { NaverDirections } from "@/components/NaverDirections";
+import { NaverDirections, type Platform } from "@/components/NaverDirections";
 import { CopyAddress, ShareButton } from "@/components/PlaceActions";
 import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
-import { Toaster } from "@/components/Toast";
 import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
 import { DetailSkeleton } from "@/components/Skeleton";
 import { mailto } from "@/lib/contact";
@@ -35,10 +34,10 @@ import styles from "./page.module.css";
  *       모르는 운영시간·휴무·요금은 따로 떼지 않고 값이 있을 때와 같은 자리에 '미확인'이라고 적는다. 그 뜻은 아래 ※ 한 줄이 알린다.
  *       원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
- *       아래 버튼은 네이버 지도 앱을 열 수 있는 휴대폰(Android·iOS)에서 늘 보인다. 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 네이버 지도에서 찾는다.
- *       기기는 요청의 User-Agent로 가른다(앱을 열 수 없는 PC에서는 주소 복사만 둔다, 2026-12-21 결정).
+ *       아래 버튼은 늘 네이버 지도다. 휴대폰(Android·iOS)은 앱을, PC는 웹을 새 탭으로 연다. PC이거나 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 네이버 지도에서 찾는다.
+ *       기기는 요청의 User-Agent로 가른다(어느 쪽도 아니면 PC로 본다).
  *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때)만 보인다(기획서 2장 '값이 없을 때'). 공유는 늘 보인다.
- *       아래 막대가 보이는 동안 하단 탭은 숨긴다(`HideTabBar`). 막대가 없으면 하단 탭이 그대로 보인다.
+ *       아래 막대가 보이는 동안 하단 탭은 숨긴다(`HideTabBar`). 불러오지 못했거나 없는 곳이면 막대가 없어 하단 탭이 그대로 보인다.
  */
 
 /** 원천 이름을 꼬리표에 쓸 만큼 줄인 것. */
@@ -71,12 +70,12 @@ function isShort(text: string): boolean {
   return text.length <= 60 && text.split("\n").length <= 2;
 }
 
-/** 네이버 지도 앱을 열 수 있는 휴대폰인가. 요청의 User-Agent로 가른다. */
-async function mobilePlatform(): Promise<"android" | "ios" | null> {
+/** 네이버 지도 앱을 열 수 있는 휴대폰인가, PC인가. 요청의 User-Agent로 가른다. */
+async function readPlatform(): Promise<Platform> {
   const agent = (await headers()).get("user-agent") ?? "";
   if (/Android/i.test(agent)) return "android";
   if (/iPhone|iPad|iPod/i.test(agent)) return "ios";
-  return null;
+  return "web";
 }
 
 /** 한 줄에 보여 줄 값 하나와 그 값을 준 원천들. */
@@ -131,12 +130,9 @@ const getPlace = cache(fetchPlace);
 
 export default function PlacePage(props: PageProps<"/places/[id]">) {
   return (
-    <>
-      <Suspense fallback={<DetailSkeleton />}>
-        <PlaceDetail params={props.params} />
-      </Suspense>
-      <Toaster />
-    </>
+    <Suspense fallback={<DetailSkeleton />}>
+      <PlaceDetail params={props.params} />
+    </Suspense>
   );
 }
 
@@ -169,13 +165,14 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const homepages = collect(sources, (s) => s.extras.homepage);
   const overviews = collect(sources, (s) => s.extras.overview);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
-  const platform = await mobilePlatform();
+  const platform = await readPlatform();
   const phone = tels.length === 1 && isPhone(tels[0].text) ? tels[0].text : null;
   const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
   const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
-  // 길찾기 목적지. 주소가 출처마다 다르거나 좌표가 없으면 고르지 않고 네이버 지도에서 찾는다.
+  // 길찾기 목적지. 주소가 출처마다 다르거나 좌표가 없으면 고르지 않고 네이버 지도에서 찾는다. PC도 찾기만 연다.
   const target =
+    platform !== "web" &&
     detail.latitude !== null && detail.longitude !== null && !card.addressConflict
       ? { latitude: detail.latitude, longitude: detail.longitude }
       : { query: knownAddress ?? name };
@@ -249,7 +246,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className={styles.heroRight}>
             <ShareButton title={name} round />
-            <SaveButton card={card} refresh floating="hero" toast />
+            <SaveButton card={card} refresh floating="hero" />
           </div>
         </div>
       ) : (
@@ -257,7 +254,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           <BackButton />
           <div className={styles.barRight}>
             <ShareButton title={name} />
-            <SaveButton card={card} refresh toast />
+            <SaveButton card={card} refresh />
           </div>
         </div>
       )}
@@ -306,7 +303,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
               </>
             )}
             {card.addressConflict && address.length > 1 && (
-              <p className={styles.small}>주소가 출처마다 달라 {platform ? "길찾기 대신 네이버 지도에서 찾아 드려요." : "주소 복사는 보여 드리지 않아요."}</p>
+              <p className={styles.small}>주소가 출처마다 달라 길찾기 대신 네이버 지도에서 이름으로 찾아 드려요.</p>
             )}
           </KeyRow>
           <KeyRow label="요금" icon="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v2M14 11v2M14 15v2" values={fees} conflict={card.feeConflict} empty={feeMissing ? "요금 미확인" : "입장료 미확인"}>
@@ -398,12 +395,10 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
         )}
       </div>
 
-      {platform && (
-        <div className={styles.bottomBar}>
-          <HideTabBar />
-          <NaverDirections platform={platform} name={name} target={target} />
-        </div>
-      )}
+      <div className={styles.bottomBar}>
+        <HideTabBar />
+        <NaverDirections platform={platform} name={name} target={target} />
+      </div>
     </main>
   );
 }

@@ -67,13 +67,22 @@ function snapshot(card: Card): Card {
   return { ...card, distanceMeters: null, stale: false };
 }
 
-export function toggleSaved(card: Card): void {
+/** 저장하거나 뺀다. 뺐으면 그 일을 되돌리는 함수를, 저장했으면 null을 돌려준다. */
+export function toggleSaved(card: Card): (() => void) | null {
   const list = readSaved();
-  if (list.some((item) => item.card.id === card.id)) {
-    write(list.filter((item) => item.card.id !== card.id));
-  } else {
+  const index = list.findIndex((item) => item.card.id === card.id);
+  if (index < 0) {
     write([...list, { card: snapshot(card), savedAt: new Date().toISOString() }]);
+    return null;
   }
+  const removed = list[index];
+  write(list.filter((item) => item !== removed));
+  return () => {
+    // 저장한 때와 순서까지 그대로 둔다. 그사이 다시 저장했으면 아무것도 하지 않는다.
+    const now = readSaved();
+    if (now.some((item) => item.card.id === card.id)) return;
+    write([...now.slice(0, index), removed, ...now.slice(index)]);
+  };
 }
 
 /** 상세에서 새로 받은 값으로 저장해 둔 값을 고친다. 저장하지 않은 곳이거나 값이 같으면 아무것도 하지 않는다. */

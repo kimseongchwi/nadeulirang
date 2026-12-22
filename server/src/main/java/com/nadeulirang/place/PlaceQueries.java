@@ -56,12 +56,17 @@ public class PlaceQueries {
 	}
 
 	/**
-	 * 수집 상태. 목록 위쪽의 '갱신 지연' 안내에 쓴다.
+	 * 수집 상태. 목록 위쪽의 '갱신 지연' 안내와 더보기·데이터 출처의 업데이트 날짜에 쓴다.
 	 *
 	 * @param eventsCheckedAt 축제·행사·전시 가운데 가장 최근에 받은 시각. 하나도 없으면 null
 	 * @param eventsStale 그 시각이 행사 기준(48시간)을 넘었는가. 수집이 멈추면 참이 된다
+	 * @param sources 원천마다 마지막으로 받은 시각. 받은 적 없는 원천은 없다
 	 */
-	public record Status(OffsetDateTime eventsCheckedAt, boolean eventsStale) {
+	public record Status(OffsetDateTime eventsCheckedAt, boolean eventsStale, List<SourceCheck> sources) {
+	}
+
+	/** 한 원천에서 목록이나 상세를 마지막으로 받은 시각. 그 원천의 모든 대상을 그때 받았다는 뜻은 아니다. */
+	public record SourceCheck(String source, OffsetDateTime checkedAt) {
 	}
 
 	/** 한 원천이 이 대상에 대해 말한 값. 상세에서 출처와 함께 보여 준다. */
@@ -172,7 +177,11 @@ public class PlaceQueries {
 				select max(last_fetched_at) from place
 				where kind in ('FESTIVAL', 'EVENT', 'EXHIBITION') and not hidden""")
 				.query((rs, rowNum) -> rs.getObject(1, OffsetDateTime.class)).optional().orElse(null);
-		return new Status(last, Freshness.stale(Kind.FESTIVAL, last, OffsetDateTime.now()));
+		List<SourceCheck> sources = jdbc.sql("""
+				select source, max(greatest(list_fetched_at, detail_fetched_at)) as checked_at from source_item
+				group by source having max(greatest(list_fetched_at, detail_fetched_at)) is not null order by source""")
+				.query((rs, rowNum) -> new SourceCheck(rs.getString("source"), rs.getObject("checked_at", OffsetDateTime.class))).list();
+		return new Status(last, Freshness.stale(Kind.FESTIVAL, last, OffsetDateTime.now()), sources);
 	}
 
 	/** 검토 대기(종류 없음)인 곳은 없는 것으로 본다. 숨긴 곳은 주되 hidden으로 알린다(저장해 둔 사람이 열 수 있다). */

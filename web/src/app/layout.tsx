@@ -3,6 +3,7 @@ import { IBM_Plex_Sans_KR } from "next/font/google";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { TabBar } from "@/components/TabBar";
 import { ThemeScript, ThemeSync } from "@/components/Theme";
+import { Toaster } from "@/components/Toast";
 import "./globals.css";
 
 // 디자인 시스템의 글자: IBM Plex Sans KR 한 가지를 굵기로 나눠 쓴다.
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* 화면은 휴대폰 너비의 한 단이다. 넓은 화면에서는 가운데에 둔다. 하단 탭은 모든 화면에 붙는다. */}
         <div className="app">{children}</div>
         <TabBar />
+        <Toaster />
         <ThemeSync />
         <ServiceWorker />
       </body>

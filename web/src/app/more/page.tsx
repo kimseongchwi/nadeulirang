@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ThemeName } from "@/components/Theme";
 import packageJson from "../../../package.json";
-import { SOURCES } from "@/lib/sources";
 import { mailto } from "@/lib/contact";
 import { Icon } from "./Fold";
+import { Updated } from "./Updated";
 import styles from "./more.module.css";
 
 /*
- * 더보기: 설정(화면 밝기), 도움(도움말·자주 묻는 질문·문의하기), 정보(데이터 출처·개인정보 처리방침·오픈소스 라이선스·앱 버전).
+ * 더보기: 설정(화면 밝기), 도움(도움말·자주 묻는 질문·문의하기), 약관(이용약관·개인정보 처리방침·오픈소스 라이선스),
+ *         앱 정보(데이터 출처와 업데이트 날짜·앱 버전).
  *
  * 선택: 이 화면은 어디로 갈지 고르는 목록만 둔다. 고르는 일과 읽는 일은 줄을 눌러 들어간 화면에서 한다(2026-12-22 사용자 요청).
  *       그래서 줄 모양이 모두 같다: 아이콘 칸, 이름, 지금 값, 꺾쇠. 바꿀 수 있는 설정만 아이콘 칸이 청록이다.
@@ -24,6 +25,7 @@ const ICONS = {
   faq: "M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.7A7.5 7.5 0 1 1 20 11.5z",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   source: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+  terms: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
   privacy: "M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6zM9 12l2 2 4-4",
   license: "M9 8l-4 4 4 4M15 8l4 4-4 4",
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
@@ -45,10 +47,13 @@ export default function MorePage() {
           <MenuRow href="/more/faq" icon={ICONS.faq} label="자주 묻는 질문" />
           {contact && <MenuRow href={contact} icon={ICONS.mail} label="문의하기" external />}
         </Group>
-        <Group title="정보">
-          <MenuRow href="/more/sources" icon={ICONS.source} label="데이터 출처" value={`${SOURCES.length}곳`} />
+        <Group title="약관">
+          <MenuRow href="/more/terms" icon={ICONS.terms} label="이용약관" />
           <MenuRow href="/more/privacy" icon={ICONS.privacy} label="개인정보 처리방침" />
           <MenuRow href="/more/licenses" icon={ICONS.license} label="오픈소스 라이선스" />
+        </Group>
+        <Group title="앱 정보">
+          <MenuRow href="/more/sources" icon={ICONS.source} label="데이터 출처" value={<Updated />} />
           <MenuRow icon={ICONS.info} label="앱 버전" value={packageJson.version} />
         </Group>
       </div>

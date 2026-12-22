@@ -106,6 +106,13 @@ export function fullDate(date: string): string {
   return `${year}.${Number(month)}.${Number(day)} (${WEEKDAYS[weekday(date)]})`;
 }
 
+/** "12.22". 받은 시각(ISO 시각)의 서울 날짜. 올해가 아니면 "2026.12.22"로 적는다. */
+export function updatedDate(iso: string, today: string): string {
+  const [year, month, day] = seoulToday(new Date(iso)).split("-");
+  const date = `${Number(month)}.${Number(day)}`;
+  return today.startsWith(year) ? date : `${year}.${date}`;
+}
+
 /** "12.13 (일) 09:00". 받은 시각(ISO 시각)을 서울 시각으로 적는다. */
 export function checkedTime(iso: string): string {
   const at = new Date(iso);

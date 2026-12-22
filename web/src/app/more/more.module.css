@@ -1,4 +1,4 @@
-/* 더보기와 그 아래 화면(화면 밝기, 도움말, 자주 묻는 질문, 데이터 출처, 개인정보 처리방침, 오픈소스 라이선스)이 함께 쓰는 모양. */
+/* 더보기와 그 아래 화면(화면 밝기, 도움말, 자주 묻는 질문, 데이터 출처, 이용약관, 개인정보 처리방침, 오픈소스 라이선스)이 함께 쓰는 모양. */
 
 .head {
   padding: var(--space-4) var(--space-4) var(--space-2);
@@ -154,27 +154,57 @@ a.item:focus-visible {
   outline-offset: 2px;
 }
 
-/* 개인정보 처리방침의 한 항목. 접지 않는다. */
-.clause {
-  margin-left: 14px;
-  padding: 14px 14px 14px 0;
+/* 이용약관·개인정보 처리방침의 본문(Legal.tsx). 접지 않는다. */
+.legal {
+  padding: var(--space-4) 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: var(--ink-2);
+}
+
+.legal section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.legal h2 {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.legal ol {
+  margin: 0;
+  padding-left: 20px;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.clause + .clause {
-  border-top: 1px solid var(--line);
+.legal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
 }
 
-.clause h2 {
-  font-size: inherit;
-  line-height: 1.375rem;
+.legal th,
+.legal td {
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal th {
+  background: var(--surface-2);
   font-weight: 600;
-}
-
-.clause p {
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* 카드 위아래의 작은 글은 카드 모서리만큼 들여 .lead와 맞춘다. */

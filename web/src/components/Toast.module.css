@@ -42,4 +42,47 @@
   font-weight: 600;
   color: var(--primary-soft);
   text-decoration: none;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* 되돌리기의 남은 시간: 줄어드는 고리와 가운데 숫자. */
+.countdown {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  margin-left: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring {
+  stroke-dasharray: 1;
+  animation: drain linear forwards;
+}
+
+@keyframes drain {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* 움직임 줄이기: 고리는 멈추고 숫자만 줄어든다. */
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    animation: none;
+  }
 }

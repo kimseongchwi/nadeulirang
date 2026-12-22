@@ -6,6 +6,8 @@
  *       실패하면 예외를 던지지 않고 null을 돌려주어, 화면이 '불러오지 못함'을 보여 주게 한다.
  */
 
+import { cache } from "react";
+
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
 
 export type Kind = "FESTIVAL" | "EVENT" | "EXHIBITION" | "MUSEUM" | "CULTURAL_SITE";
@@ -137,8 +139,12 @@ export function fetchRegions(): Promise<Region[] | null> {
 }
 
 /** 수집 상태. 가장 최근에 받은 행사도 48시간을 넘었으면 eventsStale이다(서버의 PlaceQueries.Status). */
-export type Status = { eventsCheckedAt: string | null; eventsStale: boolean };
+export type Status = {
+  eventsCheckedAt: string | null;
+  eventsStale: boolean;
+  /** 원천마다 마지막으로 받은 시각. */
+  sources: { source: string; checkedAt: string }[];
+};
 
-export function fetchStatus(): Promise<Status | null> {
-  return read<Status>("/api/status");
-}
+/** 한 화면을 그리는 동안에는 여러 번 불러도 한 번만 묻는다(데이터 출처의 줄마다 쓴다). */
+export const fetchStatus = cache((): Promise<Status | null> => read<Status>("/api/status"));

@@ -8,6 +8,7 @@ import styles from "./SaveButton.module.css";
 
 /*
  * 저장 버튼(책갈피, 목업의 카드 오른쪽 위와 상세 위쪽 줄). 누르면 이 기기에 저장하고, 다시 누르면 뺀다(lib/saved.ts).
+ * 어느 화면에서든 '북마크했어요 · 보기', 빼면 '북마크를 해제했어요 · 되돌리기' 알림을 띄운다(Toast).
  *
  * 선택: 서버에서 그릴 때는 저장한 곳을 모르므로 '저장 안 함'으로 그리고, 브라우저에서 실제 값으로 바꾼다(useSyncExternalStore의 서버 값).
  *       상세(refresh)에서는 저장해 둔 값을 새로 받은 값으로 고친다.
@@ -26,11 +27,9 @@ type Props = {
   refresh?: boolean;
   /** 사진 위에 올리는 둥근 버튼. tile은 홈 가로 카드(32px), hero는 상세 사진 위(40px, 그림자). */
   floating?: false | "tile" | "hero";
-  /** 북마크하면 '북마크했어요 · 보기' 알림을 띄운다(상세). */
-  toast?: boolean;
 };
 
-export function SaveButton({ card, refresh = false, floating = false, toast = false }: Props) {
+export function SaveButton({ card, refresh = false, floating = false }: Props) {
   const saved = (useSaved() ?? NONE).some((item) => item.card.id === card.id);
 
   useEffect(() => {
@@ -45,8 +44,9 @@ export function SaveButton({ card, refresh = false, floating = false, toast = fa
       title={saved ? "북마크 해제" : "북마크"}
       className={`${saved ? styles.saved : styles.button}${floating ? ` ${styles[floating]}` : ""}`}
       onClick={() => {
-        toggleSaved(card);
-        if (toast && !saved) showToast("북마크했어요", { href: "/saved", label: "보기" });
+        const undo = toggleSaved(card);
+        if (undo) showToast("북마크를 해제했어요", { undo });
+        else showToast("북마크했어요", { link: { href: "/saved", label: "보기" } });
       }}
     >
       <svg
