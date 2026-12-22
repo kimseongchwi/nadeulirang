@@ -96,7 +96,7 @@ export function SavedList() {
               검색하러 가기
             </Link>
             <Link href="/" className={styles.secondaryButton}>
-              오늘 갈 곳 보기
+              가볼 만한 곳 보기
             </Link>
           </div>
           <p className={styles.emptyNote}>북마크는 로그인 없이 이 기기에만 저장돼요.</p>

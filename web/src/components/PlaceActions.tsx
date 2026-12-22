@@ -36,16 +36,17 @@ const ICONS = {
   share: "M12 15V4M8 8l4-4 4 4M5 13v6h14v-6",
 };
 
-/** 주소 행 아래의 '주소 복사'(목업 상세). */
+/** 주소 줄 오른쪽 끝의 '복사'(2026-12-22 시안). */
 export function CopyAddress({ address }: { address: string }) {
   return (
     <button
       type="button"
       className={styles.inline}
+      aria-label="주소 복사"
       onClick={async () => showToast((await copy(address)) ? "주소를 복사했어요" : "주소를 복사하지 못했어요")}
     >
       <Icon d={ICONS.copy} size={18} />
-      주소 복사
+      복사
     </button>
   );
 }

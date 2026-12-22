@@ -143,20 +143,19 @@ export function DetailSkeleton() {
           <Bone w="75%" h={28} />
           <Bone w="40%" h={16} />
         </div>
-        <div className={styles.pills}>
-          <Bone w={64} h={26} r={8} />
-          <Bone w={72} h={26} r={8} />
-        </div>
-        <span className={`${styles.bone} ${styles.notice}`} />
-        <Bone w={84} h={20} />
+        {/* 언제·어디·얼마 카드와 소개 자리 */}
         <div className={styles.card}>
-          {["70%", "55%", "80%", "45%"].map((w, i) => (
+          {["70%", "80%", "45%"].map((w, i) => (
             <div key={i} className={styles.cardRow}>
-              <Bone w={44} h={14} />
+              <Bone w={20} h={20} />
               <Bone w={w} h={16} />
             </div>
           ))}
         </div>
+        <Bone w={48} h={20} />
+        <Bone w="100%" h={16} />
+        <Bone w="90%" h={16} />
+        <Bone w="60%" h={16} />
       </div>
     </main>
   );

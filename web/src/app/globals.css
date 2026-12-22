@@ -14,7 +14,7 @@
   --ink: light-dark(#14201d, #eef3f1);
   --ink-2: light-dark(#4a5b56, #a9b8b3);
   /* 하단 탭 전용. 주 색(--primary)은 어두워 회색과 밝기가 비슷해 보여서, 고른 탭은 더 선명한 청록, 나머지는 옅은 회색으로 벌린다. */
-  --tab-on: light-dark(#009473, #5fd1b5);
+  --tab-on: light-dark(#005a48, #7df0d2);
   --ink-3: light-dark(#8a919b, #7f8690);
   --primary: light-dark(#0b6e5b, #5fd1b5);
   --on-primary: light-dark(#ffffff, #08231d);

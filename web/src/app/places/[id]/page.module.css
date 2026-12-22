@@ -5,7 +5,16 @@
   position: relative;
 }
 
-/* 사진이 없을 때: 큰 색 칸 없이 버튼 한 줄만 둔다. */
+/* 사진이 없을 때: 홈의 축제 카드처럼 옅은 종류 색 바탕에 버튼과 이름을 함께 담는다. */
+.tint {
+  background: var(--kind-soft, var(--surface-2));
+  padding-bottom: 20px;
+}
+
+.tint .head {
+  padding: 10px var(--space-4) 0;
+}
+
 .bar {
   display: flex;
   justify-content: space-between;
@@ -14,11 +23,6 @@
 
 .barRight {
   display: flex;
-}
-
-/* 버튼 줄 바로 아래의 제목은 위 여백을 줄인다. */
-.bar + .main {
-  padding-top: var(--space-2);
 }
 
 .heroLeft,
@@ -47,14 +51,7 @@
 .head {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.tags {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
 .kind,
@@ -67,6 +64,8 @@
 }
 
 .kind {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   color: var(--kind, var(--primary));
 }
 
@@ -78,8 +77,8 @@
 }
 
 .title {
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: 1.625rem;
+  line-height: 2.125rem;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -88,45 +87,8 @@
   color: var(--ink-2);
 }
 
-/* 기간·요금 꼬리표. */
-.pills {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-
-.primary,
-.plain,
-.warn,
-.unknown {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
-}
-
-.primary {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.plain {
-  background: var(--surface-2);
-  color: var(--ink-2);
-}
-
-.warn {
-  color: var(--warn);
-  border: 1px solid var(--warn);
-  padding: 2px 8px;
-}
-
 .unknown {
   color: var(--ink-2);
-  border: 1px dashed var(--ink-2);
-  padding: 2px 8px;
 }
 
 /* 주의할 것이 있을 때의 한 칸. */
@@ -173,68 +135,6 @@
   background: var(--warn);
 }
 
-/* 주의할 것이 없을 때: 한 문장과 '자세히'로 펼치는 칸. */
-.note {
-  background: var(--primary-soft);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) 10px var(--space-2) 14px;
-}
-
-.noteHead {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  list-style: none;
-  cursor: pointer;
-}
-
-.noteHead::-webkit-details-marker {
-  display: none;
-}
-
-.noteHead > svg {
-  flex: none;
-  color: var(--primary);
-}
-
-.noteText {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-}
-
-.noteMore {
-  flex: none;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--primary);
-}
-
-.note[open] .noteMore svg {
-  transform: rotate(180deg);
-}
-
-.noteList {
-  margin: 6px 0 6px 30px;
-  padding: 0 0 0 14px;
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.noteHead:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 4px;
-  border-radius: var(--radius-sm);
-}
-
 .section {
   display: flex;
   flex-direction: column;
@@ -266,8 +166,60 @@
   border-bottom: 1px solid var(--line);
 }
 
-.tight {
-  padding-bottom: var(--space-1);
+/* 핵심 카드(언제·어디·얼마)의 한 줄: 아이콘, 값, 오른쪽 끝의 꼬리표나 버튼. */
+.keyRow {
+  display: flex;
+  gap: var(--space-3);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.keyRow dt {
+  flex: none;
+  padding-top: 2px;
+  color: var(--primary);
+}
+
+.keyRow dt svg {
+  display: block;
+}
+
+.keyRow dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.keyRow .value {
+  font-weight: 600;
+}
+
+.keyRow .aside {
+  flex: none;
+}
+
+/* 복사 버튼은 누르는 자리(44px)가 줄 높이를 늘리지 않게 위아래로 넘긴다. */
+.keyRow .aside button {
+  margin: -10px 0;
+}
+
+.over {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 전화·홈페이지처럼 44px 버튼이 있는 줄. */
@@ -311,16 +263,8 @@
 
 /* 원천 문장의 줄바꿈(TourAPI 목록, 표준데이터의 '+'를 나눈 줄)을 화면에서도 살린다. */
 .value,
-.row .small {
+.keyRow .small {
   white-space: pre-line;
-}
-
-.row dd > .unknown {
-  border: 0;
-  padding: 0;
-  font-size: inherit;
-  line-height: inherit;
-  font-weight: 400;
 }
 
 .conflict {
@@ -332,7 +276,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 1px 6px;
-  margin-left: 6px;
+  margin: 2px 0;
   white-space: nowrap;
   align-self: flex-start;
 }
@@ -417,9 +361,8 @@
   text-decoration: none;
 }
 
-/* 아래에 붙는 주 버튼 하나(하단 탭 자리). 흰 막대 없이 바탕색 위에 버튼만 둔다.
-   위쪽에서 버튼 가운데까지 바탕색으로 천천히 번지게 해서, 흰 카드가 끊긴 선 없이
-   버튼 뒤로 사라진다. 번지는 칸은 누르기를 막지 않는다. */
+/* 아래에 붙는 주 버튼 하나(하단 탭 자리). 검색 조건 시트의 아래처럼
+   흰 바탕과 위쪽 구분선을 둔다. */
 .bottomBar {
   position: fixed;
   left: 0;
@@ -430,34 +373,16 @@
   margin: 0 auto;
   display: flex;
   gap: var(--space-2);
-  padding: 32px var(--space-4) calc(14px + env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, transparent, var(--bg) 60%);
-  pointer-events: none;
-}
-
-.bottomBar > * {
-  pointer-events: auto;
-}
-
-.homepage {
-  flex: 1;
-  min-height: 52px;
-  border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--on-primary);
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
+  padding: 12px var(--space-4) calc(14px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 
 
 .call:focus-visible,
 .link:focus-visible,
 .source:focus-visible,
-.report:focus-visible,
-.homepage:focus-visible {
+.report:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

@@ -139,16 +139,6 @@
   gap: var(--space-4);
 }
 
-.pills {
-  display: flex;
-  gap: 6px;
-}
-
-.notice {
-  height: 52px;
-  border-radius: var(--radius-md);
-}
-
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
