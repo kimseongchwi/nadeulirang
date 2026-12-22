@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { readLocation, serverLocation, subscribeLocation } from "@/lib/location";
-import { distanceText } from "./PlaceCard";
+import { awayText } from "./PlaceCard";
 
 /*
  * 상세 제목 아래의 ' · 여기서 84km'(목업 최종판 상세, 기획서 2장 '거리 표시').
@@ -28,5 +28,5 @@ export function DistanceFromMe({ latitude, longitude }: { latitude: number; long
   const location = useSyncExternalStore(subscribeLocation, readLocation, serverLocation);
   if (location.status !== "ok") return null;
   const rounded = Math.round(meters(location.near, latitude, longitude) / 100) * 100;
-  return <> · 여기서 {distanceText(rounded)}</>;
+  return <> · {awayText(rounded)}</>;
 }

@@ -237,13 +237,17 @@ async function Empty({ state, today, regions }: { state: SearchState; today: str
 
 /* ---------- 검색 첫 화면 ---------- */
 
-/** 바로 찾기 칩. 조건 하나짜리 검색이고, 곳 수를 함께 보인다. */
+/**
+ * 바로 찾기 칩. 축제·행사·전시에서 조건 하나로 찾고, 곳 수를 함께 보인다.
+ * 늘 여는 곳까지 세면 어느 날짜든 5천 곳이 넘어 숫자가 고르는 데 도움이 되지 않는다.
+ */
 function quickSearches(today: string): { label: string; state: SearchState }[] {
+  const base: SearchState = { ...EMPTY_SEARCH, kinds: DATED_KINDS };
   return [
-    { label: "오늘", state: { ...EMPTY_SEARCH, date: dateFor("today", today) } },
-    { label: "이번 주말", state: { ...EMPTY_SEARCH, date: dateFor("weekend", today) } },
-    { label: "이번 달", state: { ...EMPTY_SEARCH, date: dateFor("month", today) } },
-    { label: "무료", state: { ...EMPTY_SEARCH, free: true } },
+    { label: "오늘", state: { ...base, date: dateFor("today", today) } },
+    { label: "이번 주말", state: { ...base, date: dateFor("weekend", today) } },
+    { label: "이번 달", state: { ...base, date: dateFor("month", today) } },
+    { label: "무료", state: { ...base, free: true } },
   ];
 }
 
@@ -269,7 +273,7 @@ function SearchStart({ today, regions }: { today: string; regions: Region[] }) {
         </nav>
       </section>
       <section className={styles.startSection}>
-        <h2 className={styles.startTitle}>바로 찾기</h2>
+        <h2 className={styles.startTitle}>축제·행사·전시 바로 찾기</h2>
         <div className={styles.quick}>
           {quickSearches(today).map((quick) => (
             <Link key={quick.label} href={searchHref(quick.state)} className={styles.quickLink}>

@@ -132,7 +132,11 @@ export function CountSkeleton() {
 export function DetailSkeleton() {
   return (
     <main aria-busy="true">
-      <span className={`${styles.bone} ${styles.hero}`} />
+      {/* 사진이 있는지는 받아야 안다. 없는 곳이 더 많아 버튼 한 줄 자리만 둔다. */}
+      <div className={styles.bar}>
+        <Bone w={24} h={24} r={8} />
+        <Bone w={68} h={24} r={8} />
+      </div>
       <div className={styles.detail}>
         <div className={styles.head}>
           <Bone w={44} h={12} />

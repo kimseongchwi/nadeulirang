@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Card } from "@/lib/api";
-import { distanceText, knownFee, untilText, whereText } from "./PlaceCard";
+import { awayText, knownFee, untilText, whereText } from "./PlaceCard";
 import { SaveButton } from "./SaveButton";
 import styles from "./PlaceRows.module.css";
 
@@ -15,7 +15,7 @@ export function PlaceRows({ cards, today }: { cards: Card[]; today: string }) {
               {card.title ?? "이름 미확인"}
             </Link>
             <p className={styles.meta}>
-              {untilText(card, today)} · {card.distanceMeters !== null && `여기서 ${distanceText(card.distanceMeters)} · `}
+              {untilText(card, today)} · {card.distanceMeters !== null && `${awayText(card.distanceMeters)} · `}
               {whereText(card)}
               {knownFee(card)}
             </p>

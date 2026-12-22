@@ -87,10 +87,15 @@ export function whereText(card: Card): string {
 }
 
 /** "300m", "1.2km", "84km". 서버가 100m 단위로 준다(상세의 DistanceFromMe도 같은 단위로 맞춘다). */
-export function distanceText(meters: number): string {
+function distanceText(meters: number): string {
   if (meters < 1000) return `${meters}m`;
   const km = meters / 1000;
   return km < 10 ? `${km.toFixed(1)}km` : `${Math.round(km)}km`;
+}
+
+/** "여기서 1.2km". 50m가 안 되면(반올림해 0m) "바로 근처"다. */
+export function awayText(meters: number): string {
+  return meters < 100 ? "바로 근처" : `여기서 ${distanceText(meters)}`;
 }
 
 export function PlaceCard({ card, today }: { card: Card; today: string }) {
@@ -132,7 +137,7 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
         </Link>
         <p className={styles.meta}>{whenText(card)}</p>
         <p className={styles.meta}>
-          {card.distanceMeters !== null && `여기서 ${distanceText(card.distanceMeters)} · `}
+          {card.distanceMeters !== null && `${awayText(card.distanceMeters)} · `}
           {whereText(card)} · {feeText(card)}
         </p>
       </div>

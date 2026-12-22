@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Card } from "@/lib/api";
 import { remainingBadge } from "@/lib/dates";
-import { KIND_NAMES, distanceText, kindStyle, knownFee, untilText, whereText } from "./PlaceCard";
+import { KIND_NAMES, awayText, kindStyle, knownFee, untilText, whereText } from "./PlaceCard";
 import { SaveButton } from "./SaveButton";
 import styles from "./PlaceTile.module.css";
 
@@ -29,7 +29,7 @@ export function PlaceTile({ card, today }: { card: Card; today: string }) {
       <div>
         <p className={styles.meta}>{untilText(card, today)}</p>
         <p className={styles.meta}>
-          {card.distanceMeters !== null && `여기서 ${distanceText(card.distanceMeters)} · `}
+          {card.distanceMeters !== null && `${awayText(card.distanceMeters)} · `}
           {whereText(card)}
           {knownFee(card)}
         </p>

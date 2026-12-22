@@ -50,8 +50,8 @@ export function CopyAddress({ address }: { address: string }) {
   );
 }
 
-/** 공유(목업 최종판: 상세 사진 위 오른쪽의 둥근 버튼). */
-export function ShareButton({ title }: { title: string }) {
+/** 공유. round는 사진 위에 올리는 둥근 버튼이고, 사진이 없는 곳의 버튼 한 줄에서는 바탕 없이 둔다. */
+export function ShareButton({ title, round = false }: { title: string; round?: boolean }) {
   async function share() {
     const url = window.location.href.split("#")[0];
     if (typeof navigator.share === "function") {
@@ -66,8 +66,8 @@ export function ShareButton({ title }: { title: string }) {
     showToast((await copy(url)) ? "링크를 복사했어요" : "공유하지 못했어요");
   }
   return (
-    <button type="button" className={styles.round} onClick={share} aria-label="공유">
-      <Icon d={ICONS.share} />
+    <button type="button" className={round ? `${styles.share} ${styles.round}` : styles.share} onClick={share} aria-label="공유">
+      <Icon d={ICONS.share} size={round ? 20 : 24} />
     </button>
   );
 }

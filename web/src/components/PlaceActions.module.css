@@ -1,5 +1,4 @@
-/* 사진 위 오른쪽의 공유(목업 최종판). 누르는 자리 44px, 보이는 것은 그림자 있는 40px 동그라미. */
-.round {
+.share {
   width: 44px;
   height: 44px;
   padding: 0;
@@ -9,10 +8,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  isolation: isolate;
   cursor: pointer;
   border-radius: var(--radius-pill);
+}
+
+/* 사진 위: 누르는 자리 44px, 보이는 것은 그림자 있는 40px 동그라미. */
+.round {
+  position: relative;
+  isolation: isolate;
 }
 
 .round::before {
@@ -41,7 +44,7 @@
   cursor: pointer;
 }
 
-.round:focus-visible,
+.share:focus-visible,
 .inline:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
