@@ -139,9 +139,12 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
         <Link href={`/places/${card.id}`} className={styles.title}>
           <span>{card.title ?? "이름 미확인"}</span>
         </Link>
+        {/* 거리는 잘리지 않게 따로 두고, 자리가 모자라면 아랫줄로 내려간다. */}
         <p className={styles.meta}>
-          {KIND_NAMES[card.kind]} · {whereText(card)}
-          {card.distanceMeters !== null && ` · ${awayText(card.distanceMeters)}`}
+          <span className={styles.metaWhere}>
+            {KIND_NAMES[card.kind]} · {whereText(card)}
+          </span>
+          {card.distanceMeters !== null && <span className={styles.metaAway}>{awayText(card.distanceMeters)}</span>}
         </p>
         <div className={styles.line}>
           {permanent ? (

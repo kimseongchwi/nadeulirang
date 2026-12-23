@@ -86,12 +86,26 @@
 
 .meta {
   margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
   font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink-2);
   white-space: nowrap;
+}
+
+.metaWhere {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 거리: 점 없이 조금 짙은 글자로 구별한다(같은 줄이든 아랫줄이든 모양이 같다). */
+.metaAway {
+  flex: none;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .line {
