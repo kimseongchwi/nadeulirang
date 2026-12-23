@@ -85,21 +85,53 @@ async function readPlatform(): Promise<Platform> {
 /** 한 줄에 보여 줄 값 하나와 그 값을 준 원천들. */
 type Value = { text: string; sources: string[] };
 
+/** 값 옆에 다는 꼬리표: 데이터 이름 대신 그 값을 낸 곳의 이름(lib/sources.ts의 제공기관). 표준데이터 2종은 항목마다 낸 곳이 다르다. */
+const TAG_NAMES: Record<string, string> = {
+  TOURAPI: "한국관광공사",
+  MUSEUM_STD: "지방자치단체 등",
+  FESTIVAL_STD: "지방자치단체 등",
+  CULTURE_INFO: "한국문화정보원",
+};
+
+/** 견줄 때 보는 글자만 남긴다(띄어쓰기·괄호·쉼표·줄표 같은 기호는 뺀다). */
+function bare(text: string): string {
+  // 표준데이터의 운영시간은 '평일·공휴일 09:00~18:00'으로 적는다. 앞말을 빼야 '09:00~18:00 (매표 마감 17:30)'과 같은 값으로 본다.
+  return text.replace(/^평일·공휴일\s*/, "").replace(/[\s\-.,()·:/~※[\]]/g, "");
+}
+
 /**
- * 원천마다의 값을 모은다. 띄어쓰기와 끝의 '/'만 다른 값은 같은 값으로 친다.
- * 값이 하나로 모이면 꼬리표 없이, 둘 이상이면 원천 꼬리표를 달아 보여 준다.
+ * 원천마다의 값을 모은다(2026-12-23 결정).
+ *
+ * 문제: 같은 값이 원천마다 조금씩 다르게 적혀 두 번 나왔다('서빙고로 137 (용산동6가)'와 '서빙고로 137', '무료 ※ 단, …'과 '무료').
+ * 흐름: 기호와 띄어쓰기를 빼고 견주어, 같거나 한쪽이 다른 쪽을 품으면 한 값으로 치고 더 자세한(긴) 글을 보인다.
+ *       그래도 둘 이상 남으면 정말 다른 값이라 낸 곳의 꼬리표를 달아 모두 보여 준다(Values). 하나로 모이면 꼬리표가 없다.
  */
 function collect(sources: SourceValue[], pick: (source: SourceValue) => string | null | undefined): Value[] {
-  const values = new Map<string, Value>();
+  const values: Value[] = [];
   for (const source of sources) {
     const text = pick(source)?.trim();
     if (!text) continue;
-    const key = text.replace(/\s+/g, "").replace(/\/$/, "");
-    const value = values.get(key) ?? { text, sources: [] };
-    value.sources.push(SHORT_NAMES[source.source] ?? source.sourceName);
-    values.set(key, value);
+    const tag = TAG_NAMES[source.source] ?? source.sourceName;
+    const key = bare(text);
+    const same = values.find((value) => bare(value.text).includes(key) || key.includes(bare(value.text)));
+    if (!same) {
+      values.push({ text, sources: [tag] });
+      continue;
+    }
+    if (text.length > same.text.length) same.text = text;
+    if (!same.sources.includes(tag)) same.sources.push(tag);
   }
-  return [...values.values()];
+  return values;
+}
+
+/**
+ * 서버가 충돌이 아니라고 한 값(주소·요금·일정)은 표기가 달라도 같은 말이다. 가장 자세한 글 하나만 보인다.
+ * 예: 표준데이터 '어른 3,000원'과 TourAPI '[개인] 일반 3,000원 / 청소년 2,000원 …'.
+ */
+function agreed(values: Value[], conflict: boolean): Value[] {
+  if (conflict || values.length <= 1) return values;
+  const longest = values.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+  return [{ text: longest.text, sources: [...new Set(values.flatMap((value) => value.sources))] }];
 }
 
 /** 요금을 금액으로 보지 않는 기준(서버 Fees.IMPLAUSIBLE과 같다, docs/data.md '요금 상태'). */
@@ -161,13 +193,14 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
   const images = [...new Set([card.imageUrl, ...sources.flatMap((s) => s.extras.images)].filter((url) => url !== null))];
 
-  const address = collect(sources, (s) => [s.addr1, s.addr2].filter(Boolean).join(" "));
-  const fees = collect(sources, feeLine);
+  const address = agreed(collect(sources, (s) => [s.addr1, s.addr2].filter(Boolean).join(" ")), card.addressConflict);
+  const fees = agreed(collect(sources, feeLine), card.feeConflict);
   const feeNotes = collect(sources, (s) => s.extras.feeNote);
-  const schedules = collect(sources, (s) => scheduleLine(s.startDate, s.endDate, today));
+  const schedules = agreed(collect(sources, (s) => scheduleLine(s.startDate, s.endDate, today)), card.scheduleConflict);
   const tels = collect(sources, (s) => s.tel);
   const homepages = collect(sources, (s) => s.extras.homepage);
-  const overviews = collect(sources, (s) => s.extras.overview);
+  // 소개는 사실 값이 아니라 설명 글이라, 원천마다 있어도 가장 자세한 글 하나만 보인다.
+  const overviews = agreed(collect(sources, (s) => s.extras.overview), false);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
   const platform = await readPlatform();
   const phone = tels.length === 1 && isPhone(tels[0].text) ? tels[0].text : null;
@@ -464,7 +497,7 @@ function KeyRow({ label, icon, values, conflict = false, empty, tone, half = fal
   );
 }
 
-/** 값들. 둘 이상이면 원천 꼬리표를 단다. */
+/** 값들. 둘 이상이면(정말 다른 값) 낸 곳의 꼬리표를 단다. */
 function Values({ values }: { values: Value[] }) {
   return values.map((value) => (
     <p key={value.text} className={styles.value}>
