@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Dri } from "@/components/Scene";
 import { ThemeName } from "@/components/Theme";
 import packageJson from "../../../package.json";
-import { mailto } from "@/lib/contact";
+import { CONTACT_EMAIL, mailto } from "@/lib/contact";
+import { Contact } from "@/components/Contact";
 import { Icon } from "./Fold";
 import { Updated } from "./Updated";
 import styles from "./more.module.css";
@@ -15,7 +16,7 @@ import styles from "./more.module.css";
  * 선택: 이 화면은 어디로 갈지 고르는 목록만 둔다. 고르는 일과 읽는 일은 줄을 눌러 들어간 화면에서 한다(2026-12-22 사용자 요청).
  *       그래서 줄 모양이 모두 같다: 옅은 색 동그라미 아이콘, 이름, 지금 값, 꺾쇠. 위쪽에는 홈과 같은 풍경을 낮게 둔다(새 시안).
  *       글자 크기는 기기 설정을 따르며(rem) 고를 것이 없어 줄을 두지 않는다.
- *       문의하기는 메일 앱을 연다(lib/contact.ts). 문의 주소(CONTACT_EMAIL)가 비어 있으면 줄을 숨긴다.
+ *       문의하기는 문의 창을 연다(components/Contact.tsx). 문의 주소(CONTACT_EMAIL)가 비어 있으면 줄을 숨긴다.
  *       목업의 앱 공유하기·Google Play 평가는 아직 넣지 않았다. 공개 주소와 스토어 등록이 있어야 해서다(CLAUDE.md '지금 단계').
  *       버전은 web/package.json의 version이다.
  */
@@ -54,7 +55,7 @@ export default function MorePage() {
         <Group title="도움">
           <MenuRow href="/more/help" icon={ICONS.help} label="도움말" />
           <MenuRow href="/more/faq" icon={ICONS.faq} label="자주 묻는 질문" />
-          {contact && <MenuRow href={contact} icon={ICONS.mail} label="문의하기" external />}
+          {contact && CONTACT_EMAIL && <MenuRow href={contact} icon={ICONS.mail} label="문의하기" contact={CONTACT_EMAIL} />}
         </Group>
         <Group title="약관">
           <MenuRow href="/more/terms" icon={ICONS.terms} label="이용약관" />
@@ -90,11 +91,11 @@ type MenuRowProps = {
   icon: string;
   label: string;
   value?: ReactNode;
-  /** 앱 밖으로 나가는 주소(mailto). Link는 앱 안의 화면에만 쓴다. */
-  external?: boolean;
+  /** 문의 주소. 있으면 이 줄은 화면으로 가지 않고 문의 창을 연다(href는 메일 앱을 여는 주소). */
+  contact?: string;
 };
 
-function MenuRow({ href, icon, label, value, external = false }: MenuRowProps) {
+function MenuRow({ href, icon, label, value, contact }: MenuRowProps) {
   const content = (
     <>
       <span className={styles.icon}>
@@ -113,10 +114,10 @@ function MenuRow({ href, icon, label, value, external = false }: MenuRowProps) {
     <li>
       {!href ? (
         <div className={styles.item}>{content}</div>
-      ) : external ? (
-        <a href={href} className={styles.item}>
+      ) : contact ? (
+        <Contact email={contact} href={href} title="문의하기" hint="궁금한 점이나 불편한 점을 메일로 알려 주세요." className={styles.itemButton}>
           {content}
-        </a>
+        </Contact>
       ) : (
         <Link href={href} className={styles.item}>
           {content}

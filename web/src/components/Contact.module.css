@@ -1,0 +1,74 @@
+/* 누르는 자리: 버튼의 기본 모양만 지운다(:where라 쓰는 화면의 클래스가 늘 이긴다). */
+:where(.trigger) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.hint {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* 문의 주소: 길어도 한 칸 안에서 줄을 바꾼다. 길게 눌러 고를 수 있다. */
+.email {
+  padding: 14px var(--space-4);
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.primary,
+.secondary {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.secondary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.note {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  text-align: center;
+}

@@ -17,7 +17,8 @@ import { ArtCard } from "@/components/ArtCard";
 import { KIND_NAMES, whereText } from "@/components/PlaceCard";
 import { Scene, scenePicks } from "@/components/Scene";
 import { DetailSkeleton } from "@/components/Skeleton";
-import { mailto } from "@/lib/contact";
+import { CONTACT_EMAIL, mailto } from "@/lib/contact";
+import { Contact } from "@/components/Contact";
 import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
 import { checkedTime, daysBetween, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import styles from "./page.module.css";
@@ -383,11 +384,17 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}
             {fetched ? fetched.replaceAll("-", ".") : "미확인"} ›
           </Link>
-          {/* 정보가 달라요: 메일 앱에 이 곳의 이름과 번호를 채워 연다(lib/contact.ts). 문의 주소가 없으면 숨긴다. */}
-          {report && (
-            <a href={report} className={styles.report}>
+          {/* 정보가 달라요: 문의 창을 연다. 메일 앱을 열면 이 곳의 이름과 번호가 채워진다(components/Contact.tsx). 문의 주소가 없으면 숨긴다. */}
+          {report && CONTACT_EMAIL && (
+            <Contact
+              email={CONTACT_EMAIL}
+              href={report}
+              title="정보가 달라요"
+              hint="어떤 정보가 어떻게 다른지 메일로 알려 주세요. 확인한 뒤 고칠게요."
+              className={styles.report}
+            >
               정보가 달라요
-            </a>
+            </Contact>
           )}
         </div>
 

@@ -69,6 +69,12 @@
   text-decoration: none;
 }
 
+/* 문의하기 줄: 화면으로 가지 않고 창을 여는 버튼이라 줄 모양을 그대로 입힌다. */
+.itemButton {
+  composes: item;
+  width: 100%;
+}
+
 /* 아이콘 칸: 옅은 색 동그라미. 줄마다 색이 돌아가며 바뀐다(꾸밈). */
 .icon {
   flex: none;
@@ -113,7 +119,8 @@
   font-weight: 700;
 }
 
-a.item:focus-visible {
+a.item:focus-visible,
+.itemButton:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
@@ -214,9 +221,11 @@ a.item:focus-visible {
   color: var(--ink-2);
 }
 
-.tail a {
+.tail a,
+.tailLink {
   color: inherit;
   font-weight: 700;
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 

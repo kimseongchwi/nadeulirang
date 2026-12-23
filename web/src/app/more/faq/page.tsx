@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BackButton } from "@/components/BackButton";
 import { CONTACT_EMAIL, mailto } from "@/lib/contact";
+import { Contact } from "@/components/Contact";
 import { Fold } from "../Fold";
 import styles from "../more.module.css";
 
@@ -72,9 +73,13 @@ export default function FaqPage() {
             </Fold>
           ))}
         </div>
-        {contact && (
+        {contact && CONTACT_EMAIL && (
           <p className={styles.tail}>
-            찾는 답이 없으면 <a href={contact}>문의하기</a>로 알려 주세요.
+            찾는 답이 없으면{" "}
+            <Contact email={CONTACT_EMAIL} href={contact} title="문의하기" hint="궁금한 점이나 불편한 점을 메일로 알려 주세요." className={styles.tailLink}>
+              문의하기
+            </Contact>
+            로 알려 주세요.
           </p>
         )}
       </div>
