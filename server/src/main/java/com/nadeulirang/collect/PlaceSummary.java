@@ -32,7 +32,8 @@ public record PlaceSummary(Kind kind, String title, String region, String addr1,
 		// TourAPI를 앞에 둔다. 나머지는 받은 순서 그대로다.
 		List<SourceItem> items = entries.stream().sorted(Comparator.comparing(e -> !e.source().equals(TourApiMapper.SOURCE)))
 				.map(Entry::item).toList();
-		Conflict conflict = Links.conflict(entries.stream().map(e -> new Member(e.source(), e.item())).toList());
+		List<Member> members = entries.stream().map(e -> new Member(e.source(), e.item())).toList();
+		Conflict conflict = Links.conflict(members);
 
 		// 경도와 위도는 한 원천의 쌍으로만 쓴다.
 		SourceItem located = items.stream().filter(i -> i.longitude() != null && i.latitude() != null).findFirst().orElse(null);
@@ -41,8 +42,12 @@ public record PlaceSummary(Kind kind, String title, String region, String addr1,
 
 		SourceItem dated = conflict.schedule() ? null
 				: items.stream().filter(i -> i.startDate() != null && i.endDate() != null).findFirst().orElse(null);
+		// 요금 글을 준 원천이 둘 이상이면 함께 견준 결과가 미확인일 때 어느 한쪽 값도 쓰지 않는다
+		// (0원 + "무료※ 단, 유료 특별 전시 제외"는 충돌은 아니지만 무료로 단정하지 않는다).
+		boolean undecided = items.stream().filter(i -> i.feeText() != null && !i.feeText().isBlank()).count() > 1
+				&& Links.fee(members).status() == FeeStatus.UNKNOWN;
 		// 금액까지 아는 원천을 먼저 쓴다('유료'라고만 한 원천은 금액이 없다).
-		SourceItem priced = conflict.fee() ? null
+		SourceItem priced = conflict.fee() || undecided ? null
 				: items.stream().filter(i -> i.feeStatus() != FeeStatus.UNKNOWN)
 						.min(java.util.Comparator.comparing(i -> i.feeAmount() == null)).orElse(null);
 

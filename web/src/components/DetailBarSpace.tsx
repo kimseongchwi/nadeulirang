@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 
 /*
  * 상세의 아래 막대가 보이는 동안 화면 아래를 그 높이만큼 더 비운다(globals.css의 html[data-detail-bar]).
- * 이름은 탭을 숨기던 때의 것이다. 2026-12-23부터 막대는 하단 탭 위에 붙고 탭은 그대로 보인다.
+ * 막대는 하단 탭 위에 붙고 탭은 그대로 보인다(2026-12-23). 그 전에는 탭을 숨겼다.
  *
  * 문제: Next.js 16(Cache Components)은 떠난 화면을 지우지 않고 숨겨 둔다(React Activity, display: none).
  *       예전에는 CSS `body:has([data-detail-bar])`로 막대가 있는지 보았는데, 숨겨 둔 상세의 막대까지 찾아
@@ -16,7 +16,7 @@ import { useLayoutEffect } from "react";
 
 let shown = 0;
 
-export function HideTabBar() {
+export function DetailBarSpace() {
   useLayoutEffect(() => {
     shown += 1;
     document.documentElement.dataset.detailBar = "";

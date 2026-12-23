@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { daysBetween } from "@/lib/dates";
+import { daysBetween, isLongRun } from "@/lib/dates";
 import { useSaved } from "./SaveButton";
 import styles from "./SoonNotice.module.css";
 
@@ -35,7 +35,7 @@ export function SoonNotice({ today }: { today: string }) {
   if (!saved || hidden === today) return null;
   const soon = saved
     .map((item) => item.card)
-    .filter((card) => card.period !== "PERMANENT" && !card.scheduleConflict && card.endDate !== null)
+    .filter((card) => card.period !== "PERMANENT" && !card.scheduleConflict && card.endDate !== null && !isLongRun(card.startDate, card.endDate))
     .map((card) => ({ card, left: daysBetween(today, card.endDate as string) }))
     .filter((item) => item.left >= 0 && item.left <= 7)
     .sort((a, b) => a.left - b.left);

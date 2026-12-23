@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { daysBetween, seoulToday } from "@/lib/dates";
+import { daysBetween, isLongRun, seoulToday } from "@/lib/dates";
 import { removeSaved, type SavedPlace } from "@/lib/saved";
 import { PlaceCard, PlaceCardSkeleton, PlaceList } from "./PlaceCard";
 import { useSaved } from "./SaveButton";
@@ -97,6 +97,7 @@ export function SavedList() {
     item.card.endDate !== null &&
     item.card.startDate !== null &&
     item.card.startDate <= today &&
+    !isLongRun(item.card.startDate, item.card.endDate) &&
     daysBetween(today, item.card.endDate) <= SOON_DAYS;
   const groups: Record<Exclude<Group, "all">, SavedPlace[]> = {
     soon: saved.filter(soon).sort(byEnd),

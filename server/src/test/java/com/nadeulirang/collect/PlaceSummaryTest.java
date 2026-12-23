@@ -124,6 +124,25 @@ class PlaceSummaryTest {
 	}
 
 	@Test
+	void 조건_붙은_무료와_0원이_묶이면_충돌도_무료도_아니고_미확인이다() {
+		// 국립중앙박물관: 표준데이터는 0, TourAPI는 "무료※ 단, 유료 특별 전시 제외". 무료만 보기에 넣지 않고 목록은 '요금은 상세에서'다.
+		PlaceSummary card = PlaceSummary.of(List.of(tour(fee(item(Kind.MUSEUM, "국립중앙박물관"), "무료※ 단, 유료 특별 전시 제외")),
+				museum(fee(item(Kind.MUSEUM, "국립중앙박물관"), "0"))));
+		assertThat(card.feeStatus()).isEqualTo(FeeStatus.UNKNOWN);
+		assertThat(card.feeAmount()).isNull();
+		assertThat(card.feeConflict()).isFalse();
+	}
+
+	@Test
+	void 문장_안에_같은_금액이_있으면_그_금액이_카드_값이다() {
+		PlaceSummary card = PlaceSummary.of(List.of(tour(fee(item(Kind.MUSEUM, "강화역사박물관"), "[개인]- 일반 3,000원- 어린이 2,000원")),
+				museum(fee(item(Kind.MUSEUM, "강화역사박물관"), "3000"))));
+		assertThat(card.feeStatus()).isEqualTo(FeeStatus.PAID);
+		assertThat(card.feeAmount()).isEqualByComparingTo("3000");
+		assertThat(card.feeConflict()).isFalse();
+	}
+
+	@Test
 	void 한쪽만_요금을_주면_충돌이_아니다() {
 		PlaceSummary card = PlaceSummary.of(List.of(tour(item(Kind.MUSEUM, "박물관")), museum(fee(item(Kind.MUSEUM, "박물관"), "3000"))));
 		assertThat(card.feeStatus()).isEqualTo(FeeStatus.PAID);

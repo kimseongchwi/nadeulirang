@@ -96,6 +96,12 @@ public final class Fees {
 		if (amounts.size() == 1 && values.stream().filter(v -> parse(v).amount() == null).allMatch(v -> agrees(v, amounts.get(0)))) {
 			return values.stream().map(Fees::parse).filter(fee -> fee.amount() != null).findFirst().orElseThrow();
 		}
+		// 한쪽은 0원, 다른 쪽은 '무료'로 시작하되 돈이 드는 경우를 덧붙인 문장("무료※ 단, 유료 특별 전시 제외"):
+		// 서로 다른 말이 아니니 충돌은 아니고, 무료라고 단정할 수도 없으니 미확인이다(2026-12-23 결정). 문장은 상세에서 그대로 보인다.
+		if (amounts.size() == 1 && amounts.get(0).signum() == 0 && values.stream().filter(v -> parse(v).amount() == null)
+				.allMatch(v -> v.trim().startsWith("무료") && !PRICED.matcher(v.replace(",", "")).find())) {
+			return Fee.UNKNOWN;
+		}
 		return new Fee(FeeStatus.UNKNOWN, null, true);
 	}
 

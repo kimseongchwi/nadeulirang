@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
 import { DistanceFromMe } from "@/components/DistanceFromMe";
-import { HideTabBar } from "@/components/HideTabBar";
+import { DetailBarSpace } from "@/components/DetailBarSpace";
 import { NaverDirections, type Platform } from "@/components/NaverDirections";
 import { CopyAddress, ShareButton } from "@/components/PlaceActions";
 import { SaveButton } from "@/components/SaveButton";
@@ -40,7 +40,7 @@ import styles from "./page.module.css";
  *       아래 버튼은 늘 네이버 지도다. 휴대폰(Android·iOS)은 앱을, PC는 웹을 새 탭으로 연다. PC이거나 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 네이버 지도에서 찾는다.
  *       기기는 요청의 User-Agent로 가른다(어느 쪽도 아니면 PC로 본다).
  *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때)만 보인다(기획서 2장 '값이 없을 때'). 공유는 늘 보인다.
- *       아래 막대는 하단 탭 바로 위에 붙고, 보이는 동안 화면 아래를 그만큼 더 비운다(`HideTabBar`). 불러오지 못했거나 없는 곳이면 막대가 없어 하단 탭이 그대로 보인다.
+ *       아래 막대는 하단 탭 바로 위에 붙고, 보이는 동안 화면 아래를 그만큼 더 비운다(`DetailBarSpace`). 불러오지 못했거나 없는 곳이면 막대가 없어 하단 탭이 그대로 보인다.
  */
 
 /** 원천 이름을 꼬리표에 쓸 만큼 줄인 것. */
@@ -400,7 +400,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <div className={styles.bottomBar}>
-        <HideTabBar />
+        <DetailBarSpace />
         <NaverDirections platform={platform} name={name} target={target} />
       </div>
     </main>

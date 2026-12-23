@@ -161,8 +161,17 @@ class DataRulesTest {
 			Fee free = Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, sentence), new FeeClaim("MUSEUM", null, "0")));
 			assertThat(free).as("입력 %s", sentence).isEqualTo(new Fee(FeeStatus.FREE, new BigDecimal("0"), false));
 		}
-		for (String sentence : List.of("무료(김치체험학교 유료)", "[상설전시] - 무료 [기획전시] - 개인 2,000원", "※ 자세한 사항은 전화 문의 요망",
-				"무료 ※ 체험료는 별도", "무료※ 단, 특별 전시는 관람료 발생할 수 있음", "무료 ※ 일부 시설 및 교육에는 요금이 발생할 수 있음")) {
+		// '무료'로 시작하지만 돈이 드는 경우를 덧붙인 문장: 다르다고도 무료라고도 하지 않고 미확인이다(2026-12-23 결정, 국립중앙박물관 등).
+		for (String sentence : List.of("무료(김치체험학교 유료)", "무료 ※ 체험료는 별도", "무료※ 단, 유료 특별 전시 제외",
+				"무료※ 단, 특별 전시는 관람료 발생할 수 있음", "무료 ※ 일부 시설 및 교육에는 요금이 발생할 수 있음")) {
+			Fee noted = Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, sentence), new FeeClaim("MUSEUM", null, "0")));
+			assertThat(noted).as("입력 %s", sentence).isEqualTo(Fee.UNKNOWN);
+		}
+		// 조건 붙은 무료와 유료 금액은 여전히 충돌이다.
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "무료 ※ 체험료는 별도"), new FeeClaim("MUSEUM", null, "3000")))
+				.conflict()).isTrue();
+		for (String sentence : List.of("[상설전시] - 무료 [기획전시] - 개인 2,000원", "※ 자세한 사항은 전화 문의 요망",
+				"- 일반 1,000원- 청소년 700원※ 무료- 만6세 이하", "전시별로 상이함")) {
 			Fee mixed = Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, sentence), new FeeClaim("MUSEUM", null, "0")));
 			assertThat(mixed).as("입력 %s", sentence).isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
 		}

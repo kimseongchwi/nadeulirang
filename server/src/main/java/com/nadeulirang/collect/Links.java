@@ -113,14 +113,19 @@ public final class Links {
 	 * 주소: 괄호와 공백을 지우고도 다른 주소가 둘 이상이면 충돌이다(길찾기를 숨기는 근거가 된다).
 	 */
 	public static Conflict conflict(List<Member> members) {
-		List<FeeClaim> claims = members.stream().map(m -> new FeeClaim(m.source(),
-				m.item().sourceModified() == null ? null : m.item().sourceModified().toLocalDate(), m.item().feeText())).toList();
-		boolean fee = Fees.resolve(Fee.UNKNOWN, claims).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
+		boolean fee = fee(members).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
 		long addresses = members.stream().map(m -> Identity.normalize(m.item().addr1())).filter(a -> !a.isEmpty()).distinct().count();
 		// 일정: 날짜를 준 원천끼리 시작일·종료일이 다르면 충돌이다(docs/data.md 날짜: 서로 다른 쌍이 둘 이상이면 미확인).
 		long schedules = members.stream().map(Member::item).filter(i -> i.startDate() != null && i.endDate() != null)
 				.map(i -> i.startDate() + "~" + i.endDate()).distinct().count();
 		return new Conflict(fee, addresses > 1, schedules > 1 || members.stream().anyMatch(m -> m.item().scheduleConflict()));
+	}
+
+	/** 묶인 원천들의 요금 원문을 함께 견준 결과. 카드 값(PlaceSummary)도 이것을 쓴다. */
+	public static Fee fee(List<Member> members) {
+		List<FeeClaim> claims = members.stream().map(m -> new FeeClaim(m.source(),
+				m.item().sourceModified() == null ? null : m.item().sourceModified().toLocalDate(), m.item().feeText())).toList();
+		return Fees.resolve(Fee.UNKNOWN, claims);
 	}
 
 	private static double radians(BigDecimal degrees) {

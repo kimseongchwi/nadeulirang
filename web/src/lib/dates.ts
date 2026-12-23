@@ -87,6 +87,14 @@ export function dateRange(from: string, to: string): string {
  * 남은 기간 꼬리표(기획서 2장): '오늘 마감', '3일 남음', '토요일부터', '9일 뒤 시작'.
  * 한 달 넘게 남은 것에는 붙이지 않는다(노란 꼬리표는 조금만 쓴다).
  */
+/**
+ * 1년 넘게 이어지는 일정인가. 원천이 상설 전시의 끝을 연말(12.31)로 적어 두는 일이 많아(2020년에 시작한 전시도 있다),
+ * 이런 곳에는 '8일 남음'·'마감 임박'을 달지 않는다. 날짜는 원천 값 그대로 보인다(2026-12-23 결정).
+ */
+export function isLongRun(start: string | null, end: string | null): boolean {
+  return start !== null && end !== null && daysBetween(start, end) > 365;
+}
+
 export function remainingBadge(
   start: string | null,
   end: string | null,
@@ -101,7 +109,7 @@ export function remainingBadge(
     return `${until}일 뒤 시작`;
   }
   const left = daysBetween(today, end);
-  if (left < 0) return null;
+  if (left < 0 || isLongRun(start, end)) return null;
   if (left === 0) return "오늘 마감";
   return left <= 30 ? `${left}일 남음` : null;
 }
