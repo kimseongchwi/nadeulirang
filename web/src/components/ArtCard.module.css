@@ -1,0 +1,84 @@
+.card,
+.wide {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 가로로 넘기는 줄의 카드. */
+.wide {
+  flex: none;
+  width: 220px;
+  scroll-snap-align: start;
+}
+
+.card:focus-visible,
+.wide:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 92px;
+  border-radius: var(--radius-art);
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.wide .art {
+  height: 124px;
+}
+
+.body {
+  padding: 10px 6px 0;
+}
+
+.title {
+  font-size: 1.1875rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.when,
+.tags {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+.always {
+  display: inline-block;
+  font-size: 0.8125rem;
+  padding: 2px 9px;
+  border-radius: 10px;
+  background: var(--tint-3);
+}
+
+.where,
+.fee {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.where {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fee:empty {
+  display: none;
+}

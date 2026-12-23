@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MoreResults } from "@/components/MoreResults";
 import { NearCount, NearResults } from "@/components/Near";
-import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle } from "@/components/PlaceCard";
+import { KIND_NAMES, PlaceCard, PlaceList } from "@/components/PlaceCard";
+import { KindScene, Spot } from "@/components/Scene";
+import { AD_ENABLED, AdSlot } from "@/components/AdSlot";
 import { Bone, CountSkeleton, ListSkeleton, SearchSkeleton } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/Retry";
 import { SearchControls } from "@/components/SearchControls";
@@ -42,6 +44,8 @@ import styles from "./page.module.css";
  */
 
 const PAGE_SIZE = 20;
+/** 목록 사이 광고 한 칸의 자리: 이 줄 수 뒤. */
+const AD_AFTER = 4;
 
 type Query = { [key: string]: string | string[] | undefined };
 
@@ -141,11 +145,25 @@ async function Results({ state, page, today, query, regions }: ResultsProps) {
     );
   }
   if (result.total === 0) return <Empty state={state} today={today} regions={regions} />;
+  const split = AD_ENABLED ? AD_AFTER : result.items.length;
   return (
     <div className={styles.list}>
-      {result.items.map((card) => (
-        <PlaceCard key={card.id} card={card} today={today} />
-      ))}
+      {/* 광고 한 칸은 넷째 줄 뒤에 둔다(새 시안). 광고가 없으면 한 카드로 이어진다. */}
+      <PlaceList>
+        {result.items.slice(0, split).map((card) => (
+          <PlaceCard key={card.id} card={card} today={today} />
+        ))}
+      </PlaceList>
+      {result.items.length > split && (
+        <>
+          <AdSlot />
+          <PlaceList>
+            {result.items.slice(split).map((card) => (
+              <PlaceCard key={card.id} card={card} today={today} />
+            ))}
+          </PlaceList>
+        </>
+      )}
       {result.nextOffset !== null && (
         <MoreResults
           query={query}
@@ -217,12 +235,15 @@ async function Empty({ state, today, regions }: { state: SearchState; today: str
   return (
     <div className={styles.empty}>
       <div className={styles.emptyHead}>
-        <h2 className={styles.emptyTitle}>조건에 맞는 곳이 없어요</h2>
-        {searched.length > 0 && <p className={styles.emptyNote}>{searched.join(", ")}에 맞는 곳을 찾지 못했어요.</p>}
+        <Spot kind="find" />
+        <h2 className={`${styles.emptyTitle} title-font`}>맞는 곳을 찾지 못했어요</h2>
+        <p className={styles.emptyNote}>
+          {searched.length > 0 && `${searched.join(", ")}에 맞는 곳이 없어요. `}
+          {shown.length > 0 && "하나만 바꿔 보세요."}
+        </p>
       </div>
       {shown.length > 0 && (
         <>
-          <h3 className={styles.relaxTitle}>하나만 바꿔 보세요</h3>
           <div className={styles.relaxList}>
             {shown.map((option) => (
               <Link key={option.label} href={searchHref(option.state)} className={styles.relax}>
@@ -260,6 +281,8 @@ function quickSearches(today: string): { label: string; state: SearchState }[] {
 
 /** 이번 주말 행사가 많은 지역: 시도마다 이번 주말의 축제·행사·전시 수를 세어 많은 4곳. */
 const TOP_REGIONS = 4;
+/** 지역 이름 앞의 색 점(꾸밈). */
+const DOTS = ["var(--kind-festival)", "var(--kind-exhibition)", "var(--kind-event)", "var(--kind-museum)"];
 
 function SearchStart({ today, regions }: { today: string; regions: Region[] }) {
   return (
@@ -268,13 +291,14 @@ function SearchStart({ today, regions }: { today: string; regions: Region[] }) {
         <h2 className={styles.startTitle}>종류로 둘러보기</h2>
         <nav aria-label="종류로 둘러보기" className={styles.kinds}>
           {KINDS.map((kind) => (
-            <Link key={kind} href={searchHref({ ...EMPTY_SEARCH, kinds: [kind] })} className={styles.kindLink} style={kindStyle(kind)}>
-              <span className={styles.kindIcon}>
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d={KIND_ICONS[kind]} />
-                </svg>
+            <Link key={kind} href={searchHref({ ...EMPTY_SEARCH, kinds: [kind] })} className={styles.kindLink}>
+              <KindScene kind={kind} className={styles.kindArt} />
+              <span className={styles.kindRow}>
+                <span className="title-font">{KIND_NAMES[kind]}</span>
+                <Suspense fallback={null}>
+                  <QuickCount state={{ ...EMPTY_SEARCH, kinds: [kind] }} unit />
+                </Suspense>
               </span>
-              {KIND_NAMES[kind]}
             </Link>
           ))}
         </nav>
@@ -316,9 +340,14 @@ function BusyRegionsSkeleton() {
   );
 }
 
-async function QuickCount({ state }: { state: SearchState }) {
+async function QuickCount({ state, unit = false }: { state: SearchState; unit?: boolean }) {
   const page = await fetchPlaces({ ...toPlaceQuery(state), limit: 1 });
-  return page ? <span className={styles.quickCount}>{page.total.toLocaleString("ko-KR")}</span> : null;
+  return page ? (
+    <span className={styles.quickCount}>
+      {page.total.toLocaleString("ko-KR")}
+      {unit && "곳"}
+    </span>
+  ) : null;
 }
 
 async function BusyRegions({ today, regions }: { today: string; regions: Region[] }) {
@@ -340,15 +369,13 @@ async function BusyRegions({ today, regions }: { today: string; regions: Region[
     <section className={styles.startSection}>
       <h2 className={styles.startTitle}>이번 주말 행사가 많은 지역</h2>
       <div className={styles.rows}>
-        {top.map((item) => (
+        {top.map((item, index) => (
           <Link key={item.region.code} href={searchHref(item.state)} className={styles.row}>
-            <span>{item.region.name}</span>
-            <span className={styles.rowCount}>
-              {item.total.toLocaleString("ko-KR")}곳
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 5l7 7-7 7" />
-              </svg>
+            <span className={styles.rowName}>
+              <i className={styles.dot} style={{ background: DOTS[index % DOTS.length] }} />
+              {item.region.name}
             </span>
+            <span className={styles.rowCount}>{item.total.toLocaleString("ko-KR")}곳</span>
           </Link>
         ))}
       </div>

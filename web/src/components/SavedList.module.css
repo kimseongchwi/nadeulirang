@@ -1,119 +1,97 @@
-/* 북마크 화면(목업 최종판 '북마크'). */
+/* 북마크 화면(새 시안). 목록 줄은 PlaceCard.module.css에 있다. */
 .head {
-  padding: var(--space-4) var(--space-4) var(--space-2);
+  padding: var(--space-6) 20px var(--space-1);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 14px;
 }
 
 .titleRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-2);
 }
 
 .title {
-  font-size: 1.5rem;
-  line-height: 2rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 2.125rem;
 }
 
 .count {
-  font-size: 0.9375rem;
-  font-weight: 400;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 
 .danger {
   min-height: 44px;
-  margin: -6px -4px;
-  padding: 0 4px;
+  padding: 0;
   border: 0;
   background: none;
+  color: var(--ink);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--warn);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.sectionHead .danger {
-  margin: 0;
-}
-
-/* 나눠 보기 칩. 고른 것은 진한 바탕. */
 .chips {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .chip,
 .chipOn {
-  flex: none;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
   background: var(--surface);
+  box-shadow: var(--shadow-chip);
   color: var(--ink);
   font: inherit;
-  font-size: 0.875rem;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .chipOn {
-  border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .list {
-  padding: var(--space-2) var(--space-4) var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-/* 일주일 안에 끝나는 곳 한 줄. */
-.alert {
-  background: var(--primary-soft);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-
-.alert svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--primary);
+  gap: var(--space-4);
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .sectionHead {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: 44px;
+  padding: 0 var(--space-1);
 }
 
 .sectionTitle {
-  font-size: 1.125rem;
-  line-height: 1.625rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
   font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 .sectionCount {
@@ -121,226 +99,59 @@
   color: var(--ink-2);
 }
 
-/* 한 카드 안의 줄 목록. */
-.rows {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.faded {
-  opacity: 0.7;
-}
-
-.row {
-  position: relative;
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  padding: 10px var(--space-1) 10px var(--space-3);
-}
-
-.row + .row {
-  border-top: 1px solid var(--line);
-}
-
-.thumb {
-  width: 72px;
-  height: 72px;
-  flex: none;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--kind-soft);
-  color: var(--kind);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tags {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.kind,
-.badge,
-.ended {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-}
-
-.kind {
-  color: var(--kind);
-}
-
-.badge {
-  background: var(--sun);
-  color: var(--on-sun);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-.ended {
-  color: var(--ink-2);
-  background: var(--surface-2);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-.name {
-  font-size: 1rem;
-  line-height: 1.375rem;
-  font-weight: 600;
-  color: inherit;
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 줄 어디를 눌러도 상세로 간다(북마크 버튼은 위에 있다). */
-.name::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.name:focus-visible {
-  outline: none;
-}
-
-.name:focus-visible::after {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
-}
-
-.line {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .footer {
-  margin: var(--space-2) var(--space-1) 0;
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
+  padding: var(--space-2) 0;
+  text-align: center;
   font-size: 0.8125rem;
-  line-height: 1.125rem;
+  line-height: 1.5;
   color: var(--ink-2);
 }
-
-.footer svg {
-  flex: none;
-  margin-top: 1px;
-}
-
 
 /* 북마크 없음. */
 .empty {
-  min-height: calc(100dvh - 160px);
-  padding: var(--space-6);
+  padding: 72px 28px var(--space-6);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
   text-align: center;
 }
 
-.emptyIcon {
-  width: 72px;
-  height: 72px;
-  border-radius: var(--radius-pill);
-  background: var(--primary-soft);
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .emptyTitle {
-  margin-top: 6px;
-  font-size: 1.25rem;
+  margin-top: var(--space-3);
+  font-size: 1.375rem;
   line-height: 1.75rem;
-  font-weight: 700;
 }
 
 .emptyText {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  margin-top: 6px;
+  line-height: 1.6;
   color: var(--ink-2);
-}
-
-.emptyButtons {
-  width: 200px;
-  margin-top: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.primaryButton,
-.secondaryButton {
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  text-decoration: none;
 }
 
 .primaryButton {
+  margin-top: 20px;
+  min-height: 56px;
+  padding: 0 40px;
+  border-radius: 28px;
   background: var(--primary);
   color: var(--on-primary);
+  font-size: 1.1875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
-.secondaryButton {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-
-.emptyNote {
-  margin-top: var(--space-4);
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  color: var(--ink-2);
-}
-
-/* 지우기 확인 창(가운데). */
+/* 지우기 확인 창. */
 .dialog {
-  width: calc(100% - 48px);
-  max-width: 360px;
+  width: calc(100% - 32px);
+  max-width: 358px;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 28px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 .dialog::backdrop {
@@ -348,50 +159,48 @@
 }
 
 .dialogBody {
-  padding: var(--space-6) 20px var(--space-4);
+  padding: 24px 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  text-align: center;
 }
 
 .dialogTitle {
-  font-size: 1.125rem;
-  line-height: 1.625rem;
-  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
 }
 
 .dialogText {
+  margin-top: var(--space-2);
   font-size: 0.875rem;
-  line-height: 1.25rem;
+  line-height: 1.6;
   color: var(--ink-2);
 }
 
 .dialogButtons {
-  display: flex;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
-  margin-top: var(--space-3);
 }
 
 .cancel,
 .remove {
-  flex: 1;
-  min-height: 48px;
-  border-radius: 12px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 26px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .cancel {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--surface-2);
   color: var(--ink);
 }
 
 .remove {
-  background: var(--warn);
-  border: 0;
-  /* 밝은 화면은 흰 글자, 어두운 화면은 밝은 주황 위라 짙은 글자(주 버튼 글자색과 같다). */
+  background: var(--primary);
   color: var(--on-primary);
 }
 
@@ -399,7 +208,6 @@
 .chip:focus-visible,
 .chipOn:focus-visible,
 .primaryButton:focus-visible,
-.secondaryButton:focus-visible,
 .cancel:focus-visible,
 .remove:focus-visible {
   outline: 2px solid var(--primary);

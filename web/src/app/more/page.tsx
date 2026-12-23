@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Dri } from "@/components/Scene";
 import { ThemeName } from "@/components/Theme";
 import packageJson from "../../../package.json";
 import { mailto } from "@/lib/contact";
@@ -12,7 +13,7 @@ import styles from "./more.module.css";
  *         앱 정보(데이터 출처와 업데이트 날짜·앱 버전).
  *
  * 선택: 이 화면은 어디로 갈지 고르는 목록만 둔다. 고르는 일과 읽는 일은 줄을 눌러 들어간 화면에서 한다(2026-12-22 사용자 요청).
- *       그래서 줄 모양이 모두 같다: 아이콘 칸, 이름, 지금 값, 꺾쇠. 바꿀 수 있는 설정만 아이콘 칸이 청록이다.
+ *       그래서 줄 모양이 모두 같다: 옅은 색 동그라미 아이콘, 이름, 지금 값, 꺾쇠. 위쪽에는 홈과 같은 풍경을 낮게 둔다(새 시안).
  *       글자 크기는 기기 설정을 따르며(rem) 고를 것이 없어 줄을 두지 않는다.
  *       문의하기는 메일 앱을 연다(lib/contact.ts). 문의 주소(CONTACT_EMAIL)가 비어 있으면 줄을 숨긴다.
  *       목업의 앱 공유하기·Google Play 평가는 아직 넣지 않았다. 공개 주소와 스토어 등록이 있어야 해서다(CLAUDE.md '지금 단계').
@@ -35,12 +36,20 @@ export default function MorePage() {
   const contact = mailto("[나들이랑] 문의");
   return (
     <main>
-      <header className={styles.head}>
-        <h1 className={styles.title}>더보기</h1>
+      <header className={styles.hero}>
+        <svg aria-hidden="true" viewBox="0 0 390 150" preserveAspectRatio="xMidYMax slice" className={styles.heroArt}>
+          <rect width="390" height="150" style={{ fill: "var(--sky)" }} />
+          <circle cx="330" cy="48" r="24" style={{ fill: "var(--sunny)" }} />
+          <ellipse cx="250" cy="40" rx="26" ry="9" style={{ fill: "var(--cloud)" }} />
+          <ellipse cx="120" cy="190" rx="240" ry="80" style={{ fill: "var(--hill-1)" }} />
+          <ellipse cx="340" cy="196" rx="200" ry="76" style={{ fill: "var(--hill-2)" }} />
+          <Dri x={296} y={112} s={0.13} />
+        </svg>
+        <h1 className={`${styles.title} title-font`}>더보기</h1>
       </header>
       <div className={styles.page}>
         <Group title="설정">
-          <MenuRow href="/more/theme" icon={ICONS.theme} label="화면 밝기" value={<ThemeName />} setting />
+          <MenuRow href="/more/theme" icon={ICONS.theme} label="화면 밝기" value={<ThemeName />} />
         </Group>
         <Group title="도움">
           <MenuRow href="/more/help" icon={ICONS.help} label="도움말" />
@@ -56,6 +65,11 @@ export default function MorePage() {
           <MenuRow href="/more/sources" icon={ICONS.source} label="데이터 출처" value={<Updated />} />
           <MenuRow icon={ICONS.info} label="앱 버전" value={packageJson.version} />
         </Group>
+        <p className={styles.foot}>
+          일정·요금·장소는 공공데이터로 보여 드려요.
+          <br />
+          가기 전에 공식 안내를 한 번 더 확인해 주세요.
+        </p>
       </div>
     </main>
   );
@@ -76,16 +90,14 @@ type MenuRowProps = {
   icon: string;
   label: string;
   value?: ReactNode;
-  /** 바꿀 수 있는 설정. 아이콘 칸을 청록으로 둔다. */
-  setting?: boolean;
   /** 앱 밖으로 나가는 주소(mailto). Link는 앱 안의 화면에만 쓴다. */
   external?: boolean;
 };
 
-function MenuRow({ href, icon, label, value, setting = false, external = false }: MenuRowProps) {
+function MenuRow({ href, icon, label, value, external = false }: MenuRowProps) {
   const content = (
     <>
-      <span className={setting ? `${styles.icon} ${styles.iconSetting}` : styles.icon}>
+      <span className={styles.icon}>
         <Icon path={icon} />
       </span>
       <span className={styles.rowBody}>

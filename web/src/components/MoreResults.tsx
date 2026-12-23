@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Card } from "@/lib/api";
 import { fetchPage } from "@/lib/near";
-import { PlaceCard, PlaceCardSkeleton } from "./PlaceCard";
+import { PlaceCard, PlaceCardSkeleton, PlaceList } from "./PlaceCard";
 import { LoadFailed } from "./Retry";
-import styles from "./MoreResults.module.css";
 
 /*
  * 찾기 결과의 나머지 쪽을 무한 스크롤로 이어 붙인다(2026-11-27 결정: 페이지 번호 대신 무한 스크롤, 그동안 카드 모양 자리).
@@ -50,14 +49,18 @@ export function MoreResults({ query, near, nextOffset, today, firstIds }: Props)
 
   return (
     <>
-      {cards.map((card) => (
-        <PlaceCard key={card.id} card={card} today={today} />
-      ))}
+      {cards.length > 0 && (
+        <PlaceList>
+          {cards.map((card) => (
+            <PlaceCard key={card.id} card={card} today={today} />
+          ))}
+        </PlaceList>
+      )}
       {status === "loading" && (
-        <div aria-busy="true" className={styles.loading}>
+        <PlaceList busy>
           <PlaceCardSkeleton />
           <PlaceCardSkeleton />
-        </div>
+        </PlaceList>
       )}
       {status === "failed" && (
         <LoadFailed onRetry={load} />

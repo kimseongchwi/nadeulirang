@@ -1,41 +1,57 @@
 /*
- * 디자인 시스템 '나들이랑'의 토큰을 CSS 변수로 옮긴 것이다. 화면에서는 색을 직접 쓰지 않고 이 변수만 쓴다.
+ * 새 화면 시안('그림으로')의 색을 CSS 변수로 옮긴 것이다. 화면에서는 색을 직접 쓰지 않고 이 변수만 쓴다.
+ * (종류 그림 안의 고정 색은 components/Scene.tsx에만 있다.)
  *
  * 색은 light-dark(밝은 값, 어두운 값)으로 두 벌을 함께 적는다. 어느 쪽을 쓸지는 color-scheme이 정한다.
  *   - 기본: 기기 설정을 따른다(color-scheme: light dark).
- *   - 더보기 > 설정 > 화면 밝기에서 '밝게'·'어둡게'를 고르면 <html data-theme="…">이 붙어 그쪽으로 고정된다(ThemePicker, layout의 스크립트).
- * --dim은 시트 뒤를 가리는 색이다.
+ *   - 더보기 > 화면 밝기에서 '밝게'·'어둡게'를 고르면 <html data-theme="…">이 붙어 그쪽으로 고정된다.
+ * 강조색(--primary)은 버튼·고른 탭·북마크에만 쓴다. 글자 색으로 쓰면 바탕과 대비가 낮아 읽기 어렵다.
  */
 :root {
-  --bg: light-dark(#f4f7f5, #101514);
-  --surface: light-dark(#ffffff, #1a2120);
-  --surface-2: light-dark(#e6eeea, #243030);
-  --line: light-dark(#d5dfda, #33413f);
-  --ink: light-dark(#14201d, #eef3f1);
-  --ink-2: light-dark(#4a5b56, #a9b8b3);
-  /* 하단 탭 전용. 주 색(--primary)은 어두워 회색과 밝기가 비슷해 보여서, 고른 탭은 더 선명한 청록, 나머지는 옅은 회색으로 벌린다. */
-  --tab-on: light-dark(#005a48, #7df0d2);
-  --ink-3: light-dark(#8a919b, #7f8690);
-  --primary: light-dark(#0b6e5b, #5fd1b5);
-  --on-primary: light-dark(#ffffff, #08231d);
-  --primary-soft: light-dark(#dcefe9, #173a33);
-  --sun: light-dark(#ffd666, #e8b93a);
-  --on-sun: light-dark(#3a2a00, #2a1e00);
+  --bg: light-dark(#fffdf8, #131a20);
+  --surface: light-dark(#ffffff, #1e2830);
+  --surface-2: light-dark(#eef1ec, #28343d);
+  --line: light-dark(#e9ebe6, #2f3b44);
+  --ink: light-dark(#22303a, #f2f5f3);
+  --ink-2: light-dark(#52626e, #b3c0c8);
+  --ink-3: light-dark(#52626e, #b3c0c8);
+  --tab-on: var(--ink);
+  --primary: light-dark(#ff6b4a, #ff8a6e);
+  --on-primary: #1c0d06;
+  --primary-soft: light-dark(#ffd9cc, #5c2c1f);
+  /* 남은 날 꼬리표('5일 남음')의 바탕. 글자는 본문 색이다. */
+  --sun: light-dark(#ffe9a8, #5a4712);
+  --on-sun: var(--ink);
   --warn: light-dark(#b4380b, #ff9e7a);
-  --ad-bg: light-dark(#eef0f4, #20252b);
-  --dim: light-dark(rgba(20, 32, 29, 0.45), rgba(0, 0, 0, 0.6));
+  /* 확인된 '무료'와 '상시 운영' 꼬리표. */
+  --free: light-dark(#12805a, #7fe0b4);
+  --ad-bg: light-dark(#eef1ec, #28343d);
+  --dim: light-dark(rgba(34, 48, 58, 0.45), rgba(0, 0, 0, 0.6));
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --shadow-chip: 0 2px 8px rgba(0, 0, 0, 0.08);
 
-  /* 종류 색(목업 최종판). 글자·아이콘 색과 사진 없는 칸의 옅은 바탕을 한 쌍씩 둔다. */
-  --kind-festival: light-dark(#b4400f, #ffa070);
-  --kind-festival-soft: light-dark(#fce5d8, #3a2419);
-  --kind-event: light-dark(#7a3fb0, #c9a6f0);
-  --kind-event-soft: light-dark(#eee4f8, #2e2540);
-  --kind-exhibition: light-dark(#3d4bb3, #a3abf5);
-  --kind-exhibition-soft: light-dark(#e3e6fa, #232845);
-  --kind-museum: light-dark(#86560f, #e2b66c);
-  --kind-museum-soft: light-dark(#f5ead4, #352a16);
-  --kind-site: light-dark(#2e7a3a, #8ad39a);
-  --kind-site-soft: light-dark(#ddf0e0, #1c3322);
+  /* 그림의 풍경 색. 홈 위쪽 풍경은 시각에 따라 이 값을 바꿔 쓴다(HomeHero). */
+  --sky: light-dark(#bfe6ff, #1c2f55);
+  --sunny: light-dark(#ffc93c, #ffe9a8);
+  --hill-1: light-dark(#57c08a, #2a6f51);
+  --hill-2: light-dark(#2f9e6e, #1d5540);
+  --cloud: light-dark(#ffffff, #34497a);
+  --tint-1: light-dark(#ffd9cc, #5c2c1f);
+  --tint-2: light-dark(#d3e1ff, #22356b);
+  --tint-3: light-dark(#cdeedd, #1d4d39);
+  --tint-4: light-dark(#ffe9a8, #5a4712);
+
+  /* 종류 색. 조건 시트의 점과 종류 칸의 옅은 바탕에 쓴다. */
+  --kind-festival: #ff6b4a;
+  --kind-festival-soft: var(--tint-1);
+  --kind-event: #ffc93c;
+  --kind-event-soft: var(--tint-4);
+  --kind-exhibition: light-dark(#2f5bff, #8fb0ff);
+  --kind-exhibition-soft: var(--tint-2);
+  --kind-museum: #2f9e6e;
+  --kind-museum-soft: var(--tint-3);
+  --kind-site: light-dark(#1f8f7a, #57c08a);
+  --kind-site-soft: var(--tint-3);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -43,13 +59,15 @@
   --space-4: 16px;
   --space-6: 24px;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-md: 24px;
+  /* 그림·사진 칸의 모서리. */
+  --radius-art: 18px;
   --radius-pill: 999px;
 
   /* 넓은 화면에서 한 단의 최대 너비와, 하단 탭이 가리는 높이. */
   --app-width: 480px;
-  --tab-height: 64px;
+  --tab-height: 71px;
 
   color-scheme: light dark;
 }
@@ -75,7 +93,7 @@ body {
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans), "Noto Sans KR", system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   /* 기기에서 글자를 키우면 따라 커지도록 rem을 쓴다(15px = 0.9375rem). */
   font-size: 0.9375rem;
   line-height: 1.47;
@@ -88,6 +106,12 @@ h1,
 h2,
 p {
   margin: 0;
+}
+
+/* 화면 제목·곳 이름·큰 버튼의 둥근 글꼴(Jua). 굵기가 하나뿐이라 400으로 둔다. */
+.title-font {
+  font-family: var(--font-title), var(--font-sans), sans-serif;
+  font-weight: 400;
 }
 
 .app {

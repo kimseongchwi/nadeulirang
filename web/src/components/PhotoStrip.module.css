@@ -5,7 +5,7 @@
 /* 옆으로 밀면 한 장씩 멈춘다. */
 .strip {
   display: flex;
-  height: 280px;
+  height: 250px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -27,7 +27,7 @@
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 600;
-  background: rgba(20, 32, 29, 0.75);
+  background: rgba(34, 48, 58, 0.75);
   color: #ffffff;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
@@ -37,6 +37,198 @@
   left: var(--space-3);
 }
 
+/* 장 수: 누르면 크게 보기가 열린다. 누르는 자리는 위아래로 44px이 되게 넓힌다. */
 .count {
   right: var(--space-3);
+  border: 0;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.count::after {
+  content: "";
+  position: absolute;
+  inset: -10px -8px;
+}
+
+.count:focus-visible,
+.close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip img {
+  user-select: none;
+}
+
+/* 이전·다음 화살표: 마우스가 있는 기기에서만 보인다(휴대폰은 손가락으로 민다).
+   위쪽의 흰 동그라미 버튼(뒤로·공유·북마크)과 헷갈리지 않게, 장 수 표시와 같은 짙은 반투명 바탕에 흰 꺾쇠로 작게 둔다. */
+.arrow {
+  display: none;
+  position: absolute;
+  top: 50%;
+  width: 32px;
+  height: 48px;
+  margin-top: -12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(34, 48, 58, 0.55);
+  color: #ffffff;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.arrow:hover {
+  background: rgba(34, 48, 58, 0.8);
+}
+
+.prev {
+  left: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+.next {
+  right: 0;
+  border-radius: 10px 0 0 10px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrow {
+    display: flex;
+  }
+
+  .strip {
+    cursor: grab;
+  }
+
+  .strip:active {
+    cursor: grabbing;
+  }
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.strip {
+  cursor: zoom-in;
+}
+
+/* ---------- 크게 보기(시안 '상세 · 사진 크게 보기'). 화면 밝기와 상관없이 어둡다. ---------- */
+.viewer {
+  width: 100%;
+  max-width: var(--app-width);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: #0b0f13;
+  color: #f2f5f3;
+  overflow: hidden;
+}
+
+.viewer::backdrop {
+  background: #0b0f13;
+}
+
+.viewerBody {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewerTop {
+  flex: none;
+  padding: calc(12px + env(safe-area-inset-top)) var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: #1e2830;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.spacer {
+  width: 44px;
+}
+
+.viewerCount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 사진 자리: 남는 높이를 모두 쓰고 사진은 자르지 않는다. */
+.stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+
+.stripLarge {
+  flex: 1;
+  height: auto;
+  background: none;
+  cursor: grab;
+}
+
+.stripLarge img {
+  object-fit: contain;
+}
+
+.viewerFoot {
+  flex: none;
+  padding: var(--space-3) 20px calc(28px + env(safe-area-inset-bottom));
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dot,
+.dotOn {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #52626e;
+}
+
+.dotOn {
+  width: 18px;
+  background: #f2f5f3;
+}
+
+.viewerTitle {
+  margin-top: var(--space-4);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.viewerNote {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #b3c0c8;
 }

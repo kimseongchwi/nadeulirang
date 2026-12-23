@@ -589,7 +589,7 @@ TourAPI와 표준데이터에는 공통 ID가 없다. 아래 표의 수는 TourA
 
 | 주소 | 주는 것 |
 |---|---|
-| `GET /api/places` | 목록과 검색. 조건: `from`·`to`(yyyy-MM-dd), `soon`, `region`, `kinds`, `free`, `q`, `sort`(`ending`·`starting`·`near`), `near`("위도,경도"), `offset`, `limit`(50까지) |
+| `GET /api/places` | 목록과 검색. 조건: `from`·`to`(yyyy-MM-dd), `soon`, `region`, `kinds`, `free`, `q`, `sort`(`ending`·`starting`·`name`·`near`), `near`("위도,경도"), `offset`, `limit`(50까지) |
 | `GET /api/places/{id}` | 상세. 카드 값과 원천별 값(출처 이름, 요금 원문, 원천 수정 시각, 우리가 받은 시각) |
 | `GET /api/regions` | 지역 16개 |
 

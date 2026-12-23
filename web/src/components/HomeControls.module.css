@@ -4,66 +4,38 @@
   gap: var(--space-2);
 }
 
-.select,
-.selectOn {
-  flex: 1;
+.select {
   min-width: 0;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
   background: var(--surface);
+  box-shadow: var(--shadow-chip);
   color: var(--ink);
   font: inherit;
-  text-align: left;
+  font-weight: 700;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   cursor: pointer;
 }
 
-.selectOn {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-
 .select:focus-visible,
-.selectOn:focus-visible,
 .reset:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-.icon {
+.icon,
+.chevron {
   flex: none;
-  color: var(--primary);
-}
-
-.selectText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.selectLabel {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--ink-2);
 }
 
 .selectValue {
-  font-size: 0.9375rem;
-  line-height: 1.25rem;
-  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.chevron {
-  flex: none;
-  color: var(--ink-2);
 }
 
 .reset {
@@ -71,9 +43,12 @@
   padding: 0 var(--space-2);
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -85,9 +60,9 @@
 
 .subTitle {
   margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
 }
 
 .chips,

@@ -12,20 +12,23 @@ import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
 import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
-import { KIND_ICONS, KIND_NAMES, PlaceCard, kindStyle, whereText } from "@/components/PlaceCard";
+import { AdSlot } from "@/components/AdSlot";
+import { ArtCard } from "@/components/ArtCard";
+import { KIND_NAMES, whereText } from "@/components/PlaceCard";
+import { Scene } from "@/components/Scene";
 import { DetailSkeleton } from "@/components/Skeleton";
 import { mailto } from "@/lib/contact";
 import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
-import { checkedTime, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
+import { checkedTime, daysBetween, fullDate, remainingBadge, seoulToday, shortDate } from "@/lib/dates";
 import styles from "./page.module.css";
 
 /*
  * 상세(기획서 3장, 목업 최종판 '상세 2종'): 가기 전에 일정·주소·요금을 확인한다.
  *
- * 모양(2026-12-22 시안): 맨 위만 사진에 따라 다르다. 사진이 있으면 사진 위에 뒤로·공유·북마크 둥근 버튼을 올리고 그 아래에 이름을 둔다.
- *       없으면 버튼 한 줄 아래에 목록 카드와 같은 종류 색 아이콘 칸을 이름 위에 둔다(색을 넓게 깔면 위쪽만 떠 보였다).
- *       → 주의할 것이 있을 때만 주황 테두리 칸 → 핵심 카드(언제·어디·얼마) → 소개 → 이용 정보 카드(나머지)
- *       → ※를 단 작은 글(바뀔 수 있다는 것)과 출처 한 줄 → 근처에 가볼 곳 → 아래에 붙는 주 버튼 하나(네이버 지도로 길찾기).
+ * 모양(새 시안 '그림으로'): 맨 위는 사진(없으면 종류 그림)이고 그 위에 뒤로·공유·북마크 둥근 버튼을 올린다.
+ *       → '종류 · 지역'과 상태 꼬리표(마감 임박·진행 중·상시 운영·종료), 이름 → 주의할 것이 있을 때만 주황 칸
+ *       → 핵심 칸(언제·어디는 한 줄 전체, 요금·운영시간은 짧으면 반 칸씩) → 소개 → 이용 정보 카드(나머지)
+ *       → ※를 단 작은 글과 출처 한 줄 → 근처에 가볼 곳(그림 카드 둘) → 아래에 붙는 주 버튼 하나(네이버 지도로 길찾기).
  *
  * 흐름: 주소의 번호 → Next.js 서버가 Spring 서버의 /api/places/{id}를 부른다 → 원천별 값(sources)을 줄마다 모아 보여 준다.
  * 선택: 같은 말을 두 번 하지 않는다. 날짜와 요금은 핵심 카드에만 두고 꼬리표로 되풀이하지 않는다.
@@ -187,8 +190,29 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const transit = collect(sources, (s) => s.extras.transit);
   const period = periodText(card);
   // 늘 여는 곳의 짧은 운영시간 하나는 핵심 카드의 '언제'에 둔다. 휴무도 하나면 그 아래에 붙인다.
-  const keyHours = !dated && hours.length === 1 && isShort(hours[0].text) ? hours[0].text : null;
-  const keyClosed = keyHours !== null && closed.length === 1 ? closed[0].text : null;
+  // 운영시간은 모르거나 짧은 값 하나일 때 핵심 칸에 둔다. 길거나 출처마다 다르면 이용 정보의 줄에 둔다.
+  const keyHours = hours.length === 0 ? "" : hours.length === 1 && isShort(hours[0].text) ? hours[0].text : null;
+  const keyClosed = keyHours && closed.length === 1 ? closed[0].text : null;
+  // 요금과 운영시간이 둘 다 짧으면 반 칸씩 나란히 둔다.
+  const half =
+    keyHours !== null &&
+    keyHours.length <= 14 &&
+    keyClosed === null &&
+    !card.feeConflict &&
+    fees.length <= 1 &&
+    feeNotes.length === 0 &&
+    (fees[0]?.text.length ?? 0) <= 10;
+  // 상태 꼬리표: 일주일 안에 끝나면 마감 임박이다.
+  const left = dated && card.endDate && !card.scheduleConflict ? daysBetween(today, card.endDate) : null;
+  const status = !dated
+    ? { text: "상시 운영", tone: styles.chipAlways }
+    : card.period === "ENDED"
+      ? { text: "종료", tone: styles.chipEnded }
+      : badge
+        ? { text: left !== null && left >= 0 && left <= 7 && card.period === "ONGOING" ? `마감 임박 · ${badge}` : badge, tone: styles.chipSoon }
+        : card.period === "ONGOING"
+          ? { text: "진행 중", tone: styles.chipOn }
+          : null;
 
   // 주의할 것(목업 최종판: 한 칸 '가기 전에 꼭 확인해 주세요'에 해당하는 줄만 모은다).
   const conflictNames = [
@@ -211,56 +235,34 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const unknown = hours.length === 0 || (!dated && closed.length === 0) || feeMissing;
   const checkWith = homepage ? "공식 홈페이지에서 " : phone ? "전화로 " : "";
   const hasInfo =
-    keyHours === null || keyClosed === null || parking.length + transit.length + tels.length + homepages.length > 0;
-
-  const heading = (
-    <div className={styles.head}>
-      <p className={styles.kind}>
-        {images.length === 0 && (
-          <span className={styles.kindIcon}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={KIND_ICONS[card.kind]} />
-            </svg>
-          </span>
-        )}
-        {KIND_NAMES[card.kind]}
-        {!dated && " · 상시 운영"}
-      </p>
-      <h1 className={styles.title}>{name}</h1>
-      <p className={styles.sub}>
-        {whereText(card)}
-        {detail.latitude !== null && detail.longitude !== null && (
-          <DistanceFromMe latitude={detail.latitude} longitude={detail.longitude} />
-        )}
-      </p>
-    </div>
-  );
+    keyHours === null || (!dated && keyClosed === null) || closed.length > 0 && keyClosed === null || parking.length + transit.length + tels.length + homepages.length > 0;
 
   return (
-    <main style={kindStyle(card.kind)}>
-      {images.length > 0 ? (
-        <div className={styles.hero}>
-          <PhotoStrip images={images} />
-          <div className={styles.heroLeft}>
-            <BackButton round />
-          </div>
-          <div className={styles.heroRight}>
-            <ShareButton title={name} round />
-            <SaveButton card={card} refresh floating="hero" />
-          </div>
+    <main>
+      <div className={styles.hero}>
+        {images.length > 0 ? <PhotoStrip images={images} title={card.title ?? "이름 미확인"} /> : <Scene kind={card.kind} id={card.id} className={styles.heroArt} />}
+        <div className={styles.heroLeft}>
+          <BackButton round />
         </div>
-      ) : (
-        <div className={styles.bar}>
-          <BackButton />
-          <div className={styles.barRight}>
-            <ShareButton title={name} />
-            <SaveButton card={card} refresh />
-          </div>
+        <div className={styles.heroRight}>
+          <ShareButton title={name} round />
+          <SaveButton card={card} refresh floating="hero" />
         </div>
-      )}
+      </div>
 
-      <div className={images.length > 0 ? styles.main : `${styles.main} ${styles.noPhoto}`}>
-        {heading}
+      <div className={styles.main}>
+        <div className={styles.head}>
+          <p className={styles.kind}>
+            <span>
+              {KIND_NAMES[card.kind]} · {whereText(card)}
+              {detail.latitude !== null && detail.longitude !== null && (
+                <DistanceFromMe latitude={detail.latitude} longitude={detail.longitude} />
+              )}
+            </span>
+            {status && <span className={`${styles.chip} ${status.tone}`}>{status.text}</span>}
+          </p>
+          <h1 className={`${styles.title} title-font`}>{name}</h1>
+        </div>
 
         {warnings.length > 0 && (
           <div className={styles.warnBox} role="note">
@@ -279,18 +281,13 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
         )}
 
-        <dl className={styles.card}>
+        <dl className={styles.facts}>
           {dated && (
-            <KeyRow label="언제" icon="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4" values={schedules} conflict={card.scheduleConflict} empty="일정 미확인" aside={badge ? <span className={styles.badge}>{badge}</span> : card.period === "ENDED" && <span className={styles.ended}>종료</span>}>
+            <KeyRow label="언제" icon="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4" values={schedules} conflict={card.scheduleConflict} tone="when" empty="일정 미확인">
               {period && <p className={card.period === "ENDED" || card.period === "CANCELLED" ? styles.over : styles.small}>{period}</p>}
             </KeyRow>
           )}
-          {keyHours !== null && (
-            <KeyRow label="운영시간" icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" values={hours}>
-              {keyClosed !== null && <p className={styles.small}>휴무 {keyClosed}</p>}
-            </KeyRow>
-          )}
-          <KeyRow label="어디" icon="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" values={venues.length > 0 ? venues : address} conflict={venues.length === 0 && card.addressConflict} empty="주소 미확인" aside={knownAddress && <CopyAddress address={knownAddress} />}>
+          <KeyRow label="어디" icon="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" values={venues.length > 0 ? venues : address} conflict={venues.length === 0 && card.addressConflict} tone="where" empty="주소 미확인">
             {venues.length > 0 && (
               <>
                 {card.addressConflict && <p className={styles.conflict}>주소 출처마다 다름</p>}
@@ -305,14 +302,20 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             {card.addressConflict && address.length > 1 && (
               <p className={styles.small}>주소가 출처마다 달라 길찾기 대신 네이버 지도에서 이름으로 찾아 드려요.</p>
             )}
+            {knownAddress && <CopyAddress address={knownAddress} />}
           </KeyRow>
-          <KeyRow label="요금" icon="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v2M14 11v2M14 15v2" values={fees} conflict={card.feeConflict} empty={feeMissing ? "요금 미확인" : "입장료 미확인"}>
+          <KeyRow label="요금" icon="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7 9l2.5 7L12 9l2.5 7L17 9M6.5 12h11" values={fees} conflict={card.feeConflict} tone="fee" half={half} empty={feeMissing ? "미확인" : "입장료 미확인"}>
             {feeNotes.map((note) => (
               <p key={note.text} className={styles.small}>
                 {note.text}
               </p>
             ))}
           </KeyRow>
+          {keyHours !== null && (
+            <KeyRow label="운영시간" icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" values={hours} tone="hours" half={half} empty="미확인">
+              {keyClosed !== null && <p className={styles.small}>휴무 {keyClosed}</p>}
+            </KeyRow>
+          )}
         </dl>
 
         {overviews.length > 0 && (
@@ -331,7 +334,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           <section className={styles.section}>
             <h2 className={styles.h2}>이용 정보</h2>
             <dl className={styles.card}>
-              {keyHours === null && <Row label="운영시간" values={hours} empty="미확인" />}
+              {keyHours === null && <Row label="운영시간" values={hours} />}
               {keyClosed === null && <Row label="휴무" values={closed} empty={dated ? undefined : "미확인"} />}
               <Row label="주차" values={parking} />
               <Row label="교통" values={transit} />
@@ -393,6 +396,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             <Nearby id={card.id} latitude={detail.latitude} longitude={detail.longitude} today={today} />
           </Suspense>
         )}
+        <AdSlot />
       </div>
 
       <div className={styles.bottomBar}>
@@ -425,27 +429,30 @@ type KeyRowProps = {
   conflict?: boolean;
   /** 값이 없을 때 적을 말. */
   empty?: string;
-  /** 오른쪽 끝에 두는 것(남은 날 꼬리표, 주소 복사). */
-  aside?: ReactNode;
+  /** 아이콘 동그라미의 색. */
+  tone: "when" | "where" | "fee" | "hours";
+  /** 반 칸(요금·운영시간이 둘 다 짧을 때). */
+  half?: boolean;
   children?: ReactNode;
 };
 
 /** 핵심 카드(언제·어디·얼마)의 한 줄. */
-function KeyRow({ label, icon, values, conflict = false, empty, aside, children }: KeyRowProps) {
+function KeyRow({ label, icon, values, conflict = false, empty, tone, half = false, children }: KeyRowProps) {
   return (
-    <div className={styles.keyRow}>
+    <div className={half ? styles.factHalf : styles.fact}>
       <dt>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={icon} />
-        </svg>
-        <span className={styles.srOnly}>{label}</span>
+        <span className={`${styles.factIcon} ${styles[tone]}`}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={icon} />
+          </svg>
+        </span>
+        {label}
       </dt>
       <dd>
         {conflict && values.length > 1 && <p className={styles.conflict}>출처마다 다름</p>}
         {values.length === 0 ? <p className={styles.unknown}>{empty}</p> : <Values values={values} />}
         {children}
       </dd>
-      {aside && <dd className={styles.aside}>{aside}</dd>}
     </div>
   );
 }
@@ -477,17 +484,19 @@ function isPhone(text: string): boolean {
   return /^[\d\-+() ]{3,20}$/.test(text) && text.replace(/\D/g, "").length >= 3;
 }
 
-/** 근처에 가볼 곳: 이곳의 좌표에서 가까운 순으로 세 곳. 방문자의 위치는 쓰지 않는다. */
+/** 근처에 가볼 곳: 이곳의 좌표에서 가까운 순으로 두 곳(그림 카드). 방문자의 위치는 쓰지 않는다. */
 async function Nearby({ id, latitude, longitude, today }: { id: number; latitude: number; longitude: number; today: string }) {
-  const page = await fetchPlaces({ near: `${latitude},${longitude}`, sort: "near", limit: 4 });
-  const items = (page?.items ?? []).filter((card) => card.id !== id).slice(0, 3);
+  const page = await fetchPlaces({ near: `${latitude},${longitude}`, sort: "near", limit: 3 });
+  const items = (page?.items ?? []).filter((card) => card.id !== id).slice(0, 2);
   if (items.length === 0) return null;
   return (
     <section className={styles.section}>
       <h2 className={styles.h2}>근처에 가볼 곳</h2>
-      {items.map((card) => (
-        <PlaceCard key={card.id} card={card} today={today} />
-      ))}
+      <div className={styles.nearby}>
+        {items.map((card) => (
+          <ArtCard key={card.id} card={card} today={today} />
+        ))}
+      </div>
     </section>
   );
 }

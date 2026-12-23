@@ -24,9 +24,9 @@ export const KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION", "MUSEUM", "CULT
 export const DATED_KINDS: Kind[] = ["FESTIVAL", "EVENT", "EXHIBITION"];
 export const PERMANENT_KINDS: Kind[] = ["MUSEUM", "CULTURAL_SITE"];
 
-export type Sort = "ending" | "starting" | "near";
+export type Sort = "ending" | "starting" | "name" | "near";
 
-export const SORT_NAMES: Record<Sort, string> = { ending: "마감 임박순", starting: "시작일 순", near: "가까운 순" };
+export const SORT_NAMES: Record<Sort, string> = { ending: "마감 임박순", starting: "시작일순", name: "이름순", near: "가까운 순" };
 
 /** 늘 여는 종류만 골랐다. 끝나는 날도 시작하는 날도 없어 서버가 이름순으로 준다. */
 export function onlyPermanent(kinds: Kind[]): boolean {
@@ -105,7 +105,7 @@ export function readSearch(get: Get, today: string): SearchState {
     near,
     date,
     free: get("free") === "1",
-    sort: sort === "starting" ? "starting" : sort === "near" && near ? "near" : "ending",
+    sort: sort === "starting" || sort === "name" ? sort : sort === "near" && near ? "near" : "ending",
   };
 }
 
@@ -142,7 +142,7 @@ export function toParams(state: SearchState): URLSearchParams {
     params.set("when", state.date.mode);
   }
   if (state.free) params.set("free", "1");
-  if (state.sort === "starting" || (state.sort === "near" && state.near)) params.set("sort", state.sort);
+  if (state.sort === "starting" || state.sort === "name" || (state.sort === "near" && state.near)) params.set("sort", state.sort);
   return params;
 }
 

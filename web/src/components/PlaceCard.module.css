@@ -1,90 +1,73 @@
-.card {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3);
+/* 줄을 담는 카드 한 장. */
+.list {
   background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
 }
 
-/* 사진 칸 72px(목업 최종판: 모든 목록이 같은 카드). 사진이 없으면 종류 색 칸에 종류 아이콘이다. */
-.thumb {
-  width: 72px;
-  height: 72px;
-  flex: none;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--kind-soft, var(--surface-2));
-  color: var(--kind, var(--ink-2));
+.list > .card + .card,
+.list > .ended + .card,
+.list > .card + .ended,
+.list > .ended + .ended {
+  border-top: 1px solid var(--line);
+}
+
+.card,
+.ended {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: var(--space-3);
+  padding: 10px 4px 10px 10px;
 }
 
-.thumb img {
-  width: 100%;
-  height: 100%;
+/* 그림·사진 칸 64px. */
+.thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: block;
+  border-radius: var(--radius-art);
   object-fit: cover;
+  background: var(--surface-2);
+}
+
+.ended .thumb {
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 
 .body {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
-.tags {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.kind,
-.badge,
-.warn {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
-}
-
-.kind {
-  color: var(--kind, var(--primary));
-}
-
-.badge {
-  background: var(--sun);
-  color: var(--on-sun);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-.warn {
-  color: var(--warn);
-  border: 1px solid var(--warn);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-}
-
-/* 이름은 한 줄, 넘치면 …(목업 최종판). */
+/* 이름은 두 줄까지. */
 .title {
+  display: block;
   font-size: 1rem;
-  line-height: 1.375rem;
-  font-weight: 600;
+  line-height: 1.35;
+  font-weight: 700;
   color: inherit;
   text-decoration: none;
-  white-space: nowrap;
+}
+
+.title span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* 카드 어디를 눌러도 상세로 가게 제목 링크의 누르는 자리를 카드 전체로 넓힌다. */
-.card {
-  position: relative;
+.ended .title,
+.ended .when {
+  color: var(--ink-2);
+  font-weight: 400;
 }
 
+/* 줄 어디를 눌러도 상세로 가게 제목 링크의 누르는 자리를 줄 전체로 넓힌다. */
 .title::after {
   content: "";
   position: absolute;
@@ -92,32 +75,88 @@
   border-radius: var(--radius-md);
 }
 
-.title:focus-visible::after {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 .title:focus-visible {
   outline: none;
 }
 
-/* 한 줄, 넘치면 …(목업 최종판). */
+.title:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
 .meta {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  margin-top: 2px;
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 불러오는 동안의 카드 모양(목업 '상태 모음'의 불러오는 중): 막대 넷, 30·80·60·50%. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.when {
+  font-weight: 700;
+}
+
+.badge,
+.always,
+.endedTag,
+.warn {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 10px;
+}
+
+.badge {
+  background: var(--sun);
+  color: var(--on-sun);
+}
+
+.always {
+  background: var(--tint-3);
+}
+
+.endedTag {
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.warn {
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+.free {
+  font-weight: 700;
+  color: var(--free);
+}
+
+.fee {
+  color: var(--ink-2);
+}
+
+.save {
+  flex: none;
+}
+
+/* 불러오는 동안의 줄 모양. */
 .bones {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: var(--space-1);
 }
 
 .bone {
@@ -127,7 +166,6 @@
   background: var(--surface-2);
 }
 
-/* 불러오는 동안은 종류를 모르므로 사진 칸도 막대 색이다. */
 .skeletonThumb {
   background: var(--surface-2);
 }
@@ -148,10 +186,4 @@
   .skeletonThumb {
     animation: none;
   }
-}
-
-/* 저장 버튼: 오른쪽 위, 누르는 자리 44px를 카드 여백 안으로 당긴다(목업 margin -8px). */
-.save {
-  flex: none;
-  margin: -8px -8px 0 -8px;
 }

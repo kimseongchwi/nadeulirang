@@ -1,48 +1,27 @@
 /* 상태 카드(목업 최종판: 가운데 맞춤). */
 .card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: var(--space-6) 20px;
+  padding: var(--space-6) 12px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   align-items: center;
   text-align: center;
 }
 
-.icon,
-.iconWarn {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-pill);
-  background: var(--primary-soft);
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.iconWarn {
-  background: var(--bg);
-  color: var(--warn);
-}
 
 .title {
-  margin-top: var(--space-1);
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
-  font-weight: 600;
+  margin-top: var(--space-3);
+  font-size: 1.375rem;
+  line-height: 1.75rem;
 }
 
 .text {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  margin-top: 6px;
+  line-height: 1.6;
   color: var(--ink-2);
 }
 
 .actions {
-  margin-top: var(--space-2);
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -52,14 +31,15 @@
 .button,
 .plain {
   min-height: 48px;
-  min-width: 160px;
-  padding: 0 20px;
+  min-width: 120px;
+  padding: 0 28px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 24px;
   background: var(--primary);
   color: var(--on-primary);
-  font: inherit;
-  font-weight: 600;
+  font-family: var(--font-title), var(--font-sans), sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 400;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -69,7 +49,7 @@
 
 .plain {
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow-chip);
   color: var(--ink);
 }
 
@@ -85,14 +65,13 @@
 }
 
 .stale {
-  background: var(--surface);
-  border: 1px solid var(--warn);
-  border-radius: var(--radius-md);
+  background: var(--tint-4);
+  border-radius: var(--radius-art);
   padding: var(--space-3) 14px;
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  color: var(--warn);
+  color: var(--ink);
 }
 
 .stale svg {
@@ -100,7 +79,7 @@
 }
 
 .stale p {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 500;
 }

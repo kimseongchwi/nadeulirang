@@ -72,6 +72,12 @@ export function shortDate(date: string): string {
   return `${Number(month)}.${Number(day)} (${WEEKDAYS[weekday(date)]})`;
 }
 
+/** "12월 22일 화요일". 홈 위쪽에 적는다. */
+export function longDate(date: string): string {
+  const [, month, day] = date.split("-");
+  return `${Number(month)}월 ${Number(day)}일 ${WEEKDAYS[weekday(date)]}요일`;
+}
+
 /** "12.10 (목) ~ 12.16 (수)". 하루면 한 번만 적는다. */
 export function dateRange(from: string, to: string): string {
   return from === to ? shortDate(from) : `${shortDate(from)} ~ ${shortDate(to)}`;

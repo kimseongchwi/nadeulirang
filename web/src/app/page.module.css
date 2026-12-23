@@ -5,74 +5,43 @@
   gap: var(--space-3);
 }
 
-.head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.brand {
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
-  font-weight: 700;
-  color: var(--primary);
-}
-
-.greeting {
-  font-size: 1.5rem;
-  line-height: 2rem;
-  font-weight: 700;
-}
-
-.hint {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  color: var(--ink-2);
-}
-
-.controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
 }
 
-/* 구간 제목(목업 최종판: 18px 굵게, 오른쪽에 '128곳 전체 ›'). */
+/* 구간 제목(새 시안: 20px 굵게, 오른쪽에 '41곳 ›'). */
 .sectionHead {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: 44px;
+  padding: 0 var(--space-1);
 }
 
 .sectionTitle {
-  font-size: 1.125rem;
-  line-height: 1.625rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
   font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
-.count,
-.notice {
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
-  color: var(--ink-2);
-}
-
-.count {
-  flex: none;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .notice {
   padding: var(--space-4);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-2);
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: var(--radius-md);
 }
 
@@ -81,10 +50,13 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 2px;
-  color: var(--primary);
+  color: var(--ink-2);
   font-size: 0.875rem;
-  font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }

@@ -1,0 +1,52 @@
+.notice {
+  min-height: 52px;
+  padding: 4px 4px 4px 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--tint-4);
+  border-radius: var(--radius-art);
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mark {
+  flex: none;
+  color: var(--primary);
+}
+
+.text {
+  flex: 1;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+
+.link:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}

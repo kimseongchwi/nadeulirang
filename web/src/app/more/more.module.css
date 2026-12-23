@@ -1,13 +1,24 @@
 /* 더보기와 그 아래 화면(화면 밝기, 도움말, 자주 묻는 질문, 데이터 출처, 이용약관, 개인정보 처리방침, 오픈소스 라이선스)이 함께 쓰는 모양. */
 
-.head {
-  padding: var(--space-4) var(--space-4) var(--space-2);
+/* 더보기 위쪽의 풍경. */
+.hero {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+}
+
+.heroArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .title {
-  font-size: 1.5rem;
-  line-height: 2rem;
-  font-weight: 700;
+  position: relative;
+  padding: 28px 20px 0;
+  font-size: 1.75rem;
+  line-height: 2.125rem;
 }
 
 .page {
@@ -23,12 +34,12 @@
   gap: var(--space-2);
 }
 
-/* 묶음 이름(목업 최종판: 작은 회색 글자). */
+/* 묶음 이름(작은 굵은 글자). */
 .groupTitle {
-  margin: 0 var(--space-1);
+  margin: 0 var(--space-2);
   font-size: 0.875rem;
   line-height: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-2);
 }
 
@@ -44,7 +55,7 @@
   padding: 0;
   list-style: none;
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
@@ -58,21 +69,28 @@
   text-decoration: none;
 }
 
-/* 아이콘 칸. 바꿀 수 있는 설정만 청록이다. */
+/* 아이콘 칸: 옅은 색 동그라미. 줄마다 색이 돌아가며 바뀐다(꾸밈). */
 .icon {
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-2);
+  background: var(--tint-4);
 }
 
-.iconSetting {
-  background: var(--primary-soft);
-  color: var(--primary);
+.menu > :nth-child(4n + 2) .icon {
+  background: var(--tint-2);
+}
+
+.menu > :nth-child(4n + 3) .icon {
+  background: var(--tint-1);
+}
+
+.menu > :nth-child(4n) .icon {
+  background: var(--tint-3);
 }
 
 /* 줄 사이 선은 아이콘 아래를 비우고 글자부터 긋는다. */
@@ -92,7 +110,7 @@
 }
 
 .label {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 a.item:focus-visible {
@@ -104,8 +122,8 @@ a.item:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--ink-2);
 }
 
@@ -113,16 +131,31 @@ a.item:focus-visible {
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: 6px var(--space-2);
+  gap: var(--space-3);
+  padding: 12px var(--space-4) var(--space-2);
+}
+
+/* 뒤로: 흰 동그라미 버튼. */
+.bar button {
+  background: var(--surface);
+  box-shadow: var(--shadow-chip);
 }
 
 .barTitle {
   flex: 1;
   min-width: 0;
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
-  font-weight: 600;
+  font-family: var(--font-title), var(--font-sans), sans-serif;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 400;
+}
+
+.foot {
+  padding: 0 var(--space-4);
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-2);
 }
 
 .sub {
@@ -133,10 +166,58 @@ a.item:focus-visible {
 }
 
 .lead {
-  margin: 0 var(--space-1);
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  margin: var(--space-1) var(--space-1) 0;
+  line-height: 1.7;
+}
+
+/* 도움말의 한 주제: 아이콘 동그라미 옆에 제목과 설명을 펼쳐 둔다. */
+.topic {
+  display: flex;
+  gap: var(--space-3);
+  padding: 14px 16px 14px 14px;
+}
+
+.topic + .topic {
+  border-top: 1px solid var(--line);
+}
+
+.topic .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+.topicBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.6;
   color: var(--ink-2);
+}
+
+.topicTitle {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 펼치는 줄 화면 맨 아래의 한 줄(다른 안내로 가는 링크). */
+.tail {
+  padding: var(--space-2) var(--space-1) 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.tail a {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 3px;
 }
 
 .link {
@@ -144,7 +225,7 @@ a.item:focus-visible {
   display: flex;
   align-items: center;
   align-self: flex-start;
-  color: var(--primary);
+  color: var(--ink);
   font-weight: 600;
   text-decoration: none;
 }
@@ -196,7 +277,7 @@ a.item:focus-visible {
 .legal th,
 .legal td {
   padding: var(--space-2);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   text-align: left;
   vertical-align: top;
 }
@@ -213,7 +294,7 @@ a.item:focus-visible {
 }
 
 .small a {
-  color: var(--primary);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -254,17 +335,33 @@ a.item:focus-visible {
   transform: rotate(180deg);
 }
 
+/* 펼치는 줄은 더보기 줄보다 조금 크다(아이콘 40px, 줄 60px). */
+.fold .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+.fold .rowBody {
+  min-height: 60px;
+}
+
+.fold .label {
+  font-size: 1rem;
+}
+
 .foldBody {
-  padding: 0 14px 14px;
+  padding: 0 16px 16px;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  line-height: 1.7;
   color: var(--ink-2);
 }
 
-/* 아이콘이 있는 줄은 글자에 맞춰 들여 쓴다(왼쪽 14 + 아이콘 34 + 사이 12). */
+/* 아이콘이 있는 줄은 글자에 맞춰 들여 쓴다(왼쪽 14 + 아이콘 40 + 사이 12). */
 .foldIndent {
-  padding-left: 60px;
+  padding-left: 66px;
 }
 
 .licenseText {

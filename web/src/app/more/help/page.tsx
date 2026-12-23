@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BackButton } from "@/components/BackButton";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { Fold } from "../Fold";
+import { Icon } from "../Fold";
 import styles from "../more.module.css";
 
 /*
  * 도움말(더보기 > 도움). 화면마다 할 수 있는 일을 짧게 적는다. '왜 그런가'는 자주 묻는 질문에 둔다.
+ * 선택: 접지 않고 모두 펼쳐 보인다(2026-12-23 사용자 결정). 주제마다 한두 줄뿐이라 하나씩 눌러 펼치게 하면 번거롭기만 했다.
+ *       자주 묻는 질문은 수가 많고 답이 길어 그대로 접는다.
  * 기능이 바뀌면 이 글도 함께 고친다.
  */
 
@@ -32,7 +35,7 @@ const TOPICS: { title: string; icon: string; lines: string[] }[] = [
     icon: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.5 16.5L21 21",
     lines: [
       "검색에서 이름을 적거나 종류·지역·날짜를 골라 보세요.",
-      "무료인 곳만 보기와 정렬은 검색칸 아래 맨 앞의 필터 버튼 안에 있어요.",
+      "‘무료만’을 누르면 무료로 확인된 곳만 보여요. 정렬은 결과 수 옆에서 바꿔요.",
     ],
   },
   {
@@ -43,12 +46,12 @@ const TOPICS: { title: string; icon: string; lines: string[] }[] = [
   {
     title: "북마크하기",
     icon: "M6 4h12v17l-6-4-6 4z",
-    lines: ["책갈피를 누르면 북마크에 모여요. 곧 끝나는 곳은 맨 위에 보여 드려요.", "책갈피를 한 번 더 누르면 북마크가 해제돼요. 5초 안에는 ‘되돌리기’로 되돌릴 수 있어요."],
+    lines: ["책갈피를 누르면 북마크에 모여요.", "끝나는 날이 일주일 안으로 남으면 ‘마감 임박’으로 맨 위에 올리고 홈에서도 한 줄로 알려 드려요. 푸시 알림은 보내지 않아요.", "책갈피를 한 번 더 누르면 북마크가 해제돼요. 5초 안에는 ‘되돌리기’로 되돌릴 수 있어요."],
   },
   {
     title: "길찾기",
     icon: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-    lines: ["상세 화면 아래 버튼으로 네이버 지도를 열 수 있어요. 휴대폰은 앱이, PC는 새 탭이 열려요.", "주소 옆의 ‘복사’를 누르면 주소를 복사해요."],
+    lines: ["상세 화면 아래 버튼으로 네이버 지도를 열 수 있어요. 휴대폰은 앱이, PC는 새 탭이 열려요.", "주소 아래의 ‘주소 복사’를 누르면 주소를 복사해요."],
   },
   {
     title: "공유하기",
@@ -79,16 +82,25 @@ export default function HelpPage() {
         <h1 className={styles.barTitle}>도움말</h1>
       </header>
       <div className={styles.sub}>
-        <p className={styles.lead}>궁금한 것을 누르면 펼쳐져요.</p>
-        <div className={styles.menu}>
+        <p className={styles.lead}>나들이랑에서 할 수 있는 일을 모았어요.</p>
+        <ul className={styles.menu}>
           {TOPICS.map((topic) => (
-            <Fold key={topic.title} title={topic.title} icon={topic.icon}>
-              {topic.lines.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </Fold>
+            <li key={topic.title} className={styles.topic}>
+              <span className={styles.icon}>
+                <Icon path={topic.icon} />
+              </span>
+              <div className={styles.topicBody}>
+                <h2 className={styles.topicTitle}>{topic.title}</h2>
+                {topic.lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
+        <p className={styles.tail}>
+          왜 그런지 궁금한 것은 <Link href="/more/faq">자주 묻는 질문</Link>에 있어요.
+        </p>
       </div>
     </main>
   );

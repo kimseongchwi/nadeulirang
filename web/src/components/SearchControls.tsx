@@ -11,7 +11,6 @@ import {
   KINDS,
   MAX_Q,
   SORT_NAMES,
-  conditionCount,
   dateFor,
   dateLabel,
   onlyPermanent,
@@ -25,19 +24,18 @@ import {
 } from "@/lib/search";
 import { Calendar } from "./Calendar";
 import { PICK_REGION, useLocation } from "./Near";
-import { KIND_ICONS, KIND_NAMES, kindStyle } from "./PlaceCard";
+import { KIND_NAMES, kindStyle } from "./PlaceCard";
 import styles from "./SearchControls.module.css";
 import sheet from "./Sheet.module.css";
 import { SheetHead } from "./SheetHead";
 
 /*
- * 검색 위쪽: 제목, 이름 검색칸, 필터 아이콘과 셀렉트 셋(종류·지역·날짜), 결과 수와 정렬, 그리고 조건 시트
- * (목업 최종판 '검색 결과', '검색 조건 시트').
+ * 검색 위쪽: 제목, 이름 검색칸, 조건 버튼 넷(종류·지역·날짜·무료만), 결과 수와 정렬, 그리고 조건 시트(새 시안).
  *
  * 흐름: 조건은 주소에 있다(lib/search.ts). 이 부품은 주소를 바꾸기만 하고, 서버가 주소를 읽어 결과를 다시 만든다.
  *       - 검색칸: 글자를 멈추고 잠깐(0.5초) 지나거나 Enter를 누르면 주소의 q를 바꾼다.
- *       - 필터 아이콘·셀렉트·정렬: 모두 같은 조건 시트를 연다. 시트에서 고르는 값은 'N곳 보기'를 눌러야 주소에 들어간다.
- *         필터 아이콘의 숫자는 고른 조건 수다(검색어는 세지 않는다). 무료만과 정렬은 시트에서만 고른다.
+ *       - 종류·지역·날짜·정렬: 모두 같은 조건 시트를 연다. 시트에서 고르는 값은 'N곳 보기'를 눌러야 주소에 들어간다.
+ *       - 무료만: 시트를 열지 않고 바로 켜고 끈다.
  *       - 검색 첫 화면(검색어도 조건도 없을 때)에는 결과 수와 정렬 줄이 없다.
  * 선택: 검색칸은 기록을 남기지 않게 router.replace로 바꾼다(글자마다 뒤로 가기가 쌓이지 않는다). 시트의 '보기'는 push다.
  *       결과 수는 서버가 목록을 받아야 알 수 있어, 서버가 만든 조각(count)을 받아 그 자리에 끼운다.
@@ -105,12 +103,11 @@ export function SearchControls({ today, state, regions, count }: Props) {
         ? state.kinds.map((kind) => KIND_NAMES[kind]).join("·")
         : `종류 ${state.kinds.length}개`;
   const whenLabel = dateLabel(state.date);
-  const picked = conditionCount(state);
 
   return (
     <>
       <header className={styles.header}>
-        <h1 className={styles.title}>검색</h1>
+        <h1 className={`${styles.title} title-font`}>검색</h1>
         <form
           role="search"
           onSubmit={(event) => {
@@ -127,7 +124,7 @@ export function SearchControls({ today, state, regions, count }: Props) {
               type="search"
               value={text}
               maxLength={MAX_Q}
-              placeholder="축제·박물관 이름으로 검색"
+              placeholder="이름으로 찾아보세요"
               aria-label="이름으로 검색"
               enterKeyHint="search"
               className={styles.input}
@@ -137,18 +134,17 @@ export function SearchControls({ today, state, regions, count }: Props) {
         </form>
 
         <div className={styles.chips} role="group" aria-label="검색 조건">
-          <button
-            type="button"
-            onClick={open}
-            className={picked > 0 ? styles.selectOn : styles.select}
-            aria-label={picked > 0 ? `필터, 조건 ${picked}개 고름` : "필터"}
-          >
-            <FilterIcon />
-            {picked > 0 ? picked : count === null && "필터"}
-          </button>
           <Select label="종류" value={kindsLabel} onClick={open} />
           <Select label="지역" value={regionName ?? null} onClick={open} />
           <Select label="날짜" value={whenLabel} onClick={open} />
+          <button
+            type="button"
+            aria-pressed={state.free}
+            className={state.free ? styles.selectOn : styles.select}
+            onClick={() => router.push(searchHref({ ...state, free: !state.free }))}
+          >
+            무료만
+          </button>
         </div>
       </header>
 
@@ -198,18 +194,10 @@ function Select({ label, value, onClick }: { label: string; value: string | null
       aria-label={`${label} ${value ?? "전체"}, 바꾸기`}
     >
       {value ?? label}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M6 9l6 6 6-6" />
       </svg>
     </button>
-  );
-}
-
-function FilterIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />
-    </svg>
   );
 }
 
@@ -251,7 +239,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
 
   return (
     <div className={sheet.sheetBody}>
-      <SheetHead title="조건">
+      <SheetHead title="검색 조건">
         <button
           type="button"
           className={styles.clear}
@@ -273,13 +261,10 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
               type="button"
               role="checkbox"
               aria-checked={on}
-              className={on ? styles.kindOn : styles.kind}
-              style={kindStyle(kind)}
+              className={on ? sheet.on : sheet.pill}
               onClick={() => toggleKind(kind)}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={KIND_ICONS[kind]} />
-              </svg>
+              <i className={styles.dot} style={kindStyle(kind)} />
               {KIND_NAMES[kind]}
             </button>
           );
@@ -311,6 +296,15 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
             ? "날짜를 고르면 축제·행사·전시만 찾아요. 박물관·문화관광지도 보려면 종류에서 골라 주세요."
             : undefined
         }>
+        <Chip
+          on={date.mode === "any"}
+          onClick={() => {
+            setCalendar(false);
+            setDraft({ ...draft, date: { mode: "any" } });
+          }}
+        >
+          언제든
+        </Chip>
         <Chip on={date.mode === "today"} onClick={() => pickDate("today")}>
           오늘
         </Chip>
@@ -333,9 +327,9 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
         />
       )}
 
-      <Group title="요금" note="요금을 확인하지 못한 곳은 무료만 보기에서 빠져요.">
+      <Group title="요금" note="요금이 미확인인 곳은 무료에 넣지 않아요.">
         <Chip on={draft.free} onClick={() => setDraft({ ...draft, free: !draft.free })}>
-          무료만
+          무료만 보기
         </Chip>
       </Group>
 
@@ -345,7 +339,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
             이름순
           </Chip>
         ) : (
-          (["ending", "starting"] as Sort[]).map((sort) => (
+          (["ending", "starting", "name"] as Sort[]).map((sort) => (
             <Chip key={sort} on={draft.sort === sort} onClick={() => setDraft({ ...draft, sort })}>
               {SORT_NAMES[sort]}
             </Chip>
@@ -363,7 +357,7 @@ function SearchSheet({ today, draft, setDraft, regions, onApply }: SheetProps) {
       </Group>
 
       <div className={styles.applyBar}>
-        <button type="button" className={sheet.apply} onClick={onApply}>
+        <button type="button" className={`${sheet.apply} title-font`} onClick={onApply}>
           {total === null ? "결과 보기" : `${total.toLocaleString("ko-KR")}곳 보기`}
         </button>
       </div>

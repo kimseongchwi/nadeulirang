@@ -1,4 +1,6 @@
 .text {
+  font-size: 1rem;
+  line-height: 1.7;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -19,6 +21,9 @@
   font: inherit;
   cursor: pointer;
   align-self: flex-start;
-  color: var(--primary);
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

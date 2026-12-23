@@ -1,0 +1,62 @@
+.wrap {
+  /* 화면 가장자리까지 채운다(페이지 여백만큼 밖으로). */
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) 0;
+}
+
+.hero,
+.heroNear {
+  position: relative;
+  height: 270px;
+  overflow: hidden;
+}
+
+.heroNear {
+  height: 200px;
+}
+
+/* 저녁·밤의 풍경 색. 어두운 화면에서는 시각과 상관없이 밤 풍경(바탕 토큰 그대로)이다. */
+.hero[data-time="evening"] {
+  --sky: light-dark(#ffcda3, #1c2f55);
+  --sunny: light-dark(#ff7a45, #ffe9a8);
+  --hill-1: light-dark(#4fa77a, #2a6f51);
+  --hill-2: light-dark(#2b8560, #1d5540);
+  --cloud: light-dark(#ffe9d6, #34497a);
+}
+
+.hero[data-time="night"] {
+  --sky: #1c2f55;
+  --sunny: #ffe9a8;
+  --hill-1: #2a6f51;
+  --hill-2: #1d5540;
+  --cloud: #34497a;
+  color: #f2f5f3;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.text {
+  position: relative;
+  padding: 26px 20px 0;
+}
+
+.date {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.hello {
+  margin-top: 6px;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+/* 날짜·지역 버튼은 풍경 아래쪽에 걸친다. */
+.controls {
+  position: relative;
+  margin: -22px 20px 0;
+}

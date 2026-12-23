@@ -2,16 +2,17 @@ import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { HomeControls, type When } from "@/components/HomeControls";
 import { NearHome } from "@/components/Near";
-import { PlaceGrid } from "@/components/PlaceGrid";
-import { PlaceRows } from "@/components/PlaceRows";
-import { PlaceTile } from "@/components/PlaceTile";
+import { AdSlot } from "@/components/AdSlot";
+import { ArtCard } from "@/components/ArtCard";
+import { HomeHero } from "@/components/HomeHero";
+import { SoonNotice } from "@/components/SoonNotice";
 import { HomeSectionSkeleton, HomeSkeleton } from "@/components/Skeleton";
 import { TileRow } from "@/components/TileRow";
 import { SectionHead } from "@/components/SectionHead";
 import { LoadFailed } from "@/components/Retry";
 import { StaleEvents } from "@/components/StaleEvents";
 import { fetchPlaces, fetchRegions, type Card, type Kind, type Page } from "@/lib/api";
-import { dateRange, isDate, seoulToday, thisWeekend } from "@/lib/dates";
+import { dateRange, isDate, longDate, seoulToday, thisWeekend } from "@/lib/dates";
 import { PERMANENT_KINDS } from "@/lib/search";
 import styles from "./page.module.css";
 
@@ -20,7 +21,7 @@ import styles from "./page.module.css";
  *
  * 흐름: 주소의 조건(when, from, to, region)을 읽는다 → Next.js 서버가 Spring 서버의 /api/places를 세 번 부른다
  *       (축제·행사, 전시, 상시 운영하는 곳) → 구간마다 다른 모양으로 그려 브라우저에 보낸다.
- * 모양(2026-12-22 시안): 축제·행사는 종류 색의 가로 카드, 전시는 짧은 줄 목록, 상시 운영하는 곳은 사진 격자다.
+ * 모양(새 시안 '그림으로'): 위쪽에 풍경과 인사말(HomeHero), 축제·행사는 가로로 넘기는 그림 카드, 전시와 상시 운영하는 곳은 두 칸 격자의 그림 카드다.
  *       구간 제목은 고른 날짜를 따라간다('오늘 열리는 축제·행사', '이번 주말 열리는 축제·행사', '12.24 (목)에 열리는 축제·행사').
  * 선택: 축제·행사를 전시와 나눈다. 한 구간에 두면 수가 훨씬 많은 전시에 묻힌다(2026-12-22 기준 216곳 중 전시 175곳).
  *       종류 바로가기는 검색 첫 화면에만 둔다.
@@ -83,14 +84,10 @@ async function HomeContent({ searchParams }: { searchParams: Promise<Query> }) {
 
   return (
     <>
-      <header className={styles.head}>
-        <p className={styles.brand}>나들이랑</p>
-        <h1 className={styles.greeting}>{near ? "가까운 곳부터 볼게요" : "오늘, 어디 갈까요"}</h1>
-      </header>
-      <div className={styles.controls}>
+      <HomeHero dateText={longDate(today)} near={near}>
         <HomeControls today={today} when={when} region={region} near={near} regions={regions} />
-        {near && <p className={styles.hint}>내 위치에서 30km 안을 가까운 순으로 보여 드려요</p>}
-      </div>
+      </HomeHero>
+      <SoonNotice today={today} />
       <Suspense fallback={null}>
         <StaleEvents />
       </Suspense>
@@ -121,22 +118,23 @@ function RegionSections({ today, when, region, whenTitle }: RegionProps) {
           {(cards) => (
             <TileRow>
               {cards.map((card) => (
-                <PlaceTile key={card.id} card={card} today={today} />
+                <ArtCard key={card.id} card={card} today={today} wide />
               ))}
             </TileRow>
           )}
         </Section>
       </Suspense>
-      <Suspense fallback={<HomeSectionSkeleton shape="rows" />}>
+      <Suspense fallback={<HomeSectionSkeleton shape="grid" />}>
         <Section
           title={`${when.mode === "today" ? "지금" : whenTitle} 볼 수 있는 전시`}
           empty="이 날짜와 지역에는 열리는 전시가 없어요."
           page={fetchPlaces({ ...dates, region: place, kinds: ["EXHIBITION"], sort: "latest", limit: EXHIBITION_LIMIT })}
           more={{ kinds: "EXHIBITION", ...dates, ...(region && { region }) }}
         >
-          {(cards) => <PlaceRows cards={cards} today={today} />}
+          {(cards) => <Grid cards={cards} today={today} />}
         </Section>
       </Suspense>
+      <AdSlot />
       <Suspense fallback={<HomeSectionSkeleton shape="grid" />}>
         <Section
           title="언제 가도 좋은 곳"
@@ -144,10 +142,21 @@ function RegionSections({ today, when, region, whenTitle }: RegionProps) {
           page={fetchPlaces({ region: place, kinds: PERMANENT_KINDS, sort: "daily", limit: ALWAYS_LIMIT })}
           more={{ kinds: PERMANENT_KINDS.join(","), ...(region && { region }) }}
         >
-          {(cards) => <PlaceGrid cards={cards} />}
+          {(cards) => <Grid cards={cards} today={today} />}
         </Section>
       </Suspense>
     </>
+  );
+}
+
+/** 두 칸 격자의 그림 카드. */
+function Grid({ cards, today }: { cards: Card[]; today: string }) {
+  return (
+    <div className={styles.grid}>
+      {cards.map((card) => (
+        <ArtCard key={card.id} card={card} today={today} />
+      ))}
+    </div>
   );
 }
 

@@ -1,21 +1,20 @@
 import type { ReactNode } from "react";
+import { Spot } from "./Scene";
 import styles from "./StatusCard.module.css";
 
 /*
- * 상태 카드(목업 최종판 '상태 모음'): 가운데 맞춘 둥근 아이콘, 제목, 설명, 아래로 쌓는 버튼. 목록·상세 자리에 그대로 들어간다.
- * 받지 못함(서버 문제)만 아이콘을 경고 색으로 그리고, 나머지는 주 색이다.
+ * 상태 카드(새 시안 '상태 모음'): 가운데에 들이 그림(상황마다 표정과 작은 그림이 다르다), 제목, 설명, 아래로 쌓는 버튼.
+ * 목록·상세 자리에 그대로 들어간다. 카드 바탕 없이 화면 바탕 위에 둔다.
  *
  * 선택: 서버 화면과 브라우저 부품 어디서나 쓰도록 상태(훅)를 두지 않는다. 버튼은 부르는 쪽이 넣는다
  *       (서버가 그린 화면은 RetryButton, 브라우저에서 받다 실패한 것은 그 부품의 다시 받기).
  *       문장은 OFFLINE·FAILED에 모아 둬서 화면마다 같은 말을 쓴다.
  */
 
-const ICONS = {
-  offline: "M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0M12 19.5h.01M4 4l16 16",
-  error: "M12 4l9 16H3zM12 10v4M12 17h.01",
-  location: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  missing: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.5 16.5L21 21M8.5 8.5l5 5M13.5 8.5l-5 5",
-};
+/** 상태마다의 그림(Scene.tsx의 Spot). */
+const SPOTS = { offline: "offline", error: "fail", location: "location", missing: "missing" } as const;
+
+const WARN_ICON = "M12 4l9 16H3zM12 10v4M12 17h.01";
 
 /** 인터넷이 끊겼을 때와 서버에서 받지 못했을 때의 문장. */
 export const OFFLINE = { icon: "offline", title: "인터넷에 연결되지 않았어요", text: "연결을 확인한 뒤 다시 시도해 주세요." } as const;
@@ -48,27 +47,13 @@ export const LOCATION = {
   },
 } as const;
 
-type Props = { icon: keyof typeof ICONS; title: string; text: string; children?: ReactNode };
+type Props = { icon: keyof typeof SPOTS; title: string; text: string; children?: ReactNode };
 
 export function StatusCard({ icon, title, text, children }: Props) {
   return (
     <div className={styles.card} role="status">
-      <span className={icon === "error" ? styles.iconWarn : styles.icon}>
-        <svg
-          width="28"
-          height="28"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d={ICONS[icon]} />
-        </svg>
-      </span>
-      <h2 className={styles.title}>{title}</h2>
+      <Spot kind={SPOTS[icon]} />
+      <h2 className={`${styles.title} title-font`}>{title}</h2>
       <p className={styles.text}>{text}</p>
       {children && <div className={styles.actions}>{children}</div>}
     </div>
@@ -94,7 +79,7 @@ export function StaleNotice({ children }: { children: ReactNode }) {
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        <path d={ICONS.error} />
+        <path d={WARN_ICON} />
       </svg>
       <p>{children}</p>
     </div>

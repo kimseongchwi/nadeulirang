@@ -3,7 +3,7 @@
  *
  * 선택: 문의는 이메일로 받는다(2026-12-21 사용자 선택). 누르면 기기의 메일 앱이 열리고(mailto), 서버·외부 서비스에
  *       아무것도 보내지 않으므로 따로 모으는 개인정보가 없다.
- *       주소는 web/.env의 CONTACT_EMAIL 하나에 둔다(Git에 올리지 않음). 아직 정하지 않아 비어 있으면
+ *       주소는 web/.env의 CONTACT_EMAIL 하나에 둔다(Git에 올리지 않음). 비어 있으면
  *       문의 줄과 버튼을 숨긴다. 서버에서만 읽으며, 빌드할 때의 값이 정적 화면(더보기 등)에 들어간다.
  */
 export const CONTACT_EMAIL: string | null = process.env.CONTACT_EMAIL?.trim() || null;

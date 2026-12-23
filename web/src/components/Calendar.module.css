@@ -56,7 +56,7 @@
 
 .dayIn {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--ink);
 }
 
 .dayEdge {

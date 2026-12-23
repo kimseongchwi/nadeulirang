@@ -1,122 +1,181 @@
-/* 상세(목업 최종판 '상세 2종'). */
-
-/* 사진(280px). 위에 둥근 버튼을 올린다. */
+/* 상세(새 시안 '그림으로'). 맨 위는 사진이나 종류 그림이고 그 위에 둥근 버튼을 올린다. */
 .hero {
   position: relative;
 }
 
-/* 사진이 없을 때의 위쪽 버튼 한 줄. */
-.bar {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--space-2) var(--space-2) 0;
-}
-
-.barRight {
-  display: flex;
+/* 사진이 없을 때의 종류 그림. */
+.heroArt {
+  display: block;
+  width: 100%;
+  height: 220px;
 }
 
 .heroLeft,
 .heroRight {
   position: absolute;
-  top: var(--space-2);
+  top: 12px;
   display: flex;
+  gap: var(--space-2);
 }
 
 .heroLeft {
-  left: var(--space-2);
+  left: var(--space-4);
 }
 
 .heroRight {
-  right: var(--space-2);
+  right: var(--space-4);
 }
 
-
 .main {
-  padding: var(--space-4) var(--space-4) var(--space-6);
+  padding: 18px var(--space-4) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-4);
 }
 
 .head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.kind,
-.badge,
-.ended,
-.tag,
-.conflict {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 600;
+  padding: 0 var(--space-1);
 }
 
 .kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* 상태 꼬리표: 마감 임박(노랑)·진행 중(파랑)·상시 운영(초록)·종료(회색). */
+.chip {
+  flex: none;
   font-size: 0.8125rem;
-  line-height: 1.125rem;
-  color: var(--kind, var(--primary));
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 10px;
+  color: var(--ink);
 }
 
-/* 사진이 없을 때 종류 이름 앞의 아이콘 칸(목록 카드의 종류 색 칸과 같은 색). */
-.kindIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--kind-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.noPhoto {
-  padding-top: var(--space-2);
-}
-
-.noPhoto .kind {
-  margin-bottom: var(--space-1);
-}
-
-.badge {
+.chipSoon {
   background: var(--sun);
-  color: var(--on-sun);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
 }
 
-.ended {
+.chipOn {
+  background: var(--tint-2);
+}
+
+.chipAlways {
+  background: var(--tint-3);
+}
+
+.chipEnded {
   background: var(--surface-2);
   color: var(--ink-2);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
 }
 
 .title {
-  font-size: 1.625rem;
-  line-height: 2.125rem;
-  font-weight: 700;
+  margin-top: 6px;
+  font-size: 2rem;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.sub {
+/* 핵심 칸: 언제·어디는 한 줄 전체, 요금·운영시간은 짧으면 반 칸씩. */
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fact,
+.factHalf {
+  grid-column: span 2;
+  min-width: 0;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+
+.factHalf {
+  grid-column: span 1;
+}
+
+.fact dt,
+.factHalf dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
   color: var(--ink-2);
+}
+
+.factIcon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.when {
+  background: var(--tint-4);
+}
+
+.where {
+  background: var(--tint-3);
+}
+
+.fee {
+  background: var(--tint-1);
+}
+
+.hours {
+  background: var(--tint-2);
+}
+
+.fact dd,
+.factHalf dd {
+  margin: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fact .value,
+.factHalf .value,
+.fact .unknown,
+.factHalf .unknown {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.fact .value,
+.factHalf .value {
+  font-weight: 700;
+}
+
+.nearby {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .unknown {
   color: var(--ink-2);
+  font-weight: 500;
 }
 
 /* 주의할 것이 있을 때의 한 칸. */
 .warnBox {
-  border: 1px solid var(--warn);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
+  background: var(--tint-1);
+  border-radius: 22px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -126,8 +185,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
-  color: var(--warn);
+  font-weight: 700;
 }
 
 .warnList {
@@ -153,7 +211,7 @@
   height: 4px;
   margin-top: 8px;
   border-radius: var(--radius-pill);
-  background: var(--warn);
+  background: var(--ink);
 }
 
 .section {
@@ -163,17 +221,22 @@
 }
 
 .h2 {
-  font-size: 1.125rem;
-  line-height: 1.625rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
   font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 /* 이용 정보 카드. */
 .card {
   margin: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  box-shadow: var(--shadow);
+  border-radius: var(--radius-md);
   padding: 0 var(--space-4);
   display: flex;
   flex-direction: column;
@@ -187,60 +250,11 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* 핵심 카드(언제·어디·얼마)의 한 줄: 아이콘, 값, 오른쪽 끝의 꼬리표나 버튼. */
-.keyRow {
-  display: flex;
-  gap: var(--space-3);
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.keyRow dt {
-  flex: none;
-  padding-top: 2px;
-  color: var(--primary);
-}
-
-.keyRow dt svg {
-  display: block;
-}
-
-.keyRow dd {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.keyRow .value {
-  font-weight: 600;
-}
-
-.keyRow .aside {
-  flex: none;
-}
-
-/* 복사 버튼은 누르는 자리(44px)가 줄 높이를 늘리지 않게 위아래로 넘긴다. */
-.keyRow .aside button {
-  margin: -10px 0;
-}
-
 .over {
   font-size: 0.8125rem;
   line-height: 1.125rem;
   font-weight: 600;
   color: var(--warn);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* 전화·홈페이지처럼 44px 버튼이 있는 줄. */
@@ -284,17 +298,22 @@
 
 /* 원천 문장의 줄바꿈(TourAPI 목록, 표준데이터의 '+'를 나눈 줄)을 화면에서도 살린다. */
 .value,
-.keyRow .small {
+.fact .small,
+.factHalf .small {
   white-space: pre-line;
 }
 
 .conflict {
+  font-size: 0.8125rem;
+  font-weight: 700;
   color: var(--warn);
 }
 
 .tag {
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--ink-2);
-  border: 1px solid var(--line);
+  background: var(--surface-2);
   border-radius: var(--radius-sm);
   padding: 1px 6px;
   margin: 2px 0;
@@ -321,8 +340,8 @@
   height: 44px;
   flex: none;
   border-radius: var(--radius-pill);
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: var(--tint-3);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -332,9 +351,10 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  color: var(--primary);
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   word-break: break-all;
 }
 
@@ -376,9 +396,11 @@
   align-self: flex-start;
   display: flex;
   align-items: center;
-  color: var(--primary);
-  font-weight: 600;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .source {
@@ -403,7 +425,7 @@
   margin: 0 auto;
   display: flex;
   gap: var(--space-2);
-  padding: 12px var(--space-4) calc(14px + env(safe-area-inset-bottom));
+  padding: 12px var(--space-4) calc(16px + env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid var(--line);
 }

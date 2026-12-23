@@ -4,37 +4,58 @@
   right: 0;
   bottom: 0;
   z-index: 10;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: var(--app-width);
   margin: 0 auto;
   background: var(--surface);
   border-top: 1px solid var(--line);
   /* 화면 아래가 둥글거나 홈 막대가 있는 기기에서 가리지 않게 한다. */
-  padding: 6px 0 calc(10px + env(safe-area-inset-bottom));
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
 }
 
 .tab,
 .current {
-  flex: 1;
-  min-height: 48px;
+  height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 0.75rem;
+  gap: 3px;
+  font-size: 0.8125rem;
   line-height: 1rem;
-  font-weight: 400;
+  font-weight: 500;
   text-decoration: none;
   color: var(--ink-3);
 }
 
-/* 지금 탭은 색만이 아니라 글자와 아이콘 선의 굵기로도 알린다. */
+/* 지금 탭은 아이콘 뒤에 강조색 알약을 깔고 글자를 굵게 한다(새 시안). */
 .current {
   color: var(--tab-on);
   font-weight: 700;
 }
 
+.icon {
+  width: 52px;
+  height: 28px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.current .icon {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
 .current svg {
   stroke-width: 2.4;
+}
+
+.tab:focus-visible,
+.current:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: 14px;
 }

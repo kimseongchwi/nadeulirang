@@ -12,14 +12,14 @@
 <script>(function(){try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
 <style>
 :root {
-  --bg: light-dark(#f4f7f5, #101514);
-  --surface: light-dark(#ffffff, #1a2120);
-  --line: light-dark(#d5dfda, #33413f);
-  --ink: light-dark(#14201d, #eef3f1);
-  --ink-2: light-dark(#4a5b56, #a9b8b3);
-  --primary: light-dark(#0b6e5b, #5fd1b5);
-  --on-primary: light-dark(#ffffff, #08231d);
-  --primary-soft: light-dark(#dcefe9, #173a33);
+  --bg: light-dark(#fffdf8, #131a20);
+  --surface: light-dark(#ffffff, #1e2830);
+  --line: light-dark(#e9ebe6, #2f3b44);
+  --ink: light-dark(#22303a, #f2f5f3);
+  --ink-2: light-dark(#52626e, #b3c0c8);
+  --primary: light-dark(#ff6b4a, #ff8a6e);
+  --on-primary: #1c0d06;
+  --primary-soft: light-dark(#ffe2d8, #4a2a22);
   color-scheme: light dark;
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -45,8 +45,8 @@ main {
 }
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
   padding: 24px 20px;
   display: flex;
   flex-direction: column;

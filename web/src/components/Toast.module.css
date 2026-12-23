@@ -15,20 +15,20 @@
 .withLink {
   width: 100%;
   max-width: calc(var(--app-width) - 2 * var(--space-4));
-  border-radius: 12px;
+  border-radius: 26px;
   background: var(--ink);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   color: var(--bg);
   pointer-events: auto;
 }
 
 .toast {
-  padding: 12px var(--space-4);
-  text-align: center;
+  padding: 14px 20px;
 }
 
 .withLink {
-  min-height: 48px;
-  padding: 0 4px 0 var(--space-4);
+  min-height: 52px;
+  padding: 0 8px 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -39,9 +39,10 @@
   padding: 0 var(--space-3);
   display: flex;
   align-items: center;
-  font-weight: 600;
-  color: var(--primary-soft);
-  text-decoration: none;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   border: 0;
   background: none;
   font-family: inherit;

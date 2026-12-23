@@ -1,21 +1,20 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Card, Kind } from "@/lib/api";
 import { dateRange, remainingBadge, shortDate } from "@/lib/dates";
 import { SaveButton } from "./SaveButton";
+import { Scene } from "./Scene";
 import styles from "./PlaceCard.module.css";
 
 /*
- * 목록 카드 한 장(디자인 시스템의 카드, 목업 '홈').
+ * 목록 한 줄(새 시안의 목록): 64px 그림 칸, 이름(두 줄까지), '종류 · 지역', 끝나는 날과 꼬리표·요금.
  *
- * 선택: 요금은 아는 것만 적는다. 문화관광지처럼 모두 '요금 미확인'이면 카드마다 같은 말만 되풀이돼서다. 모른다는 것은 상세가 알린다.
- *       일정·지역은 갈 곳을 고르는 데 필요해 모르면 '미확인'으로 적고, 원천끼리 다르면 '출처마다 다름'으로 적는다.
+ * 선택: 축제·행사·전시는 요금을 모르면 '요금 미확인'이라고 적는다. 갈지 말지를 정하는 값이라서다.
+ *       박물관·문화관광지는 아는 요금만 적는다. 거의 모두 미확인이라 같은 말만 되풀이돼서다. 모른다는 것은 상세가 알린다.
+ *       일정·지역은 모르면 '미확인', 원천끼리 다르면 '출처마다 다름'으로 적는다.
  *       사진은 원천의 주소를 그대로 <img>로 보여 준다. Next.js의 이미지 최적화(next/image)는 사진을 줄여 서버에 저장하므로
- *       '사진 파일을 저장하거나 편집하지 않는다'는 규칙에 어긋나서 쓰지 않는다.
- *       오른쪽 위에 저장 버튼(SaveButton)이 있다. 이 부품은 서버·브라우저 어디서나 그려지고, 저장 버튼만 브라우저에서 움직인다.
- *       끝난 행사(끝난 날이 오늘보다 앞)에는 '종료'를 단다. 목록에는 끝난 것이 오지 않고, 북마크 화면에서 쓰인다.
- *       종류마다 색이 있다(목업 최종판). 종류 이름표 글자와, 사진이 없을 때의 칸(옅은 바탕에 종류 아이콘)이 그 색이다.
- *       사진 없는 칸에는 '사진이 없어요' 같은 문구를 두지 않는다.
+ *       '사진 파일을 저장하거나 편집하지 않는다'는 규칙에 어긋나서 쓰지 않는다. 사진이 없으면 종류 그림(Scene)이다.
+ *       끝난 행사는 흐리게 하고 '종료'를 단다. 목록에는 끝난 것이 오지 않고, 북마크 화면에서 쓰인다.
  */
 
 export const KIND_NAMES: Record<Kind, string> = {
@@ -105,49 +104,55 @@ export function awayText(meters: number): string {
   return meters < 100 ? "바로 근처" : `여기서 ${distanceText(meters)}`;
 }
 
+/** 요금 꼬리. 확인된 '무료'만 초록 굵은 글자다. 축제·행사·전시는 모르면 '요금 미확인'이라고 적는다. */
+export function FeeTag({ card }: { card: Card }) {
+  const fee = feeText(card);
+  if (fee === "무료") return <span className={styles.free}>무료</span>;
+  if (fee) return <span className={styles.fee}>{card.kind === "MUSEUM" && !card.feeConflict ? `어른 ${fee}` : fee}</span>;
+  return card.period === "PERMANENT" ? null : <span className={styles.fee}>요금 미확인</span>;
+}
+
+/** 끝난 행사인가(끝난 날이 오늘보다 앞). */
+export function isEnded(card: Card, today: string): boolean {
+  return card.period !== "PERMANENT" && card.endDate !== null && card.endDate < today;
+}
+
+/** 그림이나 사진 한 칸. 사진이 있으면 사진, 없으면 종류 그림이다. */
+export function Art({ card, className }: { card: Card; className: string }) {
+  return card.imageUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element -- 사진을 저장·편집하지 않으려고 원천 주소를 그대로 쓴다
+    <img src={card.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className={className} />
+  ) : (
+    <Scene kind={card.kind} id={card.id} className={className} />
+  );
+}
+
+/** 목록 한 줄. PlaceList 안에 넣어 한 카드 안의 줄로 쓴다. */
 export function PlaceCard({ card, today }: { card: Card; today: string }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
-  const ended = card.period !== "PERMANENT" && card.endDate !== null && card.endDate < today;
+  const ended = isEnded(card, today);
+  const permanent = card.period === "PERMANENT";
   return (
-    <article className={styles.card} style={kindStyle(card.kind)}>
-      <div className={styles.thumb}>
-        {card.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 사진을 저장·편집하지 않으려고 원천 주소를 그대로 쓴다
-          <img src={card.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-        ) : (
-          <svg
-            width="36"
-            height="36"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d={KIND_ICONS[card.kind]} />
-          </svg>
-        )}
-      </div>
+    <article className={ended ? styles.ended : styles.card}>
+      <Art card={card} className={styles.thumb} />
       <div className={styles.body}>
-        <div className={styles.tags}>
-          <span className={styles.kind}>{KIND_NAMES[card.kind]}</span>
-          {badge && <span className={styles.badge}>{badge}</span>}
-          {ended && <span className={styles.warn}>종료</span>}
-          {card.stale && card.period !== "PERMANENT" && (
-            <span className={styles.warn}>갱신 지연</span>
-          )}
-        </div>
         <Link href={`/places/${card.id}`} className={styles.title}>
-          {card.title ?? "이름 미확인"}
+          <span>{card.title ?? "이름 미확인"}</span>
         </Link>
-        <p className={styles.meta}>{whenText(card)}</p>
         <p className={styles.meta}>
-          {card.distanceMeters !== null && `${awayText(card.distanceMeters)} · `}
-          {whereText(card)}
-          {feeTail(card)}
+          {KIND_NAMES[card.kind]} · {whereText(card)}
+          {card.distanceMeters !== null && ` · ${awayText(card.distanceMeters)}`}
         </p>
+        <div className={styles.line}>
+          {permanent ? (
+            <span className={styles.always}>상시 운영</span>
+          ) : (
+            <span className={styles.when}>{ended ? `${whenText(card)}에 끝났어요` : untilText(card, today)}</span>
+          )}
+          {badge && !ended && <span className={styles.badge}>{badge}</span>}
+          {ended ? <span className={styles.endedTag}>종료</span> : <FeeTag card={card} />}
+          {card.stale && !permanent && !ended && <span className={styles.warn}>갱신 지연</span>}
+        </div>
       </div>
       <div className={styles.save}>
         <SaveButton card={card} />
@@ -156,13 +161,22 @@ export function PlaceCard({ card, today }: { card: Card; today: string }) {
   );
 }
 
-/** 불러오는 동안 보여 주는 카드 모양 자리. */
+/** 목록 줄을 담는 한 장의 카드. 줄 사이는 가는 선으로 나눈다. */
+export function PlaceList({ children, busy }: { children: ReactNode; busy?: boolean }) {
+  return (
+    <div className={styles.list} aria-busy={busy ? "true" : undefined}>
+      {children}
+    </div>
+  );
+}
+
+/** 불러오는 동안 보여 주는 줄 모양 자리. */
 export function PlaceCardSkeleton() {
   return (
     <div className={styles.card} aria-hidden="true">
       <div className={`${styles.thumb} ${styles.skeletonThumb}`} />
       <div className={styles.bones}>
-        {[30, 80, 60, 50].map((width) => (
+        {[70, 50, 60].map((width) => (
           <span key={width} className={styles.bone} style={{ width: `${width}%` }} />
         ))}
       </div>

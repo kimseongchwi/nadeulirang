@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BackButton } from "@/components/BackButton";
-import { CONTACT_EMAIL } from "@/lib/contact";
+import { CONTACT_EMAIL, mailto } from "@/lib/contact";
 import { Fold } from "../Fold";
 import styles from "../more.module.css";
 
@@ -27,8 +27,12 @@ const QUESTIONS: { q: string; a: string }[] = [
     }`,
   },
   {
-    q: "사진이 없는 곳은 왜 그런가요?",
-    a: "누구나 쓸 수 있게 허락된 사진(공공누리 제1유형)만 보여 드려요. 그런 사진이 없으면 종류를 나타내는 아이콘으로 대신해요.",
+    q: "사진 대신 그림이 나오는 곳은 뭔가요?",
+    a: "누구나 쓸 수 있게 허락된 사진(공공누리 제1유형)만 보여 드려요. 그런 사진이 없으면 종류를 나타내는 그림으로 대신해요. 그림은 꾸밈이고 실제 모습이 아니에요.",
+  },
+  {
+    q: "‘마감 임박’은 언제 붙나요?",
+    a: "이미 시작했고 끝나는 날이 일주일 안으로 남았을 때 붙어요. 끝나는 날이 오늘이면 ‘오늘 마감’이라고 적어요.",
   },
   { q: "회원 가입을 해야 하나요?", a: "아니요. 로그인 없이 모든 기능을 쓸 수 있어요." },
   {
@@ -53,6 +57,7 @@ const QUESTIONS: { q: string; a: string }[] = [
 ];
 
 export default function FaqPage() {
+  const contact = mailto("[나들이랑] 문의");
   return (
     <main>
       <header className={styles.bar}>
@@ -67,6 +72,11 @@ export default function FaqPage() {
             </Fold>
           ))}
         </div>
+        {contact && (
+          <p className={styles.tail}>
+            찾는 답이 없으면 <a href={contact}>문의하기</a>로 알려 주세요.
+          </p>
+        )}
       </div>
     </main>
   );

@@ -91,6 +91,7 @@ public class PlaceController {
 		Sort order = switch (sort) {
 			case "ending" -> Sort.ENDING;
 			case "starting" -> Sort.STARTING;
+			case "name" -> Sort.NAME;
 			case "near" -> Sort.NEAR;
 			case "latest" -> Sort.LATEST;
 			case "daily" -> Sort.DAILY;

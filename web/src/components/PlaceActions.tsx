@@ -45,9 +45,7 @@ export function CopyAddress({ address }: { address: string }) {
       aria-label="주소 복사"
       onClick={async () => showToast((await copy(address)) ? "주소를 복사했어요" : "주소를 복사하지 못했어요")}
     >
-      <Icon d={ICONS.copy} size={18} />
-      복사
-    </button>
+      <Icon d={ICONS.copy} size={18} />주소 복사</button>
   );
 }
 

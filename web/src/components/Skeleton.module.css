@@ -36,9 +36,30 @@
 }
 
 .select {
-  flex: 1;
-  height: 48px;
-  border-radius: 12px;
+  width: 104px;
+  height: 44px;
+  border-radius: 22px;
+}
+
+.hero {
+  width: 100%;
+  height: 280px;
+  border-radius: 0;
+}
+
+.homeBody {
+  margin-top: -22px;
+  padding: 0 var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: relative;
+}
+
+.detailHero {
+  width: 100%;
+  height: 220px;
+  border-radius: 0;
 }
 
 .section {
@@ -64,30 +85,11 @@
 }
 
 .tile {
-  width: 232px;
-  height: 164px;
+  width: 220px;
+  height: 232px;
   border-radius: var(--radius-md);
 }
 
-.rows {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-}
-
-/* PlaceRows 한 줄(제목 22px, 아래 글 18px, 위아래 여백)과 같은 높이. */
-.rowLines {
-  height: 68px;
-  padding: 0 var(--space-4);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-}
-
-.rowLines + .rowLines {
-  border-top: 1px solid var(--line);
-}
 
 .grid {
   display: grid;
@@ -111,8 +113,8 @@
 }
 
 .field {
-  height: 46px;
-  border-radius: 12px;
+  height: 52px;
+  border-radius: 26px;
 }
 
 .chips {
@@ -124,13 +126,6 @@
   padding: var(--space-2) var(--space-4) var(--space-3);
 }
 
-/* 상세의 버튼 한 줄(44px 버튼과 위 여백). */
-.bar {
-  height: 52px;
-  padding: 18px 18px 0;
-  display: flex;
-  justify-content: space-between;
-}
 
 .detail {
   padding: var(--space-2) var(--space-4) var(--space-6);
@@ -141,19 +136,11 @@
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: var(--radius-md);
+  min-height: 84px;
   padding: 0 var(--space-4);
-}
-
-.cardRow {
-  min-height: 52px;
-  display: grid;
-  grid-template-columns: 64px 1fr;
+  display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.cardRow + .cardRow {
-  border-top: 1px solid var(--line);
 }

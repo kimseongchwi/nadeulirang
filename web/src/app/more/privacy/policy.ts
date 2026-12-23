@@ -6,7 +6,7 @@ import { UNDECIDED, type Clause } from "../Legal";
  *
  * 선택: 실제로 하는 일만 적는다. 근거가 되는 곳은 아래와 같고, 거기를 고치면 이 글도 고친다.
  *       - 위치: lib/location.ts(약 100m로 뭉갬), lib/near.ts(요청 본문으로 보냄). 서버는 저장하지 않는다.
- *       - 기기에만 두는 것: lib/saved.ts, lib/theme.ts. 쿠키는 쓰지 않는다.
+ *       - 기기에만 두는 것: lib/saved.ts, lib/theme.ts, components/SoonNotice.tsx(알림을 닫은 날짜). 쿠키는 쓰지 않는다.
  *       - 방문 기록: deploy/Caddyfile은 접속 기록을 남기지 않는다. 다만 오류 기록에는 접속 주소가 남을 수 있다.
  *       - 사진: 원천(한국관광공사) 주소를 그대로 보여 주어 기기가 그 서버에 직접 접속한다.
  *       UNDECIDED와 광고 조항은 출시 전에 정해 채운다(광고는 기획서 7장 9단계).
@@ -47,7 +47,7 @@ export const PRIVACY: Clause[] = [
   {
     title: "이용자의 기기에만 저장하는 정보",
     body: [
-      "북마크와 화면 밝기 설정은 이용자의 기기에만 저장하며 서버로 보내지 않습니다. 앱이나 브라우저의 데이터를 지우면 함께 삭제됩니다.",
+      "북마크, 화면 밝기 설정, 홈의 마감 알림을 닫은 날짜는 이용자의 기기에만 저장하며 서버로 보내지 않습니다. 앱이나 브라우저의 데이터를 지우면 함께 삭제됩니다.",
     ],
   },
   {
@@ -62,7 +62,7 @@ export const PRIVACY: Clause[] = [
         head: ["맡는 곳", "맡기는 일"],
         rows: [
           ["Amazon Web Services(서울 지역 서버, 예정)", "서버 운영"],
-          [`이메일 서비스 ${UNDECIDED}`, "문의 메일 수신과 보관"],
+          ["Google(Gmail)", "문의 메일 수신과 보관"],
         ],
       },
     ],

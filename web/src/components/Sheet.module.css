@@ -3,25 +3,28 @@
 /* 조건 버튼. 누르는 자리는 44px 이상으로 둔다. */
 .pill,
 .on {
-  min-height: 44px;
+  height: 44px;
   padding: 0 14px;
-  border-radius: var(--radius-pill);
+  border: 0;
+  border-radius: 22px;
   display: flex;
   align-items: center;
+  gap: 6px;
   white-space: nowrap;
   font: inherit;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--shadow-chip);
   color: var(--ink);
 }
 
+/* 고른 칩은 본문 색 바탕에 바탕색 글자다(새 시안). */
 .on {
-  background: var(--primary-soft);
-  border-color: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
 }
 
 /* 조건 버튼 한 줄(넘치면 다음 줄로). */
@@ -47,17 +50,15 @@
   overscroll-behavior: contain;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
   color: var(--ink);
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
 }
 
-/* 시트 안의 칩은 40px(목업 최종판: 홈·검색 시트가 같다). */
-.sheet .pill,
-.sheet .on {
-  min-height: 40px;
-  padding: 0 12px;
+/* 시트 안의 칩은 바탕(흰 시트)과 구별되게 옅은 바탕을 깐다. */
+.sheet .pill {
+  background: var(--bg);
 }
 
 .sheet::backdrop {
@@ -81,7 +82,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  background: var(--surface);
+  background: var(--bg);
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -107,9 +108,10 @@
 }
 
 .sheetTitle {
-  font-size: 1.25rem;
+  font-family: var(--font-title), var(--font-sans), sans-serif;
+  font-size: 1.375rem;
   line-height: 1.75rem;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .hint {
@@ -119,13 +121,12 @@
 }
 
 .apply {
-  min-height: 52px;
+  min-height: 56px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 28px;
   background: var(--primary);
   color: var(--on-primary);
-  font: inherit;
-  font-weight: 600;
+  font-size: 1.1875rem;
   cursor: pointer;
 }
 

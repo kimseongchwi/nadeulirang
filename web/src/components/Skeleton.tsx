@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { PlaceCardSkeleton } from "./PlaceCard";
+import { PlaceCardSkeleton, PlaceList } from "./PlaceCard";
 import styles from "./Skeleton.module.css";
 
 /*
@@ -27,8 +27,8 @@ export function SectionHeadSkeleton() {
   );
 }
 
-/** 홈 첫 구간의 가로 카드 자리(PlaceTile과 같은 232×164px). */
-export function TileRowSkeleton() {
+/** 홈 첫 구간의 가로 그림 카드 자리(ArtCard wide와 같은 220px). */
+function TileRowSkeleton() {
   return (
     <div className={styles.tileRow}>
       <span className={`${styles.bone} ${styles.tile}`} />
@@ -37,33 +37,17 @@ export function TileRowSkeleton() {
   );
 }
 
-/** 전시 줄 목록 자리(PlaceRows). */
-export function RowsSkeleton() {
-  return (
-    <div className={styles.rows}>
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className={styles.rowLines}>
-          <Bone w="70%" h={18} />
-          <Bone w="50%" h={13} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 홈 구간 하나: 제목과 가로 카드·줄 목록·사진 격자 가운데 하나. */
-export function HomeSectionSkeleton({ shape }: { shape: "tiles" | "rows" | "grid" }) {
+/** 홈 구간 하나: 제목과 가로 카드 줄이나 두 칸 격자. */
+export function HomeSectionSkeleton({ shape }: { shape: "tiles" | "grid" }) {
   return (
     <section className={styles.section} aria-busy="true">
       <SectionHeadSkeleton />
       {shape === "tiles" ? (
         <TileRowSkeleton />
-      ) : shape === "rows" ? (
-        <RowsSkeleton />
       ) : (
         <div className={styles.grid}>
           {[0, 1, 2, 3].map((i) => (
-            <Bone key={i} h={178} r={14} />
+            <Bone key={i} h={196} r={24} />
           ))}
         </div>
       )}
@@ -71,21 +55,20 @@ export function HomeSectionSkeleton({ shape }: { shape: "tiles" | "rows" | "grid
   );
 }
 
-/** 홈 전체: 이름·인사말, 날짜·지역 셀렉트, 세 구간. */
+/** 홈 전체: 위쪽 풍경, 날짜·지역 버튼, 세 구간. */
 export function HomeSkeleton() {
   return (
-    <div className={styles.stack} aria-busy="true">
-      <div className={styles.head}>
-        <Bone w={56} h={15} />
-        <Bone w="60%" h={28} />
+    <div aria-busy="true">
+      <span className={`${styles.bone} ${styles.hero}`} />
+      <div className={styles.homeBody}>
+        <div className={styles.selects}>
+          <span className={`${styles.bone} ${styles.select}`} />
+          <span className={`${styles.bone} ${styles.select}`} />
+        </div>
+        <HomeSectionSkeleton shape="tiles" />
+        <HomeSectionSkeleton shape="grid" />
+        <HomeSectionSkeleton shape="grid" />
       </div>
-      <div className={styles.selects}>
-        <span className={`${styles.bone} ${styles.select}`} />
-        <span className={`${styles.bone} ${styles.select}`} />
-      </div>
-      <HomeSectionSkeleton shape="tiles" />
-      <HomeSectionSkeleton shape="rows" />
-      <HomeSectionSkeleton shape="grid" />
     </div>
   );
 }
@@ -93,10 +76,12 @@ export function HomeSkeleton() {
 /** 목록 카드 셋(검색 결과, 내 주변). */
 export function ListSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div className={styles.list} aria-busy="true">
-      {Array.from({ length: count }, (_, i) => (
-        <PlaceCardSkeleton key={i} />
-      ))}
+    <div className={styles.list}>
+      <PlaceList busy>
+        {Array.from({ length: count }, (_, i) => (
+          <PlaceCardSkeleton key={i} />
+        ))}
+      </PlaceList>
     </div>
   );
 }
@@ -106,13 +91,13 @@ export function SearchSkeleton() {
   return (
     <div aria-busy="true">
       <div className={styles.searchHead}>
-        <Bone w={64} h={28} />
+        <Bone w={64} h={34} />
         <span className={`${styles.bone} ${styles.field}`} />
         <div className={styles.chips}>
-          <Bone w={44} h={36} r={999} />
-          <Bone w={68} h={36} r={999} />
-          <Bone w={68} h={36} r={999} />
-          <Bone w={68} h={36} r={999} />
+          <Bone w={78} h={44} r={22} />
+          <Bone w={78} h={44} r={22} />
+          <Bone w={78} h={44} r={22} />
+          <Bone w={78} h={44} r={22} />
         </div>
       </div>
       <div className={styles.countRow}>
@@ -128,31 +113,23 @@ export function CountSkeleton() {
   return <Bone w={96} h={16} style={{ verticalAlign: "middle" }} />;
 }
 
-/** 상세: 사진, 종류·이름·지역, 꼬리표, 안내 한 칸, 이용 정보 카드. */
+/** 상세: 그림(사진) 자리, 종류·이름, 언제·어디·요금 칸, 소개. */
 export function DetailSkeleton() {
   return (
     <main aria-busy="true">
-      {/* 사진이 있는지는 받아야 안다. 없는 곳이 더 많아 버튼 한 줄 자리만 둔다. */}
-      <div className={styles.bar}>
-        <Bone w={24} h={24} r={8} />
-        <Bone w={68} h={24} r={8} />
-      </div>
+      <span className={`${styles.bone} ${styles.detailHero}`} />
       <div className={styles.detail}>
         <div className={styles.head}>
-          <Bone w={44} h={12} />
-          <Bone w="75%" h={28} />
-          <Bone w="40%" h={16} />
+          <Bone w={150} h={16} />
+          <Bone w="70%" h={34} />
         </div>
-        {/* 언제·어디·얼마 카드와 소개 자리 */}
-        <div className={styles.card}>
-          {["70%", "80%", "45%"].map((w, i) => (
-            <div key={i} className={styles.cardRow}>
-              <Bone w={20} h={20} />
-              <Bone w={w} h={16} />
-            </div>
-          ))}
-        </div>
-        <Bone w={48} h={20} />
+        {["60%", "80%", "40%"].map((w, i) => (
+          <div key={i} className={styles.card}>
+            <Bone w={36} h={36} r={18} />
+            <Bone w={w} h={18} />
+          </div>
+        ))}
+        <Bone w={48} h={22} />
         <Bone w="100%" h={16} />
         <Bone w="90%" h={16} />
         <Bone w="60%" h={16} />

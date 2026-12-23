@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Region } from "@/lib/api";
-import { dateRange, shortDate, thisMonth, thisWeekend } from "@/lib/dates";
+import { addDays, dateRange, thisMonth, thisWeekend } from "@/lib/dates";
 import { locate } from "@/lib/location";
 import { fetchPage } from "@/lib/near";
 import { Calendar } from "./Calendar";
@@ -86,7 +86,7 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
   const total = count?.key === countKey ? count.total : null;
 
   const regionName = regions.find((r) => r.code === regionCode)?.name;
-  const whenText = when.mode === "today" ? `오늘 ${shortDate(today)}` : when.mode === "weekend" ? "이번 주말" : dateRange(when.from, when.to);
+  const whenText = when.mode === "today" ? "오늘" : when.mode === "weekend" ? "이번 주말" : dateRange(when.from, when.to);
   const whereText = near ? "내 주변" : (regionName ?? "전국");
 
   function open() {
@@ -109,11 +109,13 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
     return () => window.removeEventListener(PICK_REGION, listener);
   }, []);
 
+  const tomorrow = addDays(today, 1);
   const weekend = thisWeekend(today);
   const month = thisMonth(today);
   /** 고른 기간이 빠른 날짜 칩 중 하나와 같으면 그 이름. */
   function quickName(f: string, t: string): string | null {
     if (f === today && t === today) return "오늘";
+    if (f === tomorrow && t === tomorrow) return "내일";
     if (f === weekend.from && t === weekend.to) return "이번 주말";
     if (f === month.from && t === month.to) return "이번 달";
     return null;
@@ -139,28 +141,22 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
     <>
       <div className={styles.selects}>
         <button type="button" onClick={open} className={styles.select} aria-label={`날짜 ${whenText}, 바꾸기`}>
-          <svg className={styles.icon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg className={styles.icon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4" />
           </svg>
-          <span className={styles.selectText}>
-            <span className={styles.selectLabel}>날짜</span>
-            <span className={styles.selectValue}>{whenText}</span>
-          </span>
+          <span className={styles.selectValue}>{whenText}</span>
           <Chevron />
         </button>
         <button
           type="button"
           onClick={open}
-          className={near ? styles.selectOn : styles.select}
+          className={styles.select}
           aria-label={`지역 ${whereText}, 바꾸기`}
         >
-          <svg className={styles.icon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg className={styles.icon} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
           </svg>
-          <span className={styles.selectText}>
-            <span className={styles.selectLabel}>지역</span>
-            <span className={styles.selectValue}>{whereText}</span>
-          </span>
+          <span className={styles.selectValue}>{whereText}</span>
           <Chevron />
         </button>
       </div>
@@ -183,6 +179,7 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
             <div className={styles.chips}>
               {[
                 ["오늘", today, today],
+                ["내일", tomorrow, tomorrow],
                 ["이번 주말", weekend.from, weekend.to],
                 ["이번 달", month.from, month.to],
               ].map(([name, f, t]) => (
@@ -247,7 +244,7 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
               </button>
             ))}
           </div>
-          <button type="button" className={sheet.apply} onClick={apply}>
+          <button type="button" className={`${sheet.apply} title-font`} onClick={apply}>
             {picked ?? dateRange(from, to)} · {pickedRegionName}
             {total !== null && ` ${total.toLocaleString("ko-KR")}곳`} 보기
           </button>
@@ -259,7 +256,7 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
 
 function Chevron() {
   return (
-    <svg className={styles.chevron} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={styles.chevron} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 9l6 6 6-6" />
     </svg>
   );
