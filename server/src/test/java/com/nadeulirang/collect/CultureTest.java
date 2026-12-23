@@ -126,6 +126,17 @@ class CultureTest {
 	}
 
 	@Test
+	void 주소가_없어도_원천의_지역_이름으로_시도를_맞춘다() {
+		// 상세에 주소(placeAddr)가 없는 전시가 있다. 목록의 area가 시도 이름이라 그것으로 지역을 맞춘다.
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM)), List.of()).sidoCode()).isEqualTo(Regions.of(null, "경기도"));
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, "<area>경기</area>", "<area>서울시</area>")), List.of()).sidoCode())
+				.isEqualTo(Regions.of(null, "서울"));
+		// '광주'만으로는 광주광역시인지 알 수 없다는 규칙(Regions)을 그대로 따른다. 모르는 이름도 비워 둔다.
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, "<area>경기</area>", "<area>광주</area>")), List.of()).sidoCode()).isNull();
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, "<area>경기</area>", "<area></area>")), List.of()).sidoCode()).isNull();
+	}
+
+	@Test
 	void 상세의_주소와_전화를_쓰고_요금_문장은_금액으로_바꾸지_않는다() {
 		SourceItem item = CultureMapper.toItem("396296", List.of(row(LIST_ITEM)), List.of(row(DETAIL_ITEM)));
 		assertThat(item.addr1()).isEqualTo("경기도 하남시 덕풍동 617 하남역사박물관");

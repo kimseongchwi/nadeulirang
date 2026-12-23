@@ -63,8 +63,21 @@ public final class CultureMapper {
 		// 전시 분야(D000)만 받지만, 분야 이름이 '전시'일 때만 전시로 본다. 그 밖은 검토 대기다.
 		Kind kind = "전시".equals(StandardRows.first(all, "realmName")) ? Kind.EXHIBITION : null;
 		return new SourceItem(sourceId, null, null, null, null, kind, unescape(StandardRows.first(all, "title")),
-				StandardRows.first(detailRows, "placeAddr"), null, null, null, longitude, latitude, StandardRows.first(detailRows, "phone"),
+				StandardRows.first(detailRows, "placeAddr"), null, sido(StandardRows.first(all, "area")), null, longitude, latitude, StandardRows.first(detailRows, "phone"),
 				null, schedule.start(), schedule.end(), schedule.conflict(), price, fee.amount(), fee.status(), false, null);
+	}
+
+	/**
+	 * 원천의 지역 이름(area: '서울', '서울시', '전북특별자치도')을 시도 코드로 맞춘다. 상세에 주소가 없는 전시의 지역이 미확인으로 남지 않게 한다.
+	 * 맞추는 규칙은 주소 첫 단어와 같다(Regions). '서울시'처럼 줄임 이름에 '시'·'도'가 붙은 것만 떼고 한 번 더 본다.
+	 */
+	static String sido(String area) {
+		if (area == null || area.isBlank()) {
+			return null;
+		}
+		String name = area.trim();
+		String code = Regions.of(null, name);
+		return code != null || name.length() < 3 ? code : Regions.of(null, name.replaceFirst("[시도]$", ""));
 	}
 
 	/** 앞에서부터 보고 처음 나오는 유효한 (시작일, 종료일) 쌍. */

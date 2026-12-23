@@ -41,8 +41,10 @@ public record PlaceSummary(Kind kind, String title, String region, String addr1,
 
 		SourceItem dated = conflict.schedule() ? null
 				: items.stream().filter(i -> i.startDate() != null && i.endDate() != null).findFirst().orElse(null);
+		// 금액까지 아는 원천을 먼저 쓴다('유료'라고만 한 원천은 금액이 없다).
 		SourceItem priced = conflict.fee() ? null
-				: items.stream().filter(i -> i.feeStatus() != FeeStatus.UNKNOWN).findFirst().orElse(null);
+				: items.stream().filter(i -> i.feeStatus() != FeeStatus.UNKNOWN)
+						.min(java.util.Comparator.comparing(i -> i.feeAmount() == null)).orElse(null);
 
 		return new PlaceSummary(first(items, SourceItem::kind), first(items, SourceItem::title), region, first(items, SourceItem::addr1),
 				conflict.address(), located == null ? null : located.longitude(), located == null ? null : located.latitude(),

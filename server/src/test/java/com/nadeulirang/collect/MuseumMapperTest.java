@@ -87,8 +87,9 @@ class MuseumMapperTest {
 	}
 
 	@Test
-	void 숫자가_아닌_관람료는_미확인이고_원문만_남긴다() {
-		for (String raw : new String[] { "3,000", "무료 관람", "1000원" }) {
+	void 문장인_관람료는_미확인이고_원문만_남긴다() {
+		// 금액 하나만 적힌 "3,000"·"1000원"은 2026-12-23부터 금액이다(DataRulesTest).
+		for (String raw : new String[] { "어른 3,000", "무료 관람", "1000원부터" }) {
 			SourceItem item = item(row("\"adultChrge\":\"1000\"", "\"adultChrge\":\"" + raw + "\""));
 			assertThat(item.feeStatus()).as(raw).isEqualTo(FeeStatus.UNKNOWN);
 			assertThat(item.feeAmount()).as(raw).isNull();

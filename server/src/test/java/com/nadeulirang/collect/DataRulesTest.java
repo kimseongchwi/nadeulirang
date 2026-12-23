@@ -86,7 +86,7 @@ class DataRulesTest {
 	// ---- 요금 상태 ----
 
 	@Test
-	void 요금은_숫자와_글자_무료만_인정한다() {
+	void 요금은_금액만_적힌_값과_글자_무료_유료만_인정한다() {
 		assertThat(Fees.parse("3000")).isEqualTo(new Fee(FeeStatus.PAID, new BigDecimal("3000"), false));
 		assertThat(Fees.parse("0")).isEqualTo(new Fee(FeeStatus.FREE, new BigDecimal("0"), false));
 		assertThat(Fees.parse("1500.50").status()).isEqualTo(FeeStatus.PAID);
@@ -94,10 +94,18 @@ class DataRulesTest {
 		assertThat(Fees.parse("무료")).isEqualTo(new Fee(FeeStatus.FREE, BigDecimal.ZERO, false));
 		assertThat(Fees.parse(" 무료 ")).isEqualTo(new Fee(FeeStatus.FREE, BigDecimal.ZERO, false));
 		// 다른 말이 조금이라도 붙으면 무료로 보지 않는다.
-		for (String raw : Arrays.asList("", null, "3,000", "셔틀버스 3,000원", "군민 무료", "무료 전시", "무료(김치체험학교 유료)",
-				"무료 / ※ 경복궁 관람료 별도", "무료입장", "유료", "미정", "1234567890")) {
+		for (String raw : Arrays.asList("", null, "셔틀버스 3,000원", "성인 1,000원", "군민 무료", "무료 전시", "무료(김치체험학교 유료)",
+				"무료 / ※ 경복궁 관람료 별도", "무료입장", "유료 3,000~5,000원", "미정", "1234567890", "3,00", "1,0000원", "2,000원~")) {
 			assertThat(Fees.parse(raw)).as("입력 %s", raw).isEqualTo(Fee.UNKNOWN);
 		}
+		// 금액 하나만 적힌 글은 금액이다(2026-12-23 결정). 천 단위 쉼표와 끝의 '원'만 받는다. 한눈에보는문화정보 전시 "2,000원".
+		for (String raw : Arrays.asList("2,000원", "2000원", "2,000", " 2,000 원 ")) {
+			assertThat(Fees.parse(raw)).as("입력 %s", raw).isEqualTo(new Fee(FeeStatus.PAID, new BigDecimal("2000"), false));
+		}
+		assertThat(Fees.parse("0원")).isEqualTo(new Fee(FeeStatus.FREE, new BigDecimal("0"), false));
+		assertThat(Fees.parse("1,000,020원")).isEqualTo(Fee.UNKNOWN);
+		// 글자가 정확히 '유료' 하나면 유료이고 금액은 모른다(2026-12-23 결정).
+		assertThat(Fees.parse("유료")).isEqualTo(new Fee(FeeStatus.PAID, null, false));
 	}
 
 	@Test
@@ -129,9 +137,42 @@ class DataRulesTest {
 		// 무료와 유료 금액은 충돌이다.
 		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "무료"), new FeeClaim("MUSEUM", null, "1000"))))
 				.isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
-		// 무료와 '무료 전시'처럼 읽지 못하는 문장도 고르지 않고 충돌로 둔다.
-		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "무료"), new FeeClaim("MUSEUM", null, "무료 전시"))))
+	}
+
+	@Test
+	void 문장이_다른_원천의_금액과_같은_말을_하면_충돌이_아니다() {
+		// 강화역사박물관: 표준 "3000", TourAPI는 문장. 문장 안에 같은 금액이 그대로 있으면 다르다고 하지 않는다(2026-12-23 결정).
+		Fee same = Fees.resolve(Fee.UNKNOWN, List.of(
+				new FeeClaim("TOURAPI", null, "[개인]- 일반 3,000원- 어린이·청소년·군인 2,000원[단체]- 일반 2,500원"),
+				new FeeClaim("MUSEUM", null, "3000")));
+		assertThat(same.status()).isEqualTo(FeeStatus.PAID);
+		assertThat(same.amount()).isEqualByComparingTo("3000");
+		assertThat(same.conflict()).isFalse();
+		// 금액이 문장에 없으면 충돌이다. 가회민화박물관 "5,000원"과 "2000", 강릉커피박물관.
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "5,000원"), new FeeClaim("MUSEUM", null, "2000"))))
 				.isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "1인 1음료 주문 시 무료 관람"), new FeeClaim("MUSEUM", null, "5000"))))
+				.isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
+		// 13,000원은 3,000원이 아니다(앞에 숫자가 이어지면 같은 금액으로 보지 않는다).
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "일반 13,000원"), new FeeClaim("MUSEUM", null, "3000"))).conflict())
+				.isTrue();
+		// 0원(무료)과 문장: '무료'가 있고 금액도 '유료'도 없을 때만 같은 말로 본다.
+		for (String sentence : List.of("무료 전시", "무료※ 예약제운영(온라인 및 현장 키오스크)", "무료로 이용 가능")) {
+			Fee free = Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, sentence), new FeeClaim("MUSEUM", null, "0")));
+			assertThat(free).as("입력 %s", sentence).isEqualTo(new Fee(FeeStatus.FREE, new BigDecimal("0"), false));
+		}
+		for (String sentence : List.of("무료(김치체험학교 유료)", "[상설전시] - 무료 [기획전시] - 개인 2,000원", "※ 자세한 사항은 전화 문의 요망",
+				"무료 ※ 체험료는 별도", "무료※ 단, 특별 전시는 관람료 발생할 수 있음", "무료 ※ 일부 시설 및 교육에는 요금이 발생할 수 있음")) {
+			Fee mixed = Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, sentence), new FeeClaim("MUSEUM", null, "0")));
+			assertThat(mixed).as("입력 %s", sentence).isEqualTo(new Fee(FeeStatus.UNKNOWN, null, true));
+		}
+		// '유료'와 금액은 같은 말이고 금액을 쓴다. '유료'와 무료는 충돌이다.
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "유료"), new FeeClaim("MUSEUM", null, "3000"))).amount())
+				.isEqualByComparingTo("3000");
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "유료"), new FeeClaim("MUSEUM", null, "0"))).conflict()).isTrue();
+		// 문장끼리는 견줄 금액이 없어 지금처럼 충돌이다.
+		assertThat(Fees.resolve(Fee.UNKNOWN, List.of(new FeeClaim("TOURAPI", null, "일반 3,000원"), new FeeClaim("MUSEUM", null, "어른 3,000원"))).conflict())
+				.isTrue();
 	}
 
 	@Test

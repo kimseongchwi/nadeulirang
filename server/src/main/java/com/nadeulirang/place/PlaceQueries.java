@@ -48,11 +48,11 @@ public class PlaceQueries {
 
 	/**
 	 * 요금 안내 글이 있는가. 원천의 요금이 문장이라 금액·무료를 확정하지 못했어도(UNKNOWN) 읽을 글은 있는 곳이다.
-	 * 목록이 '요금 미확인' 대신 '요금은 상세에서'로 적게 한다. 문장을 해석하지 않고, 숫자나 '무료'·'유료'가 들어 있는지만 본다
+	 * 목록이 '요금 미확인' 대신 '요금은 상세에서'로 적게 한다. 문장을 해석하지 않고, 숫자나 '무료'·'유료'·'상이'·'별도'가 들어 있는지만 본다
 	 * ('-', '미정', '홈페이지 참고'는 안내로 치지 않는다).
 	 */
 	private static final String FEE_NOTED = """
-			exists (select 1 from source_item s where s.place_id = place.id and s.fee_text ~ '[0-9]|무료|유료')""";
+			exists (select 1 from source_item s where s.place_id = place.id and s.fee_text ~ '[0-9]|무료|유료|상이|별도')""";
 
 	/** 목록 카드 한 장. */
 	public record Card(long id, Kind kind, String title, String region, String regionName, String addr1, boolean addressConflict,
@@ -199,7 +199,7 @@ public class PlaceQueries {
 		OffsetDateTime now = OffsetDateTime.now();
 		return jdbc.sql("select *, " + FEE_NOTED + " as fee_noted, null::float8 as distance from place where id = :id and kind is not null").param("id", id)
 				.query((rs, rowNum) -> new Detail(card(rs, today, now), rs.getBigDecimal("longitude"), rs.getBigDecimal("latitude"),
-						rs.getString("tel"), rs.getBoolean("hidden"), rs.getObject("last_fetched_at", OffsetDateTime.class), List.of()))
+						tel(rs.getString("tel")), rs.getBoolean("hidden"), rs.getObject("last_fetched_at", OffsetDateTime.class), List.of()))
 				.optional().map(detail -> new Detail(detail.card(), detail.longitude(), detail.latitude(), detail.tel(), detail.hidden(),
 						detail.lastFetchedAt(), sources(id, detail.card().kind(), now)));
 	}
@@ -211,7 +211,7 @@ public class PlaceQueries {
 				where place_id = :placeId order by (source <> 'TOURAPI'), id""").param("placeId", placeId).query((rs, rowNum) -> {
 			OffsetDateTime fetchedAt = rs.getObject("fetched_at", OffsetDateTime.class);
 			return new SourceValue(rs.getString("source"), SOURCE_NAMES.getOrDefault(rs.getString("source"), rs.getString("source")),
-					rs.getString("title"), rs.getString("addr1"), rs.getString("addr2"), rs.getString("tel"),
+					rs.getString("title"), rs.getString("addr1"), rs.getString("addr2"), tel(rs.getString("tel")),
 					rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class),
 					rs.getBoolean("schedule_conflict"), Texts.plain(rs.getString("fee_text")), rs.getString("fee_status"),
 					rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), rs.getObject("source_modified", LocalDateTime.class),
@@ -233,6 +233,11 @@ public class PlaceQueries {
 						.add(json.readTree(rs.getString("payload"))))
 				.list();
 		return Extras.of(source, records);
+	}
+
+	/** 전화 값에 태그가 한 번 더 감싸여 오는 곳이 있다("1899-5566 &lt;br/&gt;※ 단체문의…"). 두 번 다듬어 글자와 줄바꿈만 남긴다. */
+	private static String tel(String raw) {
+		return Texts.plain(Texts.plain(raw));
 	}
 
 	private static Card card(ResultSet rs, LocalDate today, OffsetDateTime now) throws SQLException {
