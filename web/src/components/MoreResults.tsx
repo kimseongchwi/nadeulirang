@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Card } from "@/lib/api";
 import { fetchPage } from "@/lib/near";
 import { PlaceCard, PlaceCardSkeleton, PlaceList } from "./PlaceCard";
+import { scenePicks, type SceneRecent } from "./Scene";
 import { LoadFailed } from "./Retry";
 
 /*
@@ -16,9 +17,17 @@ import { LoadFailed } from "./Retry";
  *       내 주변(near)이면 좌표를 요청 본문에 실어 POST로 받는다(lib/near.ts).
  */
 
-type Props = { query: string; near?: string; nextOffset: number; today: string; firstIds: number[] };
+type Props = {
+  query: string;
+  near?: string;
+  nextOffset: number;
+  today: string;
+  firstIds: number[];
+  /** 첫 쪽이 끝났을 때의 그림 기록. 이음매에서 같은 그림이 이어지지 않게 한다(scenePicks). */
+  recent?: SceneRecent;
+};
 
-export function MoreResults({ query, near, nextOffset, today, firstIds }: Props) {
+export function MoreResults({ query, near, nextOffset, today, firstIds, recent }: Props) {
   const [cards, setCards] = useState<Card[]>([]);
   const [next, setNext] = useState<number | null>(nextOffset);
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
@@ -47,12 +56,14 @@ export function MoreResults({ query, near, nextOffset, today, firstIds }: Props)
     return () => observer.disconnect();
   }, [load, next, status]);
 
+  const { picks } = scenePicks(cards, recent);
+
   return (
     <>
       {cards.length > 0 && (
         <PlaceList>
-          {cards.map((card) => (
-            <PlaceCard key={card.id} card={card} today={today} />
+          {cards.map((card, i) => (
+            <PlaceCard key={card.id} card={card} today={today} pick={picks[i]} />
           ))}
         </PlaceList>
       )}

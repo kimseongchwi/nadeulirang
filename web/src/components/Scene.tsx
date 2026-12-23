@@ -256,16 +256,44 @@ const BY_KIND: Record<Kind, string[]> = {
   CULTURAL_SITE: ["site", "site2", "site3"],
 };
 
-type SceneProps = { kind: Kind; id: number; className?: string };
+type SceneProps = { kind: Kind; id: number; className?: string; pick?: number };
 
-/** 종류 그림 한 장. 크기와 모서리는 className으로 정한다. 넘치는 쪽은 잘린다(slice). */
-export function Scene({ kind, id, className }: SceneProps) {
+/** 종류 그림 한 장. 크기와 모서리는 className으로 정한다. 넘치는 쪽은 잘린다(slice). pick이 있으면 그 번째 그림을 쓴다(scenePicks). */
+export function Scene({ kind, id, className, pick }: SceneProps) {
   const names = BY_KIND[kind];
   return (
     <svg aria-hidden="true" viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" className={className}>
-      {SCENES[names[Math.abs(id) % names.length]]}
+      {SCENES[names[(pick ?? Math.abs(id)) % names.length]]}
     </svg>
   );
+}
+
+/*
+ * 목록에서 이웃한 곳끼리 같은 그림이 나오지 않게 고른다.
+ *
+ * 문제: 그림을 곳 번호로만 고르면(번호 % 장 수) 축제는 3장, 행사는 2장뿐이라 같은 그림이 연달아 나왔다.
+ * 흐름: 목록 순서대로 본다 → 사진이 없는 곳마다 먼저 곳 번호로 고르고 → 같은 종류에서 바로 앞에 쓴 그림(3장 넘는 종류는 앞의 둘,
+ *       두 칸 격자에서는 왼쪽과 위쪽)과 같으면 다음 그림으로 넘긴다.
+ * 선택: 그래서 같은 곳도 목록이 바뀌면 그림이 달라질 수 있다(상세는 지금처럼 곳 번호로 고른다). 그림은 꾸밈이라 괜찮다고 보았다.
+ *       이어 붙이는 목록(무한 스크롤)은 앞 목록이 끝났을 때의 기록(recent)을 넘겨받아 이음매에서도 겹치지 않게 한다.
+ */
+export type SceneRecent = Partial<Record<Kind, number[]>>;
+
+export function scenePicks(
+  cards: { id: number; kind: Kind; imageUrl: string | null }[],
+  before: SceneRecent = {},
+): { picks: (number | undefined)[]; recent: SceneRecent } {
+  const recent: SceneRecent = { ...before };
+  const picks = cards.map((card) => {
+    if (card.imageUrl) return undefined;
+    const count = BY_KIND[card.kind].length;
+    const avoid = (recent[card.kind] ?? []).slice(-Math.min(2, count - 1));
+    let pick = Math.abs(card.id) % count;
+    while (avoid.includes(pick)) pick = (pick + 1) % count;
+    recent[card.kind] = [...avoid, pick].slice(-2);
+    return pick;
+  });
+  return { picks, recent };
 }
 
 /** 종류를 대표하는 그림(검색 첫 화면의 종류 칸). */

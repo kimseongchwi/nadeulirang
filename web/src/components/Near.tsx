@@ -10,6 +10,7 @@ import { fetchPage } from "@/lib/near";
 import { EMPTY_SEARCH, searchHref, type SearchState } from "@/lib/search";
 import { MoreResults } from "./MoreResults";
 import { PlaceCard, PlaceCardSkeleton, PlaceList } from "./PlaceCard";
+import { scenePicks } from "./Scene";
 import { CountSkeleton } from "./Skeleton";
 import { SectionHead } from "./SectionHead";
 import { LoadFailed } from "./Retry";
@@ -166,11 +167,12 @@ export function NearResults({ query, state: search, today }: { query: string; st
       </div>
     );
   }
+  const { picks, recent } = scenePicks(page.items);
   return (
     <div className={searchStyles.list}>
       <PlaceList>
-        {page.items.map((card) => (
-          <PlaceCard key={card.id} card={card} today={today} />
+        {page.items.map((card, i) => (
+          <PlaceCard key={card.id} card={card} today={today} pick={picks[i]} />
         ))}
       </PlaceList>
       {page.nextOffset !== null && (
@@ -180,6 +182,7 @@ export function NearResults({ query, state: search, today }: { query: string; st
           nextOffset={page.nextOffset}
           today={today}
           firstIds={page.items.map((card) => card.id)}
+          recent={recent}
         />
       )}
     </div>
@@ -264,8 +267,8 @@ function NearSection({ title, empty, today, result, moreHref }: SectionProps) {
         <p className={homeStyles.notice}>{empty}</p>
       ) : (
         <PlaceList>
-          {page.items.map((card) => (
-            <PlaceCard key={card.id} card={card} today={today} />
+          {page.items.map((card, i) => (
+            <PlaceCard key={card.id} card={card} today={today} pick={scenePicks(page.items).picks[i]} />
           ))}
         </PlaceList>
       )}

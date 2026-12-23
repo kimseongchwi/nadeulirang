@@ -4,6 +4,7 @@ import { HomeControls, type When } from "@/components/HomeControls";
 import { NearHome } from "@/components/Near";
 import { AdSlot } from "@/components/AdSlot";
 import { ArtCard } from "@/components/ArtCard";
+import { scenePicks } from "@/components/Scene";
 import { HomeHero } from "@/components/HomeHero";
 import { SoonNotice } from "@/components/SoonNotice";
 import { HomeSectionSkeleton, HomeSkeleton } from "@/components/Skeleton";
@@ -117,8 +118,8 @@ function RegionSections({ today, when, region, whenTitle }: RegionProps) {
         >
           {(cards) => (
             <TileRow>
-              {cards.map((card) => (
-                <ArtCard key={card.id} card={card} today={today} wide />
+              {cards.map((card, i) => (
+                <ArtCard key={card.id} card={card} today={today} wide pick={scenePicks(cards).picks[i]} />
               ))}
             </TileRow>
           )}
@@ -151,10 +152,11 @@ function RegionSections({ today, when, region, whenTitle }: RegionProps) {
 
 /** 두 칸 격자의 그림 카드. */
 function Grid({ cards, today }: { cards: Card[]; today: string }) {
+  const { picks } = scenePicks(cards);
   return (
     <div className={styles.grid}>
-      {cards.map((card) => (
-        <ArtCard key={card.id} card={card} today={today} />
+      {cards.map((card, i) => (
+        <ArtCard key={card.id} card={card} today={today} pick={picks[i]} />
       ))}
     </div>
   );

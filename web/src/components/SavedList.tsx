@@ -6,7 +6,7 @@ import { daysBetween, seoulToday } from "@/lib/dates";
 import { removeSaved, type SavedPlace } from "@/lib/saved";
 import { PlaceCard, PlaceCardSkeleton, PlaceList } from "./PlaceCard";
 import { useSaved } from "./SaveButton";
-import { Spot } from "./Scene";
+import { scenePicks, Spot } from "./Scene";
 import styles from "./SavedList.module.css";
 
 /*
@@ -170,8 +170,8 @@ export function SavedList() {
                 )}
               </div>
               <PlaceList>
-                {groups[g].map((item) => (
-                  <PlaceCard key={item.card.id} card={item.card} today={today} />
+                {groups[g].map((item, i) => (
+                  <PlaceCard key={item.card.id} card={item.card} today={today} pick={scenePicks(groups[g].map((each) => each.card)).picks[i]} />
                 ))}
               </PlaceList>
             </section>

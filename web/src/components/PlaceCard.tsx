@@ -118,23 +118,23 @@ export function isEnded(card: Card, today: string): boolean {
 }
 
 /** 그림이나 사진 한 칸. 사진이 있으면 사진, 없으면 종류 그림이다. */
-export function Art({ card, className }: { card: Card; className: string }) {
+export function Art({ card, className, pick }: { card: Card; className: string; pick?: number }) {
   return card.imageUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- 사진을 저장·편집하지 않으려고 원천 주소를 그대로 쓴다
     <img src={card.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className={className} />
   ) : (
-    <Scene kind={card.kind} id={card.id} className={className} />
+    <Scene kind={card.kind} id={card.id} className={className} pick={pick} />
   );
 }
 
 /** 목록 한 줄. PlaceList 안에 넣어 한 카드 안의 줄로 쓴다. */
-export function PlaceCard({ card, today }: { card: Card; today: string }) {
+export function PlaceCard({ card, today, pick }: { card: Card; today: string; pick?: number }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
   const ended = isEnded(card, today);
   const permanent = card.period === "PERMANENT";
   return (
     <article className={ended ? styles.ended : styles.card}>
-      <Art card={card} className={styles.thumb} />
+      <Art card={card} className={styles.thumb} pick={pick} />
       <div className={styles.body}>
         <Link href={`/places/${card.id}`} className={styles.title}>
           <span>{card.title ?? "이름 미확인"}</span>

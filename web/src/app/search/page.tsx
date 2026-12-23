@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MoreResults } from "@/components/MoreResults";
 import { NearCount, NearResults } from "@/components/Near";
 import { KIND_NAMES, PlaceCard, PlaceList } from "@/components/PlaceCard";
-import { KindScene, Spot } from "@/components/Scene";
+import { KindScene, scenePicks, Spot } from "@/components/Scene";
 import { AD_ENABLED, AdSlot } from "@/components/AdSlot";
 import { Bone, CountSkeleton, ListSkeleton, SearchSkeleton } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/Retry";
@@ -146,20 +146,21 @@ async function Results({ state, page, today, query, regions }: ResultsProps) {
   }
   if (result.total === 0) return <Empty state={state} today={today} regions={regions} />;
   const split = AD_ENABLED ? AD_AFTER : result.items.length;
+  const { picks, recent } = scenePicks(result.items);
   return (
     <div className={styles.list}>
       {/* 광고 한 칸은 넷째 줄 뒤에 둔다(새 시안). 광고가 없으면 한 카드로 이어진다. */}
       <PlaceList>
-        {result.items.slice(0, split).map((card) => (
-          <PlaceCard key={card.id} card={card} today={today} />
+        {result.items.slice(0, split).map((card, i) => (
+          <PlaceCard key={card.id} card={card} today={today} pick={picks[i]} />
         ))}
       </PlaceList>
       {result.items.length > split && (
         <>
           <AdSlot />
           <PlaceList>
-            {result.items.slice(split).map((card) => (
-              <PlaceCard key={card.id} card={card} today={today} />
+            {result.items.slice(split).map((card, i) => (
+              <PlaceCard key={card.id} card={card} today={today} pick={picks[split + i]} />
             ))}
           </PlaceList>
         </>
@@ -170,6 +171,7 @@ async function Results({ state, page, today, query, regions }: ResultsProps) {
           nextOffset={result.nextOffset}
           today={today}
           firstIds={result.items.map((card) => card.id)}
+          recent={recent}
         />
       )}
     </div>

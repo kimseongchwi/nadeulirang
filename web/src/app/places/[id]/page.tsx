@@ -15,7 +15,7 @@ import { LoadFailed } from "@/components/Retry";
 import { AdSlot } from "@/components/AdSlot";
 import { ArtCard } from "@/components/ArtCard";
 import { KIND_NAMES, whereText } from "@/components/PlaceCard";
-import { Scene } from "@/components/Scene";
+import { Scene, scenePicks } from "@/components/Scene";
 import { DetailSkeleton } from "@/components/Skeleton";
 import { mailto } from "@/lib/contact";
 import { fetchPlace, fetchPlaces, type Card, type SourceValue } from "@/lib/api";
@@ -493,8 +493,8 @@ async function Nearby({ id, latitude, longitude, today }: { id: number; latitude
     <section className={styles.section}>
       <h2 className={styles.h2}>근처에 가볼 곳</h2>
       <div className={styles.nearby}>
-        {items.map((card) => (
-          <ArtCard key={card.id} card={card} today={today} />
+        {items.map((card, i) => (
+          <ArtCard key={card.id} card={card} today={today} pick={scenePicks(items).picks[i]} />
         ))}
       </div>
     </section>

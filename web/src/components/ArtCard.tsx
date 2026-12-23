@@ -11,12 +11,12 @@ import styles from "./ArtCard.module.css";
  * 선택: 카드 전체가 상세로 가는 링크 하나다. 북마크 버튼은 두지 않는다(목록 줄과 상세에 있다).
  *       상시 운영하는 곳은 날짜 대신 '상시 운영' 꼬리표를 달고, 지역 앞에 종류를 적는다.
  */
-export function ArtCard({ card, today, wide = false }: { card: Card; today: string; wide?: boolean }) {
+export function ArtCard({ card, today, wide = false, pick }: { card: Card; today: string; wide?: boolean; pick?: number }) {
   const badge = remainingBadge(card.startDate, card.endDate, today);
   const permanent = card.period === "PERMANENT";
   return (
     <Link href={`/places/${card.id}`} className={wide ? styles.wide : styles.card}>
-      <Art card={card} className={styles.art} />
+      <Art card={card} className={styles.art} pick={pick} />
       <div className={styles.body}>
         <p className={`${styles.title} title-font`}>{card.title ?? "이름 미확인"}</p>
         {permanent ? (
