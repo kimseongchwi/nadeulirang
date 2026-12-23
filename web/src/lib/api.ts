@@ -31,6 +31,8 @@ export type Card = {
   feeStatus: FeeStatus;
   feeAmount: number | null;
   feeConflict: boolean;
+  /** 금액·무료를 확정하지 못했어도 읽을 요금 안내 글은 있는가. 예전에 저장한 북마크에는 없을 수 있다. */
+  feeNoted?: boolean;
   distanceMeters: number | null;
   stale: boolean;
 };

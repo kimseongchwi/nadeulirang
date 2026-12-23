@@ -104,11 +104,13 @@ export function awayText(meters: number): string {
   return meters < 100 ? "바로 근처" : `여기서 ${distanceText(meters)}`;
 }
 
-/** 요금 꼬리. 확인된 '무료'만 초록 굵은 글자다. 축제·행사·전시는 모르면 '요금 미확인'이라고 적는다. */
+/** 요금 꼬리. 확인된 '무료'만 초록 굵은 글자다. 요금 안내 글만 있으면 '요금은 상세에서', 축제·행사·전시는 그것도 없으면 '요금 미확인'이다. */
 export function FeeTag({ card }: { card: Card }) {
   const fee = feeText(card);
   if (fee === "무료") return <span className={styles.free}>무료</span>;
   if (fee) return <span className={styles.fee}>{card.kind === "MUSEUM" && !card.feeConflict ? `어른 ${fee}` : fee}</span>;
+  // 요금이 문장으로만 있어 금액·무료를 확정하지 못한 곳은 '미확인'이 아니라 상세에서 그 글을 보라고 적는다.
+  if (card.feeNoted) return <span className={styles.fee}>요금은 상세에서</span>;
   return card.period === "PERMANENT" ? null : <span className={styles.fee}>요금 미확인</span>;
 }
 

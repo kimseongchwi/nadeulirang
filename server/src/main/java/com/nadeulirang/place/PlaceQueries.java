@@ -46,10 +46,18 @@ public class PlaceQueries {
 		ENDING, STARTING, NAME, NEAR, LATEST, DAILY
 	}
 
+	/**
+	 * 요금 안내 글이 있는가. 원천의 요금이 문장이라 금액·무료를 확정하지 못했어도(UNKNOWN) 읽을 글은 있는 곳이다.
+	 * 목록이 '요금 미확인' 대신 '요금은 상세에서'로 적게 한다. 문장을 해석하지 않고, 숫자나 '무료'·'유료'가 들어 있는지만 본다
+	 * ('-', '미정', '홈페이지 참고'는 안내로 치지 않는다).
+	 */
+	private static final String FEE_NOTED = """
+			exists (select 1 from source_item s where s.place_id = place.id and s.fee_text ~ '[0-9]|무료|유료')""";
+
 	/** 목록 카드 한 장. */
 	public record Card(long id, Kind kind, String title, String region, String regionName, String addr1, boolean addressConflict,
 			String imageUrl, LocalDate startDate, LocalDate endDate, boolean scheduleConflict, Period period, String feeStatus,
-			BigDecimal feeAmount, boolean feeConflict, Integer distanceMeters, boolean stale) {
+			BigDecimal feeAmount, boolean feeConflict, boolean feeNoted, Integer distanceMeters, boolean stale) {
 	}
 
 	public record Page(int total, List<Card> items, Integer nextOffset) {
@@ -163,7 +171,7 @@ public class PlaceQueries {
 		int total = jdbc.sql("select count(*) from place " + where).params(params).query(Integer.class).single();
 		params.put("limit", search.limit());
 		params.put("offset", search.offset());
-		List<Card> items = jdbc.sql("select *, " + distance + " as distance from place " + where + " order by " + order
+		List<Card> items = jdbc.sql("select *, " + FEE_NOTED + " as fee_noted, " + distance + " as distance from place " + where + " order by " + order
 				+ " limit :limit offset :offset").params(params).query((rs, rowNum) -> card(rs, today, now)).list();
 		int next = search.offset() + items.size();
 		return new Page(total, items, next < total ? next : null);
@@ -189,7 +197,7 @@ public class PlaceQueries {
 	public Optional<Detail> detail(long id) {
 		LocalDate today = Periods.today(java.time.Instant.now());
 		OffsetDateTime now = OffsetDateTime.now();
-		return jdbc.sql("select *, null::float8 as distance from place where id = :id and kind is not null").param("id", id)
+		return jdbc.sql("select *, " + FEE_NOTED + " as fee_noted, null::float8 as distance from place where id = :id and kind is not null").param("id", id)
 				.query((rs, rowNum) -> new Detail(card(rs, today, now), rs.getBigDecimal("longitude"), rs.getBigDecimal("latitude"),
 						rs.getString("tel"), rs.getBoolean("hidden"), rs.getObject("last_fetched_at", OffsetDateTime.class), List.of()))
 				.optional().map(detail -> new Detail(detail.card(), detail.longitude(), detail.latitude(), detail.tel(), detail.hidden(),
@@ -237,7 +245,7 @@ public class PlaceQueries {
 		return new Card(rs.getLong("id"), kind, rs.getString("title"), rs.getString("region"), Regions.name(rs.getString("region")),
 				rs.getString("addr1"), rs.getBoolean("address_conflict"), rs.getString("image_url"), start, end,
 				rs.getBoolean("schedule_conflict"), Periods.of(kind, start, end, today), rs.getString("fee_status"),
-				rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), meters,
+				rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), rs.getBoolean("fee_noted"), meters,
 				Freshness.stale(kind, rs.getObject("last_fetched_at", OffsetDateTime.class), now));
 	}
 
