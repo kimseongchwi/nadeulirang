@@ -122,12 +122,8 @@ p {
   padding-bottom: calc(var(--tab-height) + env(safe-area-inset-bottom));
 }
 
-/* 상세처럼 아래에 행동 막대가 붙는 화면에서는 하단 탭을 숨긴다(목업 최종판 상세).
+/* 상세의 행동 막대는 하단 탭 바로 위에 붙는다(2026-12-23, 탭은 숨기지 않는다). 그 높이(버튼 56 + 위아래 12 + 선 1)만큼 더 비운다.
    표시는 막대가 보이는 동안만 HideTabBar가 <html>에 붙인다. 숨겨 둔 앞 화면의 막대는 세지 않는다. */
-html[data-detail-bar] nav[aria-label="하단 탭"] {
-  display: none;
-}
-
 html[data-detail-bar] .app {
-  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tab-height) + 97px + env(safe-area-inset-bottom));
 }

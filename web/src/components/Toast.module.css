@@ -87,3 +87,8 @@
     animation: none;
   }
 }
+
+/* 상세에서는 하단 탭 위에 행동 막대가 하나 더 있어 그 위로 올린다. */
+:global(html[data-detail-bar]) .slot {
+  bottom: calc(var(--tab-height) + 105px + env(safe-area-inset-bottom));
+}
