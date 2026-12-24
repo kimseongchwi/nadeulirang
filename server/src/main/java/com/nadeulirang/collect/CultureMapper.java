@@ -93,7 +93,7 @@ public final class CultureMapper {
 
 	/** 원천은 제목의 꺾쇠·따옴표를 한 번 더 감싸 보낸다(&amp;lt; 등). 글자로 되돌리고, 겹쳐 온 빈칸은 하나로 줄인다. 화면에서는 HTML이 아니라 텍스트로만 쓴다. */
 	static String unescape(String text) {
-		return text == null ? null : Texts.unescape(text).replaceAll("\\s+", " ").strip();
+		return text == null ? null : Texts.unescape(text).replaceAll("[\\uFEFF\\u200B-\\u200D\\u2060]", "").replaceAll("\\s+", " ").strip();
 	}
 
 	private static String text(JsonNode node, String field) {

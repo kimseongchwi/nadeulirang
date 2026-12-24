@@ -203,6 +203,13 @@ class CultureTest {
 	}
 
 	@Test
+	void 제목에_섞여_온_보이지_않는_글자는_뺀다() {
+		// 원천이 붙여 넣은 글에 딸려 온 글자(U+FEFF, 폭 없는 빈칸)다. 화면에는 안 보이지만 검색과 이름 견주기를 어긋나게 한다.
+		assertThat(CultureMapper.unescape("제7회 하이라이트 정기전시회 \uFEFFHIGHLIGHT")).isEqualTo("제7회 하이라이트 정기전시회 HIGHLIGHT");
+		assertThat(CultureMapper.unescape("달\u200B항아리")).isEqualTo("달항아리");
+	}
+
+	@Test
 	void 전시로_올라온_대관_모집_공고는_전시로_보지_않고_검토_대기로_둔다() {
 		String title = "<title>하남역사박물관 이성산성 실감관 &amp;lt;이성산성, 한강을 지배하다&amp;gt;</title>";
 		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, title, "<title>[갤러리 원] 2026년 정기 대관모집</title>")), List.of()).kind()).isNull();
