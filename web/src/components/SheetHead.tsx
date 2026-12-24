@@ -64,6 +64,7 @@ export function SheetHead({ title, children }: { title: string; children?: React
   return (
     <div
       className={sheet.top}
+      data-no-drag-scroll
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest("button")) return;
         event.currentTarget.setPointerCapture(event.pointerId);

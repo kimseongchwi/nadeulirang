@@ -127,3 +127,10 @@ p {
 html[data-detail-bar] .app {
   padding-bottom: calc(var(--tab-height) + 97px + env(safe-area-inset-bottom));
 }
+
+/* 마우스로 화면을 잡아 끄는 동안(DragScroll): 글자가 선택되지 않게 하고 잡은 손 모양을 보인다. */
+html[data-drag-scroll],
+html[data-drag-scroll] * {
+  user-select: none;
+  cursor: grabbing !important;
+}
