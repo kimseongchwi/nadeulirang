@@ -172,9 +172,12 @@ a.item:focus-visible,
   gap: var(--space-3);
 }
 
+/* 제목 아래 한두 줄 안내. 약관·처리방침의 시행일 줄(.small)과 같은 크기·색이다. */
 .lead {
-  margin: var(--space-1) var(--space-1) 0;
-  line-height: 1.7;
+  margin: 0 var(--space-1);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--ink-2);
 }
 
 /* 도움말의 한 주제: 아이콘 동그라미 옆에 제목과 설명을 펼쳐 둔다. */
