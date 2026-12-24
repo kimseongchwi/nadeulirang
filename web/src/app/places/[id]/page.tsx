@@ -304,7 +304,8 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   // 모르는 것이 있으면 아래 ※에서 '미확인'이 무슨 뜻인지 알린다. 행사의 휴무는 묻지 않는다.
   const feeMissing = fees.length === 0 && feeNotes.length === 0;
   const unknown = hours.length === 0 || (!dated && closed.length === 0) || feeMissing;
-  const checkWith = homepage ? "공식 홈페이지에서 " : phone ? "전화로 " : "";
+  // 홈페이지도 전화도 모르는 곳은 확인할 길을 알려 준다: 아래 버튼으로 지도를 열면 그 지도가 아는 연락처·운영 정보를 볼 수 있다.
+  const checkWith = homepage ? "공식 홈페이지에서 " : phone ? "전화로 " : "아래 버튼으로 지도를 열어 ";
   const hasInfo =
     keyHours === null || (!dated && keyClosed === null) || closed.length > 0 && keyClosed === null || parking.length + transit.length + tels.length + homepages.length > 0;
 
