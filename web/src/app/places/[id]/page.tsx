@@ -261,7 +261,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
         ? `정보 업데이트가 늦어지고 있어요 · 마지막 확인 ${detail.lastFetchedAt ? checkedTime(detail.lastFetchedAt) : "미확인"}`
         : "확인한 지 30일이 넘은 정보예요."),
     conflictNames.length > 0 &&
-      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. 둘 다 아래에 보여 드려요.`,
+      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. 모두 아래에 보여 드려요.`,
   ].filter((item): item is string => typeof item === "string");
 
   // 모르는 것이 있으면 아래 ※에서 '미확인'이 무슨 뜻인지 알린다. 행사의 휴무는 묻지 않는다.

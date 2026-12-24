@@ -17,6 +17,12 @@ public final class Texts {
 	/** 줄바꿈 없이 붙어 온 목록 표시: 글자 바로 뒤의 "- ", "※", "[제목]". ("09:00~18:00- 입장 마감 17:30") */
 	private static final Pattern ITEM = Pattern.compile("(?<=[^\\s\\-~])(?=- |※|\\[)");
 	private static final Pattern NUMERIC = Pattern.compile("&#(\\d{1,7});");
+
+	/** 로마자 악센트 글자의 기호 표기: &amp;Eacute; → É. 글자 + 악센트 이름으로 온다. */
+	private static final Pattern ACCENTED = Pattern.compile("&([A-Za-z])(acute|grave|circ|uml|tilde|cedil);");
+
+	private static final java.util.Map<String, String> ACCENTS = java.util.Map.of("acute", "\u0301", "grave", "\u0300", "circ", "\u0302",
+			"uml", "\u0308", "tilde", "\u0303", "cedil", "\u0327");
 	private static final Pattern URL = Pattern.compile("https?://[^\\s\"'<>]+", Pattern.CASE_INSENSITIVE);
 	/** 스킴 없이 온 주소. 점이 있는 이름과 영문 최상위 도메인으로 끝나는 것만 주소로 본다. */
 	private static final Pattern BARE = Pattern.compile("^[a-z0-9][a-z0-9.-]*\\.[a-z]{2,}(/[^\\s\"'<>]*)?$", Pattern.CASE_INSENSITIVE);
@@ -89,7 +95,12 @@ public final class Texts {
 	static String unescape(String text) {
 		String value = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
 				.replace("&nbsp;", " ").replace("&times;", "×").replace("&middot;", "·").replace("&lsquo;", "‘").replace("&rsquo;", "’")
-				.replace("&ldquo;", "“").replace("&rdquo;", "”").replace("&hellip;", "…").replace("&ndash;", "–").replace("&mdash;", "—");
+				.replace("&ldquo;", "“").replace("&rdquo;", "”").replace("&hellip;", "…").replace("&ndash;", "–").replace("&mdash;", "—").replace("&deg;", "°");
+		// 글자 뒤에 붙는 악센트 부호를 더한 뒤 한 글자로 합친다(E + ́ → É). 그런 글자가 없는 조합은 그대로 둔다.
+		value = ACCENTED.matcher(value).replaceAll(match -> {
+			String composed = java.text.Normalizer.normalize(match.group(1) + ACCENTS.get(match.group(2)), java.text.Normalizer.Form.NFC);
+			return Matcher.quoteReplacement(composed.length() == 1 ? composed : match.group());
+		});
 		Matcher numeric = NUMERIC.matcher(value);
 		return numeric.replaceAll(match -> {
 			int code = Integer.parseInt(match.group(1));

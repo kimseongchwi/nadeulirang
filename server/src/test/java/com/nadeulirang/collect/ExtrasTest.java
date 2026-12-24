@@ -29,6 +29,9 @@ class ExtrasTest {
 
 	@Test
 	void 기호_표기를_글자로_되돌린다() {
+		// 한눈에보는문화정보 전시 이름: 로마자의 악센트 글자도 기호 표기로 온다. 모르는 표기는 그대로 둔다.
+		assertThat(Texts.unescape("STUDIO 50: CARR&Eacute; DE NATURE")).isEqualTo("STUDIO 50: CARRÉ DE NATURE");
+		assertThat(Texts.unescape("caf&eacute; &uuml;ber &ccedil;a 25&deg; &xyz;")).isEqualTo("café über ça 25° &xyz;");
 		assertThat(Texts.plain("경남도립미술관 &times; 비바프 &amp; 《환영들》 &#39;가&#39; &lt;나&gt;")).isEqualTo("경남도립미술관 × 비바프 & 《환영들》 '가' <나>");
 		// 원천이 한 번 더 감싼 것(&amp;lt;)도 글자로 되돌린다.
 		assertThat(Texts.plain("&amp;lt;젊은 예술가&amp;gt;")).isEqualTo("<젊은 예술가>");
