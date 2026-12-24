@@ -197,4 +197,18 @@ class CultureTest {
 		assertThat(item.endDate()).isEqualTo(LocalDate.of(2027, 6, 30));
 	}
 
+	@Test
+	void 제목에_겹쳐_온_빈칸은_하나로_줄인다() {
+		assertThat(CultureMapper.unescape("제2차 특별전  〈울산 문화유산〉 ")).isEqualTo("제2차 특별전 〈울산 문화유산〉");
+	}
+
+	@Test
+	void 전시로_올라온_대관_모집_공고는_전시로_보지_않고_검토_대기로_둔다() {
+		String title = "<title>하남역사박물관 이성산성 실감관 &amp;lt;이성산성, 한강을 지배하다&amp;gt;</title>";
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, title, "<title>[갤러리 원] 2026년 정기 대관모집</title>")), List.of()).kind()).isNull();
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, title, "<title>청주 갤러리 원 정기 대관 모집</title>")), List.of()).kind()).isNull();
+		// 대관으로 열리는 전시는 전시다.
+		assertThat(CultureMapper.toItem("1", List.of(row(LIST_ITEM, title, "<title>[대관] 나도 그려, 봄</title>")), List.of()).kind()).isEqualTo(Kind.EXHIBITION);
+	}
+
 }

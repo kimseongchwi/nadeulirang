@@ -22,6 +22,8 @@ import tools.jackson.databind.JsonNode;
  */
 public final class CultureMapper {
 
+	private static final java.util.regex.Pattern RENTAL_NOTICE = java.util.regex.Pattern.compile("대관\\s*모집");
+
 	public static final String SOURCE = "CULTURE_INFO";
 	/** 전시 분야 목록. realmCode=D000을 준다. */
 	public static final String LIST_OPERATION = "realm2";
@@ -61,8 +63,12 @@ public final class CultureMapper {
 		Fee fee = Fees.parse(price);
 
 		// 전시 분야(D000)만 받지만, 분야 이름이 '전시'일 때만 전시로 본다. 그 밖은 검토 대기다.
-		Kind kind = "전시".equals(StandardRows.first(all, "realmName")) ? Kind.EXHIBITION : null;
-		return new SourceItem(sourceId, null, null, null, null, kind, unescape(StandardRows.first(all, "title")),
+		// 전시장을 빌릴 사람을 찾는 공고('정기 대관모집')도 전시로 올라온다. 가볼 곳이 아니라서 검토 대기로 둔다(2026-12-24 결정).
+		//   이름에 '대관모집'·'대관 모집'이 그대로 있을 때만이다. '[대관] 나도 그려, 봄'처럼 대관으로 열리는 전시는 전시다.
+		String title = unescape(StandardRows.first(all, "title"));
+		boolean rental = title != null && RENTAL_NOTICE.matcher(title).find();
+		Kind kind = "전시".equals(StandardRows.first(all, "realmName")) && !rental ? Kind.EXHIBITION : null;
+		return new SourceItem(sourceId, null, null, null, null, kind, title,
 				StandardRows.first(detailRows, "placeAddr"), null, sido(StandardRows.first(all, "area")), null, longitude, latitude, StandardRows.first(detailRows, "phone"),
 				null, schedule.start(), schedule.end(), schedule.conflict(), price, fee.amount(), fee.status(), false, null);
 	}
@@ -85,9 +91,9 @@ public final class CultureMapper {
 		return rows.stream().map(row -> Dates.pair(text(row, "startDate"), text(row, "endDate"))).flatMap(Optional::stream).findFirst();
 	}
 
-	/** 원천은 제목의 꺾쇠·따옴표를 한 번 더 감싸 보낸다(&amp;lt; 등). 글자로 되돌린다. 화면에서는 HTML이 아니라 텍스트로만 쓴다. */
+	/** 원천은 제목의 꺾쇠·따옴표를 한 번 더 감싸 보낸다(&amp;lt; 등). 글자로 되돌리고, 겹쳐 온 빈칸은 하나로 줄인다. 화면에서는 HTML이 아니라 텍스트로만 쓴다. */
 	static String unescape(String text) {
-		return text == null ? null : Texts.unescape(text);
+		return text == null ? null : Texts.unescape(text).replaceAll("\\s+", " ").strip();
 	}
 
 	private static String text(JsonNode node, String field) {
