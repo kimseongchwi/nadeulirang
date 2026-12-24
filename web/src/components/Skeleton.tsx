@@ -73,8 +73,8 @@ export function HomeSkeleton() {
   );
 }
 
-/** 목록 카드 셋(검색 결과, 내 주변). */
-export function ListSkeleton({ count = 3 }: { count?: number }) {
+/** 목록 카드 여섯(검색 결과). 휴대폰 화면 한 장을 채울 만큼이다. 셋이면 아래 절반이 비어 보였다. */
+export function ListSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className={styles.list}>
       <PlaceList busy>
