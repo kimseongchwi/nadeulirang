@@ -234,8 +234,10 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
     `[나들이랑] 정보가 달라요: ${name}`,
     `곳: ${name}\n번호: ${card.id}\n\n어떤 정보가 어떻게 다른지 적어 주세요(예: 요금, 운영시간, 일정).\n\n`,
   );
-  const hours = collect(sources, (s) => s.extras.hours);
-  const closed = collect(sources, (s) => s.extras.closed);
+  // 운영시간·휴무는 문장이라 출처마다 표기가 달라, 둘 다 보이면 길고 헷갈린다. 가장 자세한 글 하나만 보인다(2026-12-24 결정).
+  //   주소·요금·일정은 지금처럼 다르면 둘 다 보인다.
+  const hours = agreed(collect(sources, (s) => s.extras.hours), false);
+  const closed = agreed(collect(sources, (s) => s.extras.closed), false);
   const venues = collect(sources, (s) => s.extras.venue);
   const parking = collect(sources, (s) => s.extras.parking);
   const transit = collect(sources, (s) => s.extras.transit);
