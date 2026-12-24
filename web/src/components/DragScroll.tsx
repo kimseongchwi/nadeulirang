@@ -33,6 +33,8 @@ export function DragScroll() {
       cancelAnimationFrame(frame);
       const target = event.target as Element | null;
       if (event.button !== 0 || !target?.closest || target.closest("input, textarea, select, [contenteditable], [data-no-drag-scroll]")) return;
+      // 화면 오른쪽의 스크롤 막대를 잡은 것이면 브라우저에 맡긴다(같이 움직이면 서로 반대로 당긴다).
+      if (event.clientX >= document.documentElement.clientWidth) return;
       const scroller = scrollerOf(target);
       if (!scroller) return;
       start = { x: event.clientX, y: event.clientY, top: scroller.scrollTop, scroller };
