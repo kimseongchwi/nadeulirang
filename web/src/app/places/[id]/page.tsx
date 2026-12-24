@@ -197,7 +197,7 @@ function scheduleLine(start: string | null, end: string | null, today: string): 
 const getPlace = cache(fetchPlace);
 
 /**
- * 브라우저 탭·방문 기록·공유할 때의 제목을 곳 이름으로 한다. 전에는 모든 상세가 '나들이랑'이라 구별되지 않았다.
+ * 브라우저 탭·방문 기록·공유할 때의 제목을 곳 이름으로, 설명을 종류·지역·일정으로 한다. 전에는 모든 상세가 '나들이랑'이라 구별되지 않았다.
  * 값은 화면이 쓰는 것과 같은 요청(getPlace, React cache)을 함께 써서 서버에 한 번만 묻는다.
  */
 export async function generateMetadata(props: PageProps<"/places/[id]">): Promise<Metadata> {
@@ -205,7 +205,14 @@ export async function generateMetadata(props: PageProps<"/places/[id]">): Promis
   if (!/^\d{1,12}$/.test(id)) return {};
   const detail = await getPlace(Number(id));
   if (!detail || detail === "missing" || !detail.card.title) return {};
-  return { title: `${detail.card.title} · 나들이랑` };
+  const { card } = detail;
+  const title = `${card.title} · 나들이랑`;
+  // 설명은 화면 제목 아래 줄과 같은 값이다: 종류 · 지역, 일정이 하나로 확인됐으면 일정까지.
+  const schedule = card.scheduleConflict ? null : scheduleLine(card.startDate, card.endDate, seoulToday());
+  const description = [KIND_NAMES[card.kind], whereText(card), schedule].filter(Boolean).join(" · ");
+  // 메신저의 링크 미리 보기(Open Graph)에도 같은 제목과 설명을 준다.
+  // 사진은 넣지 않는다. 미리 보기를 만드는 쪽이 사진 파일을 제 서버에 담아 두기 때문이다(사진은 저장하지 않는다는 규칙).
+  return { title, description, openGraph: { title, description, siteName: "나들이랑", locale: "ko_KR", type: "website" } };
 }
 
 export default function PlacePage(props: PageProps<"/places/[id]">) {
