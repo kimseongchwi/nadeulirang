@@ -81,6 +81,11 @@ public class PlaceQueries {
 	public record SourceValue(String source, String sourceName, String title, String addr1, String addr2, String tel, LocalDate startDate,
 			LocalDate endDate, boolean scheduleConflict, String feeText, String feeStatus, BigDecimal feeAmount, boolean feeConflict,
 			LocalDateTime sourceModified, OffsetDateTime fetchedAt, boolean stale, Extras extras) {
+
+		SourceValue withExtras(Extras extras) {
+			return new SourceValue(source, sourceName, title, addr1, addr2, tel, startDate, endDate, scheduleConflict, feeText, feeStatus,
+					feeAmount, feeConflict, sourceModified, fetchedAt, stale, extras);
+		}
 	}
 
 	public record Detail(Card card, BigDecimal longitude, BigDecimal latitude, String tel, boolean hidden, OffsetDateTime lastFetchedAt,
@@ -204,19 +209,29 @@ public class PlaceQueries {
 						detail.lastFetchedAt(), sources(id, detail.card().kind(), now)));
 	}
 
+	/**
+	 * 원천별 값. 원문에서 꺼내는 값(extras)은 이 조회가 끝난 뒤에 따로 읽는다(2026-12-24).
+	 *
+	 * 문제: 행을 읽는 도중에 원문을 읽는 조회를 또 열면 요청 하나가 DB 연결을 둘 쥔다. 상세를 10곳 넘게 한꺼번에 열면
+	 *       모두 첫 연결을 쥔 채 둘째 연결을 기다려(연결은 10개) 30초 뒤 500으로 끝났다.
+	 * 흐름: 행을 모두 읽어 연결을 돌려준 다음, 행마다 원문을 읽는다. 한 요청은 한 번에 연결 하나만 쓴다.
+	 */
 	private List<SourceValue> sources(long placeId, Kind kind, OffsetDateTime now) {
+		record Row(SourceValue value, String sourceId) {
+		}
 		// TourAPI를 먼저 보여 준다.
-		return jdbc.sql("""
+		List<Row> rows = jdbc.sql("""
 				select *, greatest(list_fetched_at, detail_fetched_at) as fetched_at from source_item
 				where place_id = :placeId order by (source <> 'TOURAPI'), id""").param("placeId", placeId).query((rs, rowNum) -> {
 			OffsetDateTime fetchedAt = rs.getObject("fetched_at", OffsetDateTime.class);
-			return new SourceValue(rs.getString("source"), SOURCE_NAMES.getOrDefault(rs.getString("source"), rs.getString("source")),
+			return new Row(new SourceValue(rs.getString("source"), SOURCE_NAMES.getOrDefault(rs.getString("source"), rs.getString("source")),
 					rs.getString("title"), rs.getString("addr1"), rs.getString("addr2"), tel(rs.getString("tel")),
 					rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class),
 					rs.getBoolean("schedule_conflict"), Texts.plain(rs.getString("fee_text")), rs.getString("fee_status"),
 					rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), rs.getObject("source_modified", LocalDateTime.class),
-					fetchedAt, Freshness.stale(kind, fetchedAt, now), extras(rs.getString("source"), rs.getString("source_id")));
+					fetchedAt, Freshness.stale(kind, fetchedAt, now), null), rs.getString("source_id"));
 		}).list();
+		return rows.stream().map(row -> row.value().withExtras(extras(row.value().source(), row.sourceId()))).toList();
 	}
 
 	/**

@@ -167,6 +167,17 @@ class ExtrasTest {
 	// ---- 표준데이터 ----
 
 	@Test
+	void 소개에_엑셀_오류_글자만_있으면_소개가_없는_것으로_본다() {
+		// 한국족보박물관 등 7곳: 원천 파일에서 수식 오류가 그대로 넘어왔다.
+		Extras broken = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+				{"fcltyIntrcn": "NAME?"}"""))));
+		assertThat(broken.overview()).isNull();
+		Extras fine = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
+				{"fcltyIntrcn": "족보 전문 공립박물관"}"""))));
+		assertThat(fine.overview()).isEqualTo("족보 전문 공립박물관");
+	}
+
+	@Test
 	void 박물관_표준데이터는_평일과_공휴일_시간을_함께_적는다() {
 		Extras extras = Extras.of("MUSEUM_STD", Map.of("tn_pubr_public_museum_artgr_info_api", List.of(json("""
 				{"referenceDate": "2026-09-18", "rstdeInfo": "월(단, 공휴일인 월요일은 제외)+1월1일", "adultChrge": "2000", "yngbgsChrge": "1000",

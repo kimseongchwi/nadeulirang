@@ -80,7 +80,12 @@ public record Extras(String venue, String hours, String closed, String feeNote, 
 		String feeNote = lines(join(charge("청소년", youth), charge("어린이", child)), etc);
 		return new Extras(null, hours, Texts.commaList(StandardRows.first(rows, "rstdeInfo")), feeNote, null,
 				Texts.plusLines(StandardRows.first(rows, "trnsportInfo")), Texts.url(StandardRows.first(rows, "homepageUrl")),
-				Texts.plain(StandardRows.first(rows, "fcltyIntrcn")), List.of());
+				overview(Texts.plain(StandardRows.first(rows, "fcltyIntrcn"))), List.of());
+	}
+
+	/** 소개에 엑셀 수식 오류 글자만 넘어온 곳이 있다(NAME?). 소개가 없는 것으로 본다. */
+	private static String overview(String text) {
+		return text != null && text.matches("#?(NAME\\?|N/A|REF!|VALUE!|DIV/0!|NULL!)") ? null : text;
 	}
 
 	private static Extras festival(List<JsonNode> rows) {
