@@ -9,8 +9,7 @@ import styles from "./PlaceCard.module.css";
 /*
  * 목록 한 줄(새 시안의 목록): 64px 그림 칸, 이름(두 줄까지), '종류 · 지역', 끝나는 날과 꼬리표·요금.
  *
- * 선택: 축제·행사·전시는 요금을 모르면 '요금 미확인'이라고 적는다. 갈지 말지를 정하는 값이라서다.
- *       박물관·문화관광지는 아는 요금만 적는다. 거의 모두 미확인이라 같은 말만 되풀이돼서다. 모른다는 것은 상세가 알린다.
+ * 선택: 요금은 확인된 값(무료·금액·유료)만 적는다. 모르거나 출처마다 다른 것은 상세가 알린다.
  *       일정·지역은 모르면 '미확인', 원천끼리 다르면 '출처마다 다름'으로 적는다.
  *       사진은 원천의 주소를 그대로 <img>로 보여 준다. Next.js의 이미지 최적화(next/image)는 사진을 줄여 서버에 저장하므로
  *       '사진 파일을 저장하거나 편집하지 않는다'는 규칙에 어긋나서 쓰지 않는다. 사진이 없으면 종류 그림(Scene)이다.
@@ -77,17 +76,6 @@ function feeText(card: Card): string | null {
   return null;
 }
 
-/** 목록 카드 줄 끝에 덧붙이는 요금(" · 무료"). 모르면 적지 않고, 출처마다 다르면 그렇다고 적는다. */
-export function feeTail(card: Card): string {
-  const fee = feeText(card);
-  return fee ? ` · ${fee}` : "";
-}
-
-/** 홈의 짧은 카드에 덧붙이는 요금. 확인된 것만 적고, 미확인·출처마다 다름은 상세에서 알린다. */
-export function knownFee(card: Card): string {
-  return card.feeConflict ? "" : feeTail(card);
-}
-
 /** 홈의 짧은 카드에 적는 일정. 이미 시작했으면 끝나는 날만 적는다("12.27 (일)까지"). */
 export function untilText(card: Card, today: string): string {
   if (card.scheduleConflict) return "일정이 출처마다 다름";
@@ -116,14 +104,17 @@ export function awayText(meters: number): string {
   return meters < 100 ? "바로 근처" : `여기서 ${distanceText(meters)}`;
 }
 
-/** 요금 꼬리. 확인된 '무료'만 초록 굵은 글자다. 요금 안내 글만 있으면 '요금은 상세에서', 축제·행사·전시는 그것도 없으면 '요금 미확인'이다. */
+/**
+ * 요금 꼬리. 확인된 값만 적는다: '무료'(초록 굵은 글자), 금액, '유료'.
+ * 선택: 모르는 요금('요금 미확인')·문장으로만 있는 요금('요금은 상세에서')·'요금이 출처마다 다름'은 목록에 적지 않는다.
+ *       줄마다 같은 말이 되풀이돼 확인된 '무료'가 묻혔다. 모른다는 것과 원문은 상세가 알린다.
+ */
 export function FeeTag({ card }: { card: Card }) {
+  if (card.feeConflict) return null;
   const fee = feeText(card);
   if (fee === "무료") return <span className={styles.free}>무료</span>;
-  if (fee) return <span className={styles.fee}>{card.kind === "MUSEUM" && card.feeAmount !== null && !card.feeConflict ? `어른 ${fee}` : fee}</span>;
-  // 요금이 문장으로만 있어 금액·무료를 확정하지 못한 곳은 '미확인'이 아니라 상세에서 그 글을 보라고 적는다.
-  if (card.feeNoted) return <span className={styles.fee}>요금은 상세에서</span>;
-  return card.period === "PERMANENT" ? null : <span className={styles.fee}>요금 미확인</span>;
+  if (fee) return <span className={styles.fee}>{card.kind === "MUSEUM" && card.feeAmount !== null ? `어른 ${fee}` : fee}</span>;
+  return null;
 }
 
 /** 끝난 행사인가(끝난 날이 오늘보다 앞). */
