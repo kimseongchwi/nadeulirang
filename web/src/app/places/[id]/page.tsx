@@ -93,6 +93,22 @@ const TAG_NAMES: Record<string, string> = {
   CULTURE_INFO: "한국문화정보원",
 };
 
+/**
+ * 전화 값에서 걸 번호 하나를 꺼낸다. 하나로 정해지지 않으면 null(전화 걸기 버튼을 두지 않는다).
+ *
+ * 문제: 값이 번호 하나가 아닐 때가 있다('청주갤러리원 043-221-5985', '1899-5566 ※ 단체문의 : 02-…', '갤러리 지하').
+ *       숫자를 모두 이어 붙이면 없는 번호가 되고, 이름이 붙었다고 버튼을 빼면 번호가 있는데도 걸 수 없다.
+ * 흐름: 전화번호 모양이 정확히 하나일 때만 그 번호를 쓴다. 국제 표기(+82 (0)70-…)의 (0)은 뺀다.
+ *       번호만 있는 짧은 값('02-120')은 그대로 쓴다. '4301~2'처럼 번호가 이어지는 값은 하나로 정할 수 없어 쓰지 않는다.
+ */
+const PHONE = /\+82[\s\-‒–]*(?:\(0\))?[\s\-‒–]*\d{1,2}[\s\-‒–]\d{3,4}[\s\-‒–]\d{4}|0\d{1,2}[\s\-‒–.)]{1,2}\d{3,4}[\s\-‒–.]\d{4}|1\d{3}[\s\-‒–]\d{4}/g;
+
+function dial(text: string): string | null {
+  const found = text.match(PHONE) ?? [];
+  if (found.length === 1 && !/\d\s*[~,]\s*\d/.test(text)) return found[0].replace(/\(0\)/, "").replace(/[^\d+]/g, "");
+  return found.length === 0 && isPhone(text) ? text.replace(/[^\d+]/g, "") : null;
+}
+
 /** 견줄 때 보는 글자만 남긴다(띄어쓰기·괄호·쉼표·줄표 같은 기호는 뺀다). */
 function bare(text: string): string {
   // 표준데이터의 운영시간은 '평일·공휴일 09:00~18:00'으로 적는다. 앞말을 빼야 '09:00~18:00 (매표 마감 17:30)'과 같은 값으로 본다.
@@ -203,7 +219,9 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const overviews = agreed(collect(sources, (s) => s.extras.overview), false);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
   const platform = await readPlatform();
-  const phone = tels.length === 1 && isPhone(tels[0].text) ? tels[0].text : null;
+  // 걸 번호가 하나로 정해질 때만 전화 걸기 버튼을 둔다. 값은 원문 그대로 보인다.
+  const call = tels.length === 1 ? dial(tels[0].text) : null;
+  const phone = call ? tels[0].text : null;
   const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
   const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
@@ -328,7 +346,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
                 {address.map((value) => (
                   <p key={value.text} className={styles.small}>
                     {value.text}
-                    {address.length > 1 && <Tags sources={value.sources} />}
+                    {tagged(address) && <Tags sources={value.sources} />}
                   </p>
                 ))}
               </>
@@ -358,7 +376,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             {overviews.map((overview) => (
               <div key={overview.text} className={styles.overview}>
                 <MoreText text={overview.text} />
-                {overviews.length > 1 && <Tags sources={overview.sources} />}
+                {tagged(overviews) && <Tags sources={overview.sources} />}
               </div>
             ))}
           </section>
@@ -378,7 +396,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
                   <dd>
                     <div className={styles.phone}>
                       <span>{phone}</span>
-                      <a className={styles.call} href={`tel:${phone.replace(/[^\d+]/g, "")}`} aria-label={`${phone} 전화 걸기`}>
+                      <a className={styles.call} href={`tel:${call}`} aria-label={`${phone} 전화 걸기`}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
                         </svg>
@@ -414,7 +432,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
             {unknown && <li>‘미확인’은 공공데이터에 없거나 아직 받지 못한 정보예요.</li>}
           </ul>
           <Link href="/more/sources" className={styles.source}>
-            출처 · {sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName).join(", ")} · 마지막 확인{" "}
+            출처 · {[...new Set(sources.map((s) => SHORT_NAMES[s.source] ?? s.sourceName))].join(", ")} · 마지막 확인{" "}
             {fetched ? fetched.replaceAll("-", ".") : "미확인"} ›
           </Link>
           {/* 정보가 달라요: 문의 창을 연다. 메일 앱을 열면 이 곳의 이름과 번호가 채워진다(components/Contact.tsx). 문의 주소가 없으면 숨긴다. */}
@@ -502,9 +520,14 @@ function Values({ values }: { values: Value[] }) {
   return values.map((value) => (
     <p key={value.text} className={styles.value}>
       {value.text}
-      {values.length > 1 && <Tags sources={value.sources} />}
+      {tagged(values) && <Tags sources={value.sources} />}
     </p>
   ));
+}
+
+/** 꼬리표를 달 것인가. 값이 둘 이상이고 낸 곳도 서로 달라야 한다(같은 원천의 두 행이 묶인 곳은 꼬리표가 모두 같아 구별이 안 된다). */
+function tagged(values: Value[]): boolean {
+  return values.length > 1 && new Set(values.flatMap((value) => value.sources)).size > 1;
 }
 
 function Tags({ sources }: { sources: string[] }) {

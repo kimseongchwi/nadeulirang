@@ -121,6 +121,7 @@ public class SourceLinker {
 	/**
 	 * 검토 파일대로 묶는다. 표준 대상마다 있어야 할 place를 정하고, 지금과 다르면 옮긴다.
 	 * '같음'이면 TourAPI 대상의 place, 아니면 혼자 쓰는 place다(다른 원천과 묶여 있었다면 새 place를 만들어 푼다).
+	 * 둘째 칸이 '=표준 source_id'인 '같음'은 같은 표준 원천의 그 행이 있는 place로 옮긴다(2026-12-24 결정). 기준이 되는 행은 다른 줄에 적지 않는다.
 	 */
 	@Transactional
 	public Applied apply(Pairing pairing) {
@@ -143,7 +144,9 @@ public class SourceLinker {
 		for (SourceItem standard : store.items(standardSource)) {
 			long current = store.placeId(standardSource, standard.sourceId()).orElseThrow();
 			String tourId = sameAs.remove(standard.sourceId());
-			Optional<Long> target = tourId == null ? Optional.empty() : store.placeId(TOUR, tourId);
+			// 둘째 칸이 '='로 시작하면 TourAPI가 아니라 같은 표준 원천의 다른 행과 같은 곳이다(같은 시설을 기관마다 한 행씩 올린 경우).
+			Optional<Long> target = tourId == null ? Optional.empty()
+					: tourId.startsWith("=") ? store.placeId(standardSource, tourId.substring(1)) : store.placeId(TOUR, tourId);
 			if (tourId != null && target.isEmpty()) {
 				missing++;
 			}
