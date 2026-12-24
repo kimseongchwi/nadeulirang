@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -52,6 +53,8 @@ type Query = { [key: string]: string | string[] | undefined };
 function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
+
+export const metadata: Metadata = { title: "검색 · 나들이랑" };
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (

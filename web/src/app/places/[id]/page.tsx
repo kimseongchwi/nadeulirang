@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { io } from "next/cache";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -194,6 +195,18 @@ function scheduleLine(start: string | null, end: string | null, today: string): 
 
 /** 한 요청 안에서 같은 곳을 두 번 받지 않도록 결과를 나눠 쓴다(React cache). */
 const getPlace = cache(fetchPlace);
+
+/**
+ * 브라우저 탭·방문 기록·공유할 때의 제목을 곳 이름으로 한다. 전에는 모든 상세가 '나들이랑'이라 구별되지 않았다.
+ * 값은 화면이 쓰는 것과 같은 요청(getPlace, React cache)을 함께 써서 서버에 한 번만 묻는다.
+ */
+export async function generateMetadata(props: PageProps<"/places/[id]">): Promise<Metadata> {
+  const { id } = await props.params;
+  if (!/^\d{1,12}$/.test(id)) return {};
+  const detail = await getPlace(Number(id));
+  if (!detail || detail === "missing" || !detail.card.title) return {};
+  return { title: `${detail.card.title} · 나들이랑` };
+}
 
 export default function PlacePage(props: PageProps<"/places/[id]">) {
   return (

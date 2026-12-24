@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Dri } from "@/components/Scene";
@@ -32,6 +33,8 @@ const ICONS = {
   license: "M9 8l-4 4 4 4M15 8l4 4-4 4",
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
 };
+
+export const metadata: Metadata = { title: "더보기 · 나들이랑" };
 
 export default function MorePage() {
   const contact = mailto("[나들이랑] 문의");
