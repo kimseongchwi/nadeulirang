@@ -26,7 +26,8 @@ const subscribe = () => () => {};
 const HELLO: Record<Time, [string, string]> = {
   day: ["오늘은 어디로", "나들이 갈까요?"],
   evening: ["저녁 나들이는", "어디로 갈까요?"],
-  night: ["내일은 어디로", "나들이 갈까요?"],
+  // 밤에도 아래 목록은 오늘 것이라 '내일은'이라고 하지 않는다(2026-12-24 결정).
+  night: ["다음엔 어디로", "나들이 갈까요?"],
 };
 
 export function HomeHero({ dateText, near, children }: { dateText: string; near: boolean; children: ReactNode }) {
