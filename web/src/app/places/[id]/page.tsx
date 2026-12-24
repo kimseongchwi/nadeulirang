@@ -150,6 +150,21 @@ function agreed(values: Value[], conflict: boolean): Value[] {
   return [{ text: longest.text, sources: [...new Set(values.flatMap((value) => value.sources))] }];
 }
 
+/**
+ * 홈페이지 주소가 출처마다 http·https, www, 뒤쪽 경로만 다르면 같은 사이트다. 하나만 보인다(https를 먼저, 없으면 먼저 온 것).
+ * 사이트가 다르면(구청 홈페이지와 축제 홈페이지 등) 지금처럼 모두 보인다.
+ */
+function sameSites(pages: Value[]): Value[] {
+  const site = (url: string) => url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[/?#]/)[0].toLowerCase();
+  const kept: Value[] = [];
+  for (const page of pages) {
+    const index = kept.findIndex((other) => site(other.text) === site(page.text));
+    if (index < 0) kept.push(page);
+    else if (!/^https:/i.test(kept[index].text) && /^https:/i.test(page.text)) kept[index] = page;
+  }
+  return kept;
+}
+
 /** 요금을 금액으로 보지 않는 기준(서버 Fees.IMPLAUSIBLE과 같다, docs/data.md '요금 상태'). */
 const IMPLAUSIBLE_FEE = 100_000;
 
@@ -214,7 +229,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const feeNotes = collect(sources, (s) => s.extras.feeNote);
   const schedules = agreed(collect(sources, (s) => scheduleLine(s.startDate, s.endDate, today)), card.scheduleConflict);
   const tels = collect(sources, (s) => s.tel);
-  const homepages = collect(sources, (s) => s.extras.homepage);
+  const homepages = sameSites(collect(sources, (s) => s.extras.homepage));
   // 소개는 사실 값이 아니라 설명 글이라, 원천마다 있어도 가장 자세한 글 하나만 보인다.
   const overviews = agreed(collect(sources, (s) => s.extras.overview), false);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
@@ -240,7 +255,8 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const closed = agreed(collect(sources, (s) => s.extras.closed), false);
   const venues = collect(sources, (s) => s.extras.venue);
   const parking = collect(sources, (s) => s.extras.parking);
-  const transit = collect(sources, (s) => s.extras.transit);
+  // 교통 안내도 운영시간처럼 문장이라 가장 자세한 글 하나만 보인다.
+  const transit = agreed(collect(sources, (s) => s.extras.transit), false);
   const period = periodText(card);
   // 늘 여는 곳의 짧은 운영시간 하나는 핵심 카드의 '언제'에 둔다. 휴무도 하나면 그 아래에 붙인다.
   // 운영시간은 모르거나 짧은 값 하나일 때 핵심 칸에 둔다. 길거나 출처마다 다르면 이용 정보의 줄에 둔다.
