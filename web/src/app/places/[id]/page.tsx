@@ -14,7 +14,7 @@ import { PhotoStrip } from "@/components/PhotoStrip";
 import { LoadFailed } from "@/components/Retry";
 import { AdSlot } from "@/components/AdSlot";
 import { ArtCard } from "@/components/ArtCard";
-import { KIND_NAMES, whereText } from "@/components/PlaceCard";
+import { KIND_NAMES, closedByName, whereText } from "@/components/PlaceCard";
 import { Scene, scenePicks } from "@/components/Scene";
 import { DetailSkeleton } from "@/components/Skeleton";
 import { CONTACT_EMAIL, mailto } from "@/lib/contact";
@@ -257,7 +257,9 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   // 상태 꼬리표: 일주일 안에 끝나면 마감 임박이다.
   const left = dated && card.endDate && !card.scheduleConflict ? daysBetween(today, card.endDate) : null;
   const status = !dated
-    ? { text: "상시 운영", tone: styles.chipAlways }
+    ? closedByName(card.title)
+      ? { text: "휴관", tone: styles.chipEnded }
+      : { text: "상시 운영", tone: styles.chipAlways }
     : card.period === "ENDED"
       ? { text: "종료", tone: styles.chipEnded }
       : badge

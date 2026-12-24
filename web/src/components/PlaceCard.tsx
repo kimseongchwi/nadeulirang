@@ -50,8 +50,16 @@ export function kindStyle(kind: Kind): CSSProperties {
   return { "--kind": `var(--kind-${tone})`, "--kind-soft": `var(--kind-${tone}-soft)` } as CSSProperties;
 }
 
+/**
+ * 원천이 이름에 휴관이라고 적어 둔 곳인가('SOS박물관 / 휴관', '…산악박물관(휴관중)', 2026-12-24).
+ * 그런 곳에 '상시 운영'을 달면 이름과 어긋난다. 언제까지 쉬는지는 원천이 알려 주지 않아 '휴관'이라고만 적는다.
+ */
+export function closedByName(title: string | null): boolean {
+  return title !== null && /휴관/.test(title);
+}
+
 function whenText(card: Card): string {
-  if (card.period === "PERMANENT") return "상시 운영";
+  if (card.period === "PERMANENT") return closedByName(card.title) ? "휴관" : "상시 운영";
   if (card.scheduleConflict) return "일정이 출처마다 다름";
   if (!card.startDate || !card.endDate) return "일정 미확인";
   return dateRange(card.startDate, card.endDate);
@@ -154,7 +162,7 @@ export function PlaceCard({ card, today, pick }: { card: Card; today: string; pi
         </p>
         <div className={styles.line}>
           {permanent ? (
-            <span className={styles.always}>상시 운영</span>
+            closedByName(card.title) ? <span className={styles.endedTag}>휴관</span> : <span className={styles.always}>상시 운영</span>
           ) : (
             <span className={styles.when}>{ended ? `${whenText(card)}에 끝났어요` : untilText(card, today)}</span>
           )}

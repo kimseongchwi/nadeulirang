@@ -124,8 +124,8 @@ export function SearchControls({ today, state, regions, count }: Props) {
               type="search"
               value={text}
               maxLength={MAX_Q}
-              placeholder="이름으로 찾아보세요"
-              aria-label="이름으로 검색"
+              placeholder="이름이나 동네로 찾아보세요"
+              aria-label="이름이나 동네로 검색"
               enterKeyHint="search"
               className={styles.input}
               onChange={(event) => setText(event.target.value)}

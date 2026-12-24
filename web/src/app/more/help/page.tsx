@@ -20,7 +20,7 @@ const TOPICS: { title: string; icon: string; lines: string[] }[] = [
     icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     lines: [
       "홈: 오늘 갈 만한 곳을 골라 보여 드려요.",
-      "검색: 이름이나 조건으로 찾아요.",
+      "검색: 이름이나 동네 이름, 조건으로 찾아요.",
       "북마크: 담아 둔 곳이 모여 있어요.",
       "더보기: 설정과 도움말, 앱 정보가 있어요.",
     ],

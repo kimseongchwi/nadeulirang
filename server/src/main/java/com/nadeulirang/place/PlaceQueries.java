@@ -46,6 +46,9 @@ public class PlaceQueries {
 		ENDING, STARTING, NAME, NEAR, LATEST, DAILY
 	}
 
+	/** 검색어가 이름에 들어 있는가. */
+	private static final String NAME_MATCH = "replace(title, ' ', '') ilike :q escape '\\'";
+
 	/**
 	 * 요금 안내 글이 있는가. 원천의 요금이 문장이라 금액·무료를 확정하지 못했어도(UNKNOWN) 읽을 글은 있는 곳이다.
 	 * 목록이 '요금 미확인' 대신 '요금은 상세에서'로 적게 한다. 문장을 해석하지 않고, 숫자나 '무료'·'유료'·'상이'·'별도'가 들어 있는지만 본다
@@ -127,8 +130,8 @@ public class PlaceQueries {
 			where.append(" and fee_status = 'FREE' and not fee_conflict");
 		}
 		if (search.q() != null) {
-			// 띄어쓰기를 빼고 견준다. %와 _는 글자 그대로 찾는다.
-			where.append(" and replace(title, ' ', '') ilike :q escape '\\'");
+			// 이름과 주소에서 찾는다(2026-12-24 결정: '용산구', '경주'처럼 동네 이름으로도 찾는다). 띄어쓰기를 빼고 견주고, %와 _는 글자 그대로 찾는다.
+			where.append(" and (" + NAME_MATCH + " or replace(coalesce(addr1, ''), ' ', '') ilike :q escape '\\')");
 			params.put("q", "%" + search.q().replace(" ", "").replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
 		}
 		String permanent = "kind in ('MUSEUM', 'CULTURAL_SITE')";
@@ -173,6 +176,10 @@ public class PlaceQueries {
 			// 곧 끝나는 순. 기간이 있는 것이 먼저, 늘 여는 곳과 날짜를 모르는 것은 뒤에 이름순이다.
 			case ENDING -> "end_date nulls last, title, id";
 		};
+		if (search.q() != null) {
+			// 이름이 맞는 곳을 먼저 보인다. 주소만 맞는 곳이 이름으로 찾던 결과를 밀어내지 않게 한다.
+			order = "(" + NAME_MATCH + ") desc, " + order;
+		}
 		int total = jdbc.sql("select count(*) from place " + where).params(params).query(Integer.class).single();
 		params.put("limit", search.limit());
 		params.put("offset", search.offset());

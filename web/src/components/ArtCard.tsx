@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Card } from "@/lib/api";
 import { remainingBadge } from "@/lib/dates";
-import { Art, FeeTag, KIND_NAMES, awayText, untilText, whereText } from "./PlaceCard";
+import { Art, FeeTag, KIND_NAMES, awayText, closedByName, untilText, whereText } from "./PlaceCard";
 import styles from "./ArtCard.module.css";
 
 /*
@@ -21,7 +21,7 @@ export function ArtCard({ card, today, wide = false, pick }: { card: Card; today
         <p className={`${styles.title} title-font`}>{card.title ?? "이름 미확인"}</p>
         {permanent ? (
           <p className={styles.tags}>
-            <span className={styles.always}>상시 운영</span>
+            <span className={closedByName(card.title) ? styles.closed : styles.always}>{closedByName(card.title) ? "휴관" : "상시 운영"}</span>
           </p>
         ) : (
           <p className={styles.when}>

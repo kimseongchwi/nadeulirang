@@ -58,12 +58,19 @@
   font-weight: 700;
 }
 
-.always {
+.always,
+.closed {
   display: inline-block;
   font-size: 0.8125rem;
   padding: 2px 9px;
   border-radius: 10px;
   background: var(--tint-3);
+}
+
+/* 이름에 휴관이라고 적힌 곳: '종료'와 같은 회색이다. */
+.closed {
+  background: var(--surface-2);
+  color: var(--ink-2);
 }
 
 .where,
