@@ -88,11 +88,11 @@ export function dateRange(from: string, to: string): string {
  * 한 달 넘게 남은 것에는 붙이지 않는다(노란 꼬리표는 조금만 쓴다).
  */
 /**
- * 1년 넘게 이어지는 일정인가. 원천이 상설 전시의 끝을 연말(12.31)로 적어 두는 일이 많아(2020년에 시작한 전시도 있다),
+ * 한 해 내내(1.1~12.31, 364일) 또는 그보다 길게 이어지는 일정인가. 원천이 상설 전시의 끝을 연말(12.31)로 적어 두는 일이 많아(2020년에 시작한 전시도 있다),
  * 이런 곳에는 '8일 남음'·'마감 임박'을 달지 않는다. 날짜는 원천 값 그대로 보인다(2026-12-23 결정).
  */
 export function isLongRun(start: string | null, end: string | null): boolean {
-  return start !== null && end !== null && daysBetween(start, end) > 365;
+  return start !== null && end !== null && daysBetween(start, end) >= 364;
 }
 
 export function remainingBadge(

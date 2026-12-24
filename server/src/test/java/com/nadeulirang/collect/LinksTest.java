@@ -100,6 +100,23 @@ class LinksTest {
 	// ---- 묶인 뒤의 충돌 ----
 
 	@Test
+	void 시도_이름만_다르거나_뒤에_장소_이름이_붙은_주소는_같은_주소다() {
+		// 함평 겨울빛축제: TourAPI는 새 시도 이름과 장소 이름까지, 표준데이터는 옛 시도 이름으로 적는다(2026-12-23 결정).
+		assertThat(Links.sameAddress("전남광주통합특별시 함평군 함평읍 곤재로 27 함평엑스포공원 및 읍 시가지 일원", "전라남도 함평군 함평읍 곤재로 27")).isTrue();
+		assertThat(Links.sameAddress("광주광역시 동구 백서로 160(학동)", "전남광주통합특별시 동구 백서로 160 (학동)")).isTrue();
+		assertThat(Links.sameAddress("전라북도 순창군 순창읍 장류로 43", "전북특별자치도 순창군 순창읍 장류로 43")).isTrue();
+		assertThat(Links.sameAddress("세종특별시 전의면 금사길75", "세종특별자치시 전의면 금사길 75")).isTrue();
+		assertThat(Links.sameAddress("인천광역시 미추홀구 매소홀로 618", "인천광역시 미추홀구 매소홀로 618 문학경기장")).isTrue();
+		// 건물 번호가 다르면 다른 주소다. 번호 뒤에 숫자나 '-'가 이어지는 것은 장소 이름이 아니다.
+		assertThat(Links.sameAddress("강원특별자치도 화천군 화천읍 산천어길 13", "강원특별자치도 화천군 화천읍 산천어길 137")).isFalse();
+		assertThat(Links.sameAddress("서울특별시 중구 대동로 1", "서울특별시 중구 대동로 1-2")).isFalse();
+		assertThat(Links.sameAddress("부산광역시 동래구 복천로 63(복천동)", "부산광역시 동래구 복천로 66 (복천동)")).isFalse();
+		// 시도가 다르면 다른 주소다. 구 이름이 다른 것도 그대로 다르다.
+		assertThat(Links.sameAddress("경기도 광주시 중앙로 1", "전남광주통합특별시 광주시 중앙로 1")).isFalse();
+		assertThat(Links.sameAddress("인천광역시 제물포구 차이나타운로 56-14", "인천광역시 중구 차이나타운로 56-14")).isFalse();
+	}
+
+	@Test
 	void 묶인_두_원천의_요금과_주소가_다르면_고르지_않고_충돌로_둔다() {
 		// 클레이아크 김해미술관: 표준은 성인 1,000원·분청로 21, TourAPI는 큐빅하우스 3,000원·분청로 25다.
 		Member tour = new Member("TOURAPI", item("클레이아크 김해미술관", "경상남도 김해시 진례면 분청로 25",

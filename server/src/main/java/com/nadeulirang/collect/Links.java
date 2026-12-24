@@ -114,11 +114,37 @@ public final class Links {
 	 */
 	public static Conflict conflict(List<Member> members) {
 		boolean fee = fee(members).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
-		long addresses = members.stream().map(m -> Identity.normalize(m.item().addr1())).filter(a -> !a.isEmpty()).distinct().count();
+		// 서로 같은 주소로 볼 수 없는 것이 하나라도 있으면 충돌이다.
+		List<String> addresses = members.stream().map(m -> m.item().addr1()).filter(a -> a != null && !a.isBlank()).toList();
+		boolean address = addresses.stream().anyMatch(a -> !sameAddress(a, addresses.get(0)));
 		// 일정: 날짜를 준 원천끼리 시작일·종료일이 다르면 충돌이다(docs/data.md 날짜: 서로 다른 쌍이 둘 이상이면 미확인).
 		long schedules = members.stream().map(Member::item).filter(i -> i.startDate() != null && i.endDate() != null)
 				.map(i -> i.startDate() + "~" + i.endDate()).distinct().count();
-		return new Conflict(fee, addresses > 1, schedules > 1 || members.stream().anyMatch(m -> m.item().scheduleConflict()));
+		return new Conflict(fee, address, schedules > 1 || members.stream().anyMatch(m -> m.item().scheduleConflict()));
+	}
+
+	/**
+	 * 같은 주소인가(2026-12-23 결정). 괄호·공백을 지우고 견주되, 두 가지는 다르다고 하지 않는다.
+	 * ① 시도 이름의 표기: 원천마다 옛 이름과 새 이름을 섞어 쓴다(전라남도·광주광역시와 전남광주통합특별시, 전라북도와 전북특별자치도).
+	 *    첫 단어를 지역 코드로 바꿔 견준다(Regions).
+	 * ② 주소 뒤에 붙은 장소 이름: "…곤재로 27 함평엑스포공원 및 읍 시가지 일원". 한쪽이 다른 쪽으로 시작하고 이어지는 글자가
+	 *    숫자나 '-'가 아닐 때만이다("대동로 1"과 "대동로 11", "대동로 1-2"는 다르다).
+	 */
+	public static boolean sameAddress(String a, String b) {
+		String x = addressKey(a);
+		String y = addressKey(b);
+		String shorter = x.length() <= y.length() ? x : y;
+		String longer = x.length() <= y.length() ? y : x;
+		if (!longer.startsWith(shorter)) {
+			return false;
+		}
+		return longer.length() == shorter.length() || !"0123456789-".contains(longer.substring(shorter.length(), shorter.length() + 1));
+	}
+
+	private static String addressKey(String address) {
+		String[] words = address.trim().split("\\s+", 2);
+		String code = Regions.of(null, words[0]);
+		return Identity.normalize(code == null ? address : code + " " + (words.length > 1 ? words[1] : ""));
 	}
 
 	/** 묶인 원천들의 요금 원문을 함께 견준 결과. 카드 값(PlaceSummary)도 이것을 쓴다. */

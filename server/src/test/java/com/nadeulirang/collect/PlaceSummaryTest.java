@@ -161,12 +161,17 @@ class PlaceSummaryTest {
 	}
 
 	@Test
-	void 주소가_서로_다르면_대표_주소를_두되_충돌로_표시한다() {
+	void 주소는_대표_하나를_두고_정말_다를_때만_충돌로_표시한다() {
 		PlaceSummary card = PlaceSummary.of(List.of(tour(place(item(Kind.FESTIVAL, "축제"), "12", "전남광주통합특별시 함평군 함평읍 곤재로 27", null, null)),
 				new Entry("FESTIVAL_STD", place(item(Kind.FESTIVAL, "축제"), null, "전라남도 함평군 함평읍 곤재로 27 엑스포공원", null, null), false)));
 		assertThat(card.addr1()).isEqualTo("전남광주통합특별시 함평군 함평읍 곤재로 27");
-		assertThat(card.addressConflict()).isTrue();
+		// 시도 이름 표기와 뒤에 붙은 장소 이름만 다른 주소는 같은 주소다(2026-12-23 결정, Links.sameAddress).
+		assertThat(card.addressConflict()).isFalse();
 		assertThat(card.region()).isEqualTo("12");
+		// 건물 번호가 다르면 충돌이다.
+		PlaceSummary other = PlaceSummary.of(List.of(tour(place(item(Kind.FESTIVAL, "축제"), "12", "전남광주통합특별시 함평군 함평읍 곤재로 27", null, null)),
+				new Entry("FESTIVAL_STD", place(item(Kind.FESTIVAL, "축제"), null, "전라남도 함평군 함평읍 곤재로 31", null, null), false)));
+		assertThat(other.addressConflict()).isTrue();
 	}
 
 	@Test
