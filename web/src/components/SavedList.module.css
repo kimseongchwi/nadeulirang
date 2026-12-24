@@ -122,12 +122,6 @@
   line-height: 1.75rem;
 }
 
-.emptyText {
-  margin-top: 6px;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-
 .primaryButton {
   margin-top: 20px;
   min-height: 56px;

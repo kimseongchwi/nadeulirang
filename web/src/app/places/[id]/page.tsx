@@ -6,7 +6,7 @@ import { Suspense, cache, type ReactNode } from "react";
 import { BackButton } from "@/components/BackButton";
 import { DistanceFromMe } from "@/components/DistanceFromMe";
 import { DetailBarSpace } from "@/components/DetailBarSpace";
-import { NaverDirections, type Platform } from "@/components/NaverDirections";
+import { Directions, type Platform } from "@/components/Directions";
 import { CopyAddress, ShareButton } from "@/components/PlaceActions";
 import { SaveButton } from "@/components/SaveButton";
 import { MoreText } from "@/components/MoreText";
@@ -29,7 +29,7 @@ import styles from "./page.module.css";
  * 모양(새 시안 '그림으로'): 맨 위는 사진(없으면 종류 그림)이고 그 위에 뒤로·공유·북마크 둥근 버튼을 올린다.
  *       → '종류 · 지역'과 상태 꼬리표(마감 임박·진행 중·상시 운영·종료), 이름 → 주의할 것이 있을 때만 주황 칸
  *       → 핵심 칸(언제·어디는 한 줄 전체, 요금·운영시간은 짧으면 반 칸씩) → 소개 → 이용 정보 카드(나머지)
- *       → ※를 단 작은 글과 출처 한 줄 → 근처에 가볼 곳(그림 카드 둘) → 아래에 붙는 주 버튼 하나(네이버 지도로 길찾기).
+ *       → ※를 단 작은 글과 출처 한 줄 → 근처에 가볼 곳(그림 카드 둘) → 아래에 붙는 주 버튼 하나(길찾기, 누르면 지도 고르기 창).
  *
  * 흐름: 주소의 번호 → Next.js 서버가 Spring 서버의 /api/places/{id}를 부른다 → 원천별 값(sources)을 줄마다 모아 보여 준다.
  * 선택: 같은 말을 두 번 하지 않는다. 날짜와 요금은 핵심 카드에만 두고 꼬리표로 되풀이하지 않는다.
@@ -38,7 +38,7 @@ import styles from "./page.module.css";
  *       모르는 운영시간·휴무·요금은 따로 떼지 않고 값이 있을 때와 같은 자리에 '미확인'이라고 적는다. 그 뜻은 아래 ※ 한 줄이 알린다.
  *       원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
- *       아래 버튼은 늘 네이버 지도다. 휴대폰(Android·iOS)은 앱을, PC는 웹을 새 탭으로 연다. PC이거나 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 네이버 지도에서 찾는다.
+ *       아래 버튼은 지도 고르기 창을 연다(네이버 지도·카카오맵·구글 지도, Android는 다른 지도 앱도, components/Directions). 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 지도에서 찾는다.
  *       기기는 요청의 User-Agent로 가른다(어느 쪽도 아니면 PC로 본다).
  *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때)만 보인다(기획서 2장 '값이 없을 때'). 공유는 늘 보인다.
  *       아래 막대는 하단 탭 바로 위에 붙고, 보이는 동안 화면 아래를 그만큼 더 비운다(`DetailBarSpace`). 불러오지 못했거나 없는 곳이면 막대가 없어 하단 탭이 그대로 보인다.
@@ -74,7 +74,7 @@ function isShort(text: string): boolean {
   return text.length <= 60 && text.split("\n").length <= 2;
 }
 
-/** 네이버 지도 앱을 열 수 있는 휴대폰인가, PC인가. 요청의 User-Agent로 가른다. */
+/** 지도 앱을 열 수 있는 휴대폰인가, PC인가. 요청의 User-Agent로 가른다. */
 async function readPlatform(): Promise<Platform> {
   const agent = (await headers()).get("user-agent") ?? "";
   if (/Android/i.test(agent)) return "android";
@@ -225,12 +225,11 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
   const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
-  // 길찾기 목적지. 주소가 출처마다 다르거나 좌표가 없으면 고르지 않고 네이버 지도에서 찾는다. PC도 찾기만 연다.
-  const target =
-    platform !== "web" &&
+  // 길찾기 목적지. 주소가 출처마다 다르거나 좌표가 없으면 고르지 않고 지도에서 주소나 이름으로 찾는다.
+  const destination =
     detail.latitude !== null && detail.longitude !== null && !card.addressConflict
       ? { latitude: detail.latitude, longitude: detail.longitude }
-      : { query: knownAddress ?? name };
+      : null;
   const report = mailto(
     `[나들이랑] 정보가 달라요: ${name}`,
     `곳: ${name}\n번호: ${card.id}\n\n어떤 정보가 어떻게 다른지 적어 주세요(예: 요금, 운영시간, 일정).\n\n`,
@@ -331,7 +330,6 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className={styles.small}>전화나 공식 홈페이지가 가장 정확해요.</p>
           </div>
         )}
 
@@ -354,7 +352,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
               </>
             )}
             {card.addressConflict && address.length > 1 && (
-              <p className={styles.small}>주소가 출처마다 달라 길찾기 대신 네이버 지도에서 이름으로 찾아 드려요.</p>
+              <p className={styles.small}>주소가 출처마다 달라 길찾기 대신 지도에서 이름으로 찾아 드려요.</p>
             )}
             {knownAddress && <CopyAddress address={knownAddress} />}
           </KeyRow>
@@ -461,7 +459,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
       <div className={styles.bottomBar}>
         <DetailBarSpace />
-        <NaverDirections platform={platform} name={name} target={target} />
+        <Directions platform={platform} name={name} place={destination} query={knownAddress ?? name} />
       </div>
     </main>
   );

@@ -199,7 +199,6 @@ export function HomeControls({ today, when, region: regionCode, near, regions }:
                 </button>
               ))}
             </div>
-            <p className={sheet.hint}>달력에서 하루를 누르거나, 시작일과 종료일을 차례로 눌러 주세요.</p>
           </div>
           <Calendar
             key={opened}

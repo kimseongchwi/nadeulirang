@@ -77,9 +77,6 @@ export function SavedList() {
         <div className={styles.empty}>
           <Spot kind="empty" />
           <h2 className={`${styles.emptyTitle} title-font`}>아직 북마크한 곳이 없어요</h2>
-          <p className={styles.emptyText}>
-            마음에 드는 곳의 북마크를 누르면 여기에 모여요. 마감이 가까워지면 맨 위에서 알려 드려요.
-          </p>
           <Link href="/" className={`${styles.primaryButton} title-font`}>
             가볼 만한 곳 보기
           </Link>

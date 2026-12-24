@@ -18,7 +18,6 @@ export default function ThemePage() {
       </header>
       <div className={styles.sub}>
         <ThemePicker />
-        <p className={styles.small}>고르면 바로 바뀌고, 이 기기에만 저장돼요. 글자 크기는 휴대폰 설정을 따라가요.</p>
       </div>
     </main>
   );

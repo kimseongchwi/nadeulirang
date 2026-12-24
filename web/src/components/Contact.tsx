@@ -69,7 +69,6 @@ export function Contact({ email, href, title, hint, className, children }: Props
               주소 복사
             </button>
           </div>
-          <p className={styles.note}>메일 앱이 열리지 않으면 주소를 복사해 쓰시는 메일에서 보내 주세요.</p>
         </div>
       </dialog>
     </>
