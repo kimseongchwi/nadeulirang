@@ -42,14 +42,16 @@ public class CultureCollector {
 	private static final ObjectMapper JSON = new ObjectMapper();
 
 	private final CollectStore store;
+	private final StopSignal stop;
 	private final String key;
 
 	private int dailyLimit;
 	private long lastRequestAt;
 	private int calls;
 
-	public CultureCollector(CollectStore store, @Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
+	public CultureCollector(CollectStore store, StopSignal stop, @Value("${DATA_GO_KR_SERVICE_KEY:}") String key) {
 		this.store = store;
+		this.stop = stop;
 		this.key = key.trim();
 	}
 
@@ -70,7 +72,7 @@ public class CultureCollector {
 	 * @param dailyLimit 24시간 동안 부를 수 있는 횟수(오퍼레이션 합산)
 	 * @param force 지난 실행이 인증 오류로 끝났어도 다시 부른다(사람이 키와 기간을 확인한 뒤에 쓴다)
 	 */
-	public Result run(int listPages, int detailItems, int dailyLimit, boolean force) {
+	public synchronized Result run(int listPages, int detailItems, int dailyLimit, boolean force) {
 		this.dailyLimit = dailyLimit;
 		this.calls = 0;
 		int listRows = 0;
@@ -90,6 +92,26 @@ public class CultureCollector {
 		}
 		catch (Stop stop) {
 			return new Result(calls, listRows, details, stop.getMessage());
+		}
+	}
+
+	/**
+	 * 관리자가 고른 한 대상의 상세만 다시 받는다(호출 1회). 날수와 상관없이 받지만 24시간 상한은 지킨다.
+	 *
+	 * @return 다 받았으면 null, 아니면 까닭
+	 */
+	public synchronized String recollect(String sourceId, int dailyLimit) {
+		this.dailyLimit = dailyLimit;
+		this.calls = 0;
+		try {
+			Optional<String> last = store.lastResultCode(SOURCE);
+			if (last.isPresent() && new SourceException(last.get()).stopsSource()) {
+				throw new Stop("지난 실행이 오류 " + last.get() + "로 끝났다");
+			}
+			return collectDetail(sourceId) ? null : "상세를 받지 못했다";
+		}
+		catch (Stop stop) {
+			return stop.getMessage();
 		}
 	}
 
@@ -176,6 +198,9 @@ public class CultureCollector {
 
 	/** 예산을 확인하고, 1초 간격을 지켜 부르고, 결과가 무엇이든 호출 기록을 남긴다. */
 	private Page call(String operation, Map<String, String> params) {
+		if (stop.requested()) {
+			throw new Stop(StopSignal.REASON);
+		}
 		if (store.callsSince(SOURCE, OffsetDateTime.now().minusHours(24)) >= dailyLimit) {
 			throw new Stop("24시간 호출 상한 " + dailyLimit + "회에 닿았다");
 		}

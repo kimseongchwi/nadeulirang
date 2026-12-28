@@ -228,7 +228,14 @@ public class CollectStore {
 				.query((rs, rowNum) -> new Links.Member(rs.getString("source"), mapItem(rs, rowNum))).list();
 	}
 
+	/** 관리자가 정한 숨김은 옮겨 간 곳에도 이어진다(그곳에 정한 값이 없을 때만). 잇기로 숨긴 곳이 다시 나타나지 않게 한다. */
+	@Transactional
 	public void setPlace(String source, String sourceId, long placeId) {
+		jdbc.sql("""
+				update place t set visibility = o.visibility, visibility_at = o.visibility_at
+				from source_item i join place o on o.id = i.place_id
+				where t.id = :placeId and i.source = :source and i.source_id = :sourceId and t.visibility is null and o.visibility is not null""")
+				.param("placeId", placeId).param("source", source).param("sourceId", sourceId).update();
 		jdbc.sql("update source_item set place_id = :placeId where source = :source and source_id = :sourceId")
 				.param("placeId", placeId).param("source", source).param("sourceId", sourceId).update();
 	}
@@ -252,8 +259,19 @@ public class CollectStore {
 	 */
 	@Transactional
 	public int refreshPlaces() {
+		return refresh(null);
+	}
+
+	/** 한 곳만 다시 만든다(관리자의 재수집 뒤). */
+	@Transactional
+	public void refreshPlace(long placeId) {
+		refresh(placeId);
+	}
+
+	/** @param only 이 곳만. null이면 모두 */
+	private int refresh(Long only) {
 		Map<Long, List<PlaceSummary.Entry>> byPlace = new java.util.LinkedHashMap<>();
-		jdbc.sql("select * from source_item order by place_id, id").query((rs, rowNum) -> {
+		jdbc.sql("select * from source_item where cast(:only as bigint) is null or place_id = :only order by place_id, id").param("only", only).query((rs, rowNum) -> {
 			byPlace.computeIfAbsent(rs.getLong("place_id"), id -> new java.util.ArrayList<>())
 					.add(new PlaceSummary.Entry(rs.getString("source"), mapItem(rs, rowNum), rs.getBoolean("hidden")));
 			return null;
@@ -288,7 +306,8 @@ public class CollectStore {
 		// 신선도에 쓰는 시각: 묶인 원천 가운데 가장 최근에 성공한 조회(목록이든 상세든).
 		jdbc.sql("""
 				update place p set last_fetched_at =
-				    (select max(greatest(i.list_fetched_at, i.detail_fetched_at)) from source_item i where i.place_id = p.id)""").update();
+				    (select max(greatest(i.list_fetched_at, i.detail_fetched_at)) from source_item i where i.place_id = p.id)
+				where cast(:only as bigint) is null or p.id = :only""").param("only", only).update();
 		return byPlace.size();
 	}
 

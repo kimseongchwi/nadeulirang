@@ -57,10 +57,12 @@ public class StandardCollector {
 
 	private final StandardClient client;
 	private final CollectStore store;
+	private final StopSignal stop;
 
 	private long lastRequestAt;
 
-	public StandardCollector(StandardClient client, CollectStore store) {
+	public StandardCollector(StandardClient client, CollectStore store, StopSignal stop) {
+		this.stop = stop;
 		this.client = client;
 		this.store = store;
 	}
@@ -86,6 +88,9 @@ public class StandardCollector {
 		}
 		LocalDate today = LocalDate.now(SEOUL);
 		for (int pageNo = 1; pageNo <= listPages; pageNo++) {
+			if (stop.requested()) {
+				return new Result(calls, rows, skipped, seen.size(), StopSignal.REASON);
+			}
 			if (store.callsSince(source, OffsetDateTime.now().minusHours(24)) >= dailyLimit) {
 				return new Result(calls, rows, skipped, seen.size(), "24시간 호출 상한 " + dailyLimit + "회에 닿았다");
 			}

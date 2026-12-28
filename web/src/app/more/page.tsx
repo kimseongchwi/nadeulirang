@@ -6,12 +6,13 @@ import { ThemeName } from "@/components/Theme";
 import packageJson from "../../../package.json";
 import { CONTACT_EMAIL, mailto } from "@/lib/contact";
 import { Contact } from "@/components/Contact";
+import { AccountGroup } from "./AccountGroup";
 import { Icon } from "./Fold";
 import { Updated } from "./Updated";
 import styles from "./more.module.css";
 
 /*
- * 더보기: 설정(화면 밝기), 도움(도움말·자주 묻는 질문·문의하기), 약관(이용약관·개인정보 처리방침·오픈소스 라이선스),
+ * 더보기: 계정(로그인 또는 내 정보, 관리자는 관리자 페이지), 설정(화면 밝기), 도움(도움말·자주 묻는 질문·문의하기), 약관(이용약관·개인정보 처리방침·오픈소스 라이선스),
  *         앱 정보(데이터 출처와 업데이트 날짜·앱 버전).
  *
  * 선택: 이 화면은 어디로 갈지 고르는 목록만 둔다. 고르는 일과 읽는 일은 줄을 눌러 들어간 화면에서 한다(2026-12-22 사용자 요청).
@@ -52,6 +53,7 @@ export default function MorePage() {
         <h1 className={`${styles.title} title-font`}>더보기</h1>
       </header>
       <div className={styles.page}>
+        <AccountGroup />
         <Group title="설정">
           <MenuRow href="/more/theme" icon={ICONS.theme} label="화면 밝기" value={<ThemeName />} />
         </Group>

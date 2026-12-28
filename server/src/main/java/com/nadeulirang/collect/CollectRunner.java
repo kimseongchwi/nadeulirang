@@ -1,5 +1,7 @@
 package com.nadeulirang.collect;
 
+import java.time.Duration;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Component;
  * (scripts/collect.ps1과 scripts/link.ps1이 그렇게 부른다).
  *
  * 선택: 방문자 요청과 수집을 섞지 않으려고, 웹 서버 안의 주소가 아니라 따로 실행하는 명령으로 두었다.
+ * 관리자의 수집 시작(admin의 AdminCollect)은 같은 수집기를 웹 서버 안에서 돌린다. 둘이 겹치지 않게 CollectLock을 함께 쓴다.
  * 공개 서버에서는 예약(deploy/systemd/nadeulirang-collect.timer)이 날마다 이 명령을 부른다.
  */
 @Component
@@ -28,6 +31,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final CultureCollector culture;
 	private final SourceLinker linker;
 	private final CollectStore store;
+	private final CollectLock lock;
 	private final String linkTarget;
 	private final ConfigurableApplicationContext context;
 	private final String source;
@@ -39,7 +43,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final boolean hidden;
 	private final String key;
 
-	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker, CollectStore store,
+	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker, CollectStore store, CollectLock lock,
 			ConfigurableApplicationContext context,
 			@Value("${collect.run}") String source, @Value("${collect.link-target:museum}") String linkTarget,
 			@Value("${collect.list-pages:1000}") int listPages,
@@ -52,6 +56,7 @@ public class CollectRunner implements ApplicationRunner {
 		this.culture = culture;
 		this.linker = linker;
 		this.store = store;
+		this.lock = lock;
 		this.linkTarget = linkTarget;
 		this.context = context;
 		this.source = source;
@@ -67,7 +72,11 @@ public class CollectRunner implements ApplicationRunner {
 	@Override
 	public void run(ApplicationArguments args) {
 		int exitCode = 0;
-		try {
+		// 관리자가 화면에서 시작한 수집이 돌고 있으면 끝나기를 기다린다.
+		try (CollectLock.Held held = lock.acquire(Duration.ofMinutes(30)).orElse(null)) {
+			if (held == null) {
+				throw new IllegalStateException("다른 수집이 30분 넘게 돌고 있다");
+			}
 			switch (source) {
 				case "tourapi" -> runTourApi();
 				case "museum" -> runStandard(StandardCollector.Dataset.MUSEUM);
@@ -87,6 +96,10 @@ public class CollectRunner implements ApplicationRunner {
 				// 수집이든 잇기든 끝나면 목록 카드 값을 다시 만든다(원천 호출 없음). 조회 API는 이 값만 읽는다.
 				log.info("카드 값 다시 만들기 끝: place {}곳", store.refreshPlaces());
 			}
+		}
+		catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			exitCode = 1;
 		}
 		catch (RuntimeException e) {
 			// 예상하지 못한 오류. 메시지에 키가 섞였을 수 있어 지우고 남긴다.

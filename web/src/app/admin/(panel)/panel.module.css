@@ -1,0 +1,927 @@
+/* 관리자 목업(2026-12-28)의 값. 표가 중심이라 앱보다 글자와 간격이 작다. 760px 아래에서는 표 대신 줄 목록을 보인다. */
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.side {
+  flex: none;
+  position: sticky;
+  top: 0;
+  width: 176px;
+  height: 100dvh;
+  padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand {
+  padding: 0 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+.sideLink {
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sideLink[aria-current] {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.sideOut {
+  margin-top: auto;
+}
+
+.side form button {
+  width: 100%;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 22px 28px;
+}
+
+.main a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.bottom {
+  display: none;
+}
+
+.titleRow {
+  min-height: 34px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+.titleLeft {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.back {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.sub {
+  color: var(--ink-2);
+}
+
+.warn {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  /* hidden이면 표 머리가 위에 붙지 않는다. */
+  overflow: clip;
+}
+
+.cardHead {
+  min-height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cardHead h2 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.wide {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+
+.narrow {
+  flex: 1 1 290px;
+  min-width: 0;
+}
+
+.half {
+  flex: 1 1 400px;
+  min-width: 0;
+}
+
+.kpi {
+  margin-bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpiBox {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.kpiValue {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.kpiValue small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.info {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+
+.info > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  height: 36px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+  font-weight: 400;
+}
+
+.table thead th {
+  height: 32px;
+  border-top: 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 14px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 14px;
+}
+
+.table tbody a {
+  font-weight: 700;
+}
+
+.numbers tbody a {
+  font-weight: 400;
+}
+
+.numbers td,
+.numbers th:not(:first-child) {
+  text-align: right;
+}
+
+.lines {
+  display: none;
+}
+
+.line {
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lineText {
+  flex: 1;
+  min-width: 0;
+}
+
+.lineTitle {
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.lineSub {
+  margin-top: 1px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.empty {
+  padding: 28px 14px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.linkRow {
+  height: 36px;
+  padding: 0 10px 0 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.linkRow span:first-child {
+  flex: 1;
+}
+
+.chip {
+  flex: none;
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.chip[data-tone="bad"] {
+  background: var(--tint-1);
+}
+
+.chip[data-tone="blue"] {
+  background: var(--tint-2);
+}
+
+.chip[data-tone="good"] {
+  background: var(--tint-3);
+}
+
+.chip[data-tone="check"] {
+  background: var(--tint-4);
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button[aria-disabled] {
+  color: var(--ink-2);
+  cursor: default;
+}
+
+.bar {
+  display: block;
+  width: 120px;
+  max-width: 100%;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 6px;
+  background: var(--free);
+}
+
+.bar span[data-high] {
+  background: var(--warn);
+}
+
+.tabs {
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.main .tab {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.main .tab[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.subTabs {
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 18px;
+}
+
+.main .subTab {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  color: var(--ink-2);
+}
+
+.main .subTab[aria-current] {
+  box-shadow: inset 0 -2px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.filters {
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.search {
+  flex: 1 1 220px;
+  max-width: 340px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--ink-2);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.search input::placeholder {
+  color: var(--ink-2);
+}
+
+.select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.pager {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.compare {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.compareName {
+  display: flex;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.compareRow {
+  margin-top: 2px;
+  display: flex;
+  gap: 10px;
+}
+
+.compareRow span:first-child {
+  flex: none;
+  width: 72px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+@media (max-width: 760px) {
+  .shell {
+    display: block;
+    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+  }
+
+  .side {
+    display: none;
+  }
+
+  .main {
+    padding: 14px 12px 20px;
+  }
+
+  .bottom {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .bottomLink {
+    height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--ink-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .bottomLink span {
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bottomLink[aria-current] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .bottomLink[aria-current] span {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .kpi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kpiBox {
+    padding: 9px 10px;
+  }
+
+  .hasLines {
+    display: none;
+  }
+
+  .lines {
+    display: block;
+  }
+
+  .button,
+  .search,
+  .select,
+  .main .tab,
+  .back {
+    height: 40px;
+  }
+
+  .search input,
+  .select {
+    /* 16px보다 작으면 iPhone이 누를 때 화면을 확대한다. */
+    font-size: 1rem;
+  }
+
+  .linkRow,
+  .main .subTab {
+    height: 44px;
+  }
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.message {
+  margin-bottom: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--tint-3);
+  font-weight: 700;
+}
+
+.message[data-fail] {
+  background: var(--tint-1);
+}
+
+.under {
+  margin-top: 8px;
+  padding: 0 2px;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.filterRow > form {
+  flex: 1 1 480px;
+}
+
+.bulk {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pick {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* 휴대폰에서는 체크박스 둘레 40px를 눌러도 골라진다. */
+.pickArea {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: -4px 0 -4px -11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 340px;
+  margin: auto;
+  padding: 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: var(--dim);
+}
+
+.dialogTitle {
+  font-size: 1rem;
+}
+
+.dialogText {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+
+.dialogButtons {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.lineLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---- 마우스와 키보드 반응 ---- */
+
+/* 긴 목록을 내려도 표 머리가 남는다. */
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* 이름 링크가 줄 전체를 덮는다. 줄 안의 버튼과 체크박스는 그 위에 둔다. */
+.table tbody tr {
+  position: relative;
+}
+
+.table tbody a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.table tbody button,
+.table tbody input {
+  position: relative;
+  z-index: 1;
+}
+
+.table tbody tr:has(a:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.table tbody a:focus-visible {
+  outline: none;
+}
+
+.table tbody tr:has(input:checked),
+.line:has(input:checked) {
+  background: var(--tint-1);
+}
+
+.main :is(.line, .linkRow, .lineLink):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+:is(.sideLink, .kpiBox, .linkRow, .line, .back, .button, .tab, .subTab, .select, .search),
+.table tbody tr {
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.main .select[data-on] {
+  border-color: var(--ink);
+  font-weight: 700;
+}
+
+a.kpiBox:active,
+a.linkRow:active,
+a.line:active,
+.table tbody tr:has(a):active {
+  background: var(--surface-2);
+}
+
+.button:not(:disabled, [aria-disabled]):active {
+  transform: translateY(1px);
+}
+
+/* 손가락으로 쓰는 기기에서는 누른 뒤 색이 남지 않게 마우스가 있을 때만 쓴다. */
+@media (hover: hover) {
+  .table tbody tr:not(:has(input:checked)):hover,
+  a.line:hover,
+  .linkRow:hover,
+  .kpiBox:hover {
+    background: color-mix(in srgb, var(--surface-2) 65%, var(--surface));
+  }
+
+  .table tbody tr:hover a,
+  .main .note:is(a):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .kpiBox:hover,
+  .main .tab:not([aria-current]):hover,
+  .select:hover,
+  .search:hover {
+    border-color: var(--ink-2);
+  }
+
+  .sideLink:not([aria-current]):hover,
+  .back:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .main .tab:not([aria-current]):hover,
+  .main .subTab:not([aria-current]):hover {
+    color: var(--ink);
+  }
+
+  .button:not(:disabled, [aria-disabled]):hover {
+    background: color-mix(in srgb, var(--ink) 10%, var(--surface-2));
+  }
+
+  .primary:not(:disabled, [aria-disabled]):hover {
+    background: color-mix(in srgb, var(--ink) 12%, var(--primary));
+  }
+}
+
+.back {
+  border-radius: 9px;
+}
+
+.loading span {
+  display: block;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  animation: wait 1.4s ease-in-out infinite alternate;
+}
+
+.loading > span {
+  width: 120px;
+  height: 28px;
+}
+
+.loading div {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  display: grid;
+  gap: 16px;
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading span {
+    animation: none;
+  }
+}
+
+.asOf {
+  align-self: center;
+}
+
+/* ---- 수집 시작 카드 ---- */
+.collectNow {
+  padding: 0 14px 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.collectRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.collectCheck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.collectProblem {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.collectSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.collectSteps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.collectSteps b {
+  width: 130px;
+}
+
+.collectSteps li > span:nth-child(2) {
+  min-width: 130px;
+}

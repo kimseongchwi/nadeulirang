@@ -1,0 +1,159 @@
+.info > div {
+  min-height: 52px;
+  margin: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.info > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.info dt {
+  color: var(--ink-2);
+}
+
+.info dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.logout,
+.cancel,
+.confirm {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 26px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.withdraw {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.why {
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* 확인 창은 북마크 지우기와 같은 모양이다(components/SavedList.module.css). */
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 358px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.dialog::backdrop {
+  background: var(--dim);
+}
+
+.dialogBody {
+  padding: 24px 20px 20px;
+  text-align: center;
+}
+
+.dialogBody h2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+.dialogBody p {
+  margin-top: var(--space-2);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.dialogBody .problem {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.dialogButtons {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.confirm {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.confirm:disabled {
+  opacity: 0.6;
+}
+
+.logout:focus-visible,
+.withdraw:focus-visible,
+.cancel:focus-visible,
+.confirm:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* 로그인 화면. */
+.intro {
+  padding: var(--space-4) 0 var(--space-2);
+  text-align: center;
+}
+
+.alert {
+  text-align: center;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 버튼 색과 모서리는 카카오 로그인 디자인 안내의 값이다(밝기와 상관없이 같다). */
+.kakao {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: #fee500;
+  color: rgba(0, 0, 0, 0.85);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kakao:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.why a {
+  color: var(--ink);
+  font-weight: 700;
+}

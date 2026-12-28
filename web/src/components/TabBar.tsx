@@ -29,7 +29,10 @@ export function TabBar() {
 }
 
 function CurrentTabs() {
-  return <Tabs pathname={usePathname()} />;
+  const pathname = usePathname();
+  // 관리자 화면(/admin)은 앱의 탭을 쓰지 않는다.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
+  return <Tabs pathname={pathname} />;
 }
 
 function Tabs({ pathname }: { pathname: string | null }) {

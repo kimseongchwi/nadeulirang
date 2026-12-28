@@ -18,6 +18,7 @@ import org.springframework.stereotype.Repository;
 
 import com.nadeulirang.collect.Extras;
 import com.nadeulirang.collect.Freshness;
+import com.nadeulirang.collect.Hiding;
 import com.nadeulirang.collect.Kind;
 import com.nadeulirang.collect.Periods;
 import com.nadeulirang.collect.Periods.Period;
@@ -116,7 +117,7 @@ public class PlaceQueries {
 		OffsetDateTime now = OffsetDateTime.now();
 		Map<String, Object> params = new HashMap<>();
 		params.put("today", today);
-		StringBuilder where = new StringBuilder("where kind is not null and not hidden");
+		StringBuilder where = new StringBuilder("where kind is not null and not hidden and not " + Hiding.SQL);
 		if (!search.kinds().isEmpty()) {
 			where.append(" and kind in (:kinds)");
 			params.put("kinds", search.kinds().stream().map(Kind::name).toList());
@@ -205,11 +206,13 @@ public class PlaceQueries {
 		return new Status(last, Freshness.stale(Kind.FESTIVAL, last, OffsetDateTime.now()), sources);
 	}
 
-	/** 검토 대기(종류 없음)인 곳은 없는 것으로 본다. 숨긴 곳은 주되 hidden으로 알린다(저장해 둔 사람이 열 수 있다). */
+	/** 검토 대기(종류 없음)인 곳은 없는 것으로 본다. 원천이 비표출로 돌린 곳은 주되 hidden으로 알린다(저장해 둔 사람이 열 수 있다).
+	 * 관리자가 숨겼거나 끝난 지 6개월이 지난 곳은 없는 곳이다({@link Hiding}). */
 	public Optional<Detail> detail(long id) {
 		LocalDate today = Periods.today(java.time.Instant.now());
 		OffsetDateTime now = OffsetDateTime.now();
-		return jdbc.sql("select *, " + FEE_NOTED + " as fee_noted, null::float8 as distance from place where id = :id and kind is not null").param("id", id)
+		return jdbc.sql("select *, " + FEE_NOTED + " as fee_noted, null::float8 as distance from place where id = :id and kind is not null and not "
+				+ Hiding.SQL).param("id", id).param("today", today)
 				.query((rs, rowNum) -> new Detail(card(rs, today, now), rs.getBigDecimal("longitude"), rs.getBigDecimal("latitude"),
 						tel(rs.getString("tel")), rs.getBoolean("hidden"), rs.getObject("last_fetched_at", OffsetDateTime.class), List.of()))
 				.optional().map(detail -> new Detail(detail.card(), detail.longitude(), detail.latitude(), detail.tel(), detail.hidden(),
