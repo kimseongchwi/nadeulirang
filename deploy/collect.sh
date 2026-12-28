@@ -12,7 +12,7 @@ failed=0
 
 collect() {
 	echo "== 수집: $*"
-	"$JAVA" -Xmx384m -XX:+UseSerialGC -jar app.jar --spring.main.web-application-type=none "$@" || { echo "실패: $*"; failed=1; }
+	"$JAVA" -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -jar app.jar --spring.main.web-application-type=none "$@" || { echo "실패: $*"; failed=1; }
 }
 
 if [ "$(TZ=Asia/Seoul date +%u)" = 7 ]; then

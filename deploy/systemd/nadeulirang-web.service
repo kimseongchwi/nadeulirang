@@ -6,9 +6,9 @@ After=network-online.target nadeulirang-server.service
 
 [Service]
 User=nadeulirang
-Environment=NODE_ENV=production NODE_OPTIONS=--max-old-space-size=384
+Environment=NODE_ENV=production NODE_OPTIONS=--max-old-space-size=192 HOSTNAME=127.0.0.1 PORT=3000
 WorkingDirectory=/srv/nadeulirang/current/web
-ExecStart=/opt/node/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+ExecStart=/opt/node/bin/node server.js
 SuccessExitStatus=143
 Restart=always
 RestartSec=5

@@ -5,7 +5,7 @@
 #   sudo bash deploy/setup.sh example.com   도메인과 HTTPS(도메인이 이 서버를 가리킨 뒤에)
 #
 # 흐름: 스왑 → 프로그램(Java 21, PostgreSQL 18, Caddy, Node.js) → 전용 계정과 폴더 → DB와 비밀번호 → 서비스와 예약 → Caddy 설정.
-# 선택: 도커 없이 Ubuntu 서비스(systemd)로 켠다. 2GB 서버라 가볍게 두고, 로컬 DB처럼 도커를 쓰지 않는다.
+# 선택: 도커 없이 Ubuntu 서비스(systemd)로 켠다. 메모리 1GB·디스크 10GB(NCP Micro)에 맞춰 가볍게 둔다. 빌드는 PC에서 한다.
 #       여러 번 돌려도 된다. 이미 있는 DB·비밀번호·키는 그대로 두고 설정 파일만 새로 쓴다.
 # 설치 방법은 공식 안내를 따랐다(2026-12-22 확인):
 #   https://caddyserver.com/docs/install · https://www.postgresql.org/download/linux/ubuntu/ · https://nodejs.org/dist/
@@ -25,7 +25,7 @@ fi
 
 echo "== 시간대와 스왑"
 timedatectl set-timezone Asia/Seoul
-# 서버에서 빌드할 때 메모리가 모자라 멈추지 않게 디스크 2GB를 메모리처럼 쓴다.
+# 수집이 돌 때처럼 메모리가 잠깐 모자라도 멈추지 않게 디스크 2GB를 메모리처럼 쓴다. 디스크가 느려 꼭 필요할 때만 쓰게 한다.
 if ! grep -q '^/swapfile ' /etc/fstab; then
 	fallocate -l 2G /swapfile
 	chmod 600 /swapfile
@@ -33,16 +33,19 @@ if ! grep -q '^/swapfile ' /etc/fstab; then
 	echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 swapon -a
+echo 'vm.swappiness=10' > /etc/sysctl.d/90-nadeulirang.conf
+sysctl -q -p /etc/sysctl.d/90-nadeulirang.conf
 
 echo "== 프로그램"
 apt-get update
-apt-get install -y curl ca-certificates gpg openssl xz-utils debian-keyring debian-archive-keyring apt-transport-https postgresql-common openjdk-21-jdk-headless
+apt-get install -y curl ca-certificates gpg openssl xz-utils debian-keyring debian-archive-keyring apt-transport-https postgresql-common openjdk-21-jre-headless
 /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
 chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
 apt-get update
-apt-get install -y postgresql-18 caddy
+apt-get install -y --no-install-recommends postgresql-18 caddy
+apt-get clean
 
 # Node.js는 로컬과 같은 버전을 공식 배포본으로 받아 확인값을 견준 뒤 푼다. 버전마다 폴더를 따로 두고 링크만 바꾼다.
 node_dir="/opt/node-v$NODE_VERSION"
@@ -79,16 +82,24 @@ SERVER_ADDRESS=127.0.0.1
 ENV
 	umask 022
 fi
-if [ ! -f /etc/nadeulirang/web.env ]; then
-	cat > /etc/nadeulirang/web.env <<'ENV'
-# 웹을 빌드할 때 읽는다. 고친 뒤에는 다시 배포해야 화면에 나타난다.
-API_BASE_URL=http://127.0.0.1:8080
-# 문의를 받을 이메일. 비어 있으면 문의하기와 정보가 달라요를 숨긴다.
-CONTACT_EMAIL=
-ENV
+chown root:nadeulirang /etc/nadeulirang/server.env
+chmod 640 /etc/nadeulirang/server.env
+
+# DB도 메모리를 적게 쓰게 한다. 데이터가 수십 MB라 이 크기로 충분하다. 처음이거나 값이 바뀌었을 때만 다시 켠다.
+pg_conf=/etc/postgresql/18/main/conf.d/nadeulirang.conf
+cat > /tmp/nadeulirang-pg.conf <<'CONF'
+shared_buffers = 64MB
+effective_cache_size = 256MB
+maintenance_work_mem = 32MB
+max_connections = 30
+io_method = sync
+jit = off
+CONF
+if ! cmp -s /tmp/nadeulirang-pg.conf "$pg_conf"; then
+	install -m 644 /tmp/nadeulirang-pg.conf "$pg_conf"
+	systemctl restart postgresql@18-main
 fi
-chown root:nadeulirang /etc/nadeulirang/server.env /etc/nadeulirang/web.env
-chmod 640 /etc/nadeulirang/server.env /etc/nadeulirang/web.env
+rm /tmp/nadeulirang-pg.conf
 
 # 계정 비밀번호를 server.env와 맞춘다. 명령줄에 남지 않게 표준 입력으로 준다.
 password="$(sed -n 's/^DB_PASSWORD=//p' /etc/nadeulirang/server.env)"

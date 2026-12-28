@@ -1,4 +1,5 @@
 # 조회 API(Spring Boot). 꺼지면 다시 켠다.
+# 메모리 1GB 서버라 자바 메모리·요청 줄기·DB 연결을 작게 잡는다.
 [Unit]
 Description=Nadeulirang API server
 Wants=network-online.target postgresql.service
@@ -8,7 +9,8 @@ After=network-online.target postgresql.service
 User=nadeulirang
 EnvironmentFile=/etc/nadeulirang/server.env
 WorkingDirectory=/srv/nadeulirang/current/server
-ExecStart=/usr/bin/java -Xmx384m -XX:+UseSerialGC -jar app.jar
+Environment=SERVER_TOMCAT_THREADS_MAX=20 SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5
+ExecStart=/usr/bin/java -Xmx160m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -jar app.jar
 # Java는 SIGTERM으로 끝나면 143을 돌려준다. 고장이 아니다.
 SuccessExitStatus=143
 Restart=always

@@ -1,43 +1,36 @@
 #!/usr/bin/env bash
-# 올라온 소스를 서버에서 빌드해 새 버전으로 바꾼다. PC에서 scripts/deploy.ps1 app 이 부른다.
+# PC에서 빌드해 올린 묶음을 새 버전으로 바꾼다. PC에서 scripts/deploy.ps1 app 이 부른다.
 #
-#   sudo bash deploy/release.sh 소스.tar 커밋번호
+#   sudo bash deploy/release.sh 묶음.tar.gz 버전이름
 #
-# 흐름: 새 폴더(releases/시각-커밋)에 빌드 → current 링크를 새 폴더로 → 다시 켜기 → 살아 있는지 확인 → 아니면 앞 버전으로 되돌리기.
-# 선택: 빌드하는 동안에는 앞 버전이 그대로 돌고, 바꿀 때만 잠깐 끊긴다. 최근 3개 버전만 남긴다.
+# 묶음 안: server/app.jar(Spring), web/(Next.js standalone: server.js와 실행에 필요한 파일만)
+# 흐름: 새 폴더(releases/버전)에 풀기 → current 링크를 새 폴더로 → 다시 켜기 → 살아 있는지 확인 → 아니면 앞 버전으로 되돌리기.
+# 선택: 서버(메모리 1GB)에서 빌드하면 메모리가 모자라 PC에서 빌드한다. 디스크가 10GB라 최근 2개 버전만 남긴다.
 #       DB 테이블 변경(Flyway)은 되돌리지 않는다. 앞 버전도 읽을 수 있게 열을 더하는 식으로만 바꾼다.
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "sudo로 실행한다"; exit 1; }
-tarball="$(realpath "${1:?소스 묶음을 준다}")"
-id="$(date +%Y%m%d-%H%M%S)-${2:-manual}"
+bundle="$(realpath "${1:?묶음을 준다}")"
+id="${2:?버전 이름을 준다}"
+[[ "$id" =~ ^[0-9]{8}-[0-9]{6}-[0-9a-z]+$ ]] || { echo "버전 이름 모양이 아니다: $id"; exit 1; }
 releases=/srv/nadeulirang/releases
 current=/srv/nadeulirang/current
 release="$releases/$id"
 previous="$(readlink -f "$current" 2>/dev/null || true)"
-as_app() { runuser -u nadeulirang -- env HOME=/var/lib/nadeulirang PATH=/opt/node/bin:/usr/bin:/bin NEXT_TELEMETRY_DISABLED=1 "$@"; }
 
 switched=0
-trap '[ "$switched" = 1 ] || echo "빌드 실패. 돌던 버전은 그대로다. 만들다 만 폴더: $release"' EXIT
+trap '[ "$switched" = 1 ] || echo "풀기 실패. 돌던 버전은 그대로다. 만들다 만 폴더: $release"' EXIT
 
-echo "== 소스 풀기: $id"
+echo "== 풀기: $id"
 install -d -o nadeulirang -g nadeulirang "$release"
-as_app tar -x -C "$release" < "$tarball"
-
-echo "== 서버 빌드"
-cd "$release/server"
-as_app sh ./mvnw -q -B -DskipTests package
-as_app sh -c 'cp target/server-*.jar app.jar'
-
-echo "== 웹 빌드"
-cd "$release/web"
-# 화면에 들어가는 값과 버전 번호. 배포로 버전이 바뀌면 열려 있던 화면이 스스로 새로 받는다(Next.js deploymentId).
-{ cat /etc/nadeulirang/web.env; echo; echo "NEXT_DEPLOYMENT_ID=$id"; } | as_app sh -c 'cat > .env.production.local'
-as_app npm ci --no-audit --no-fund
-as_app env NEXT_DEPLOYMENT_ID="$id" npm run build
+runuser -u nadeulirang -- tar -xz -C "$release" < "$bundle"
+for need in server/app.jar web/server.js web/.next/static; do
+	[ -e "$release/$need" ] || { echo "묶음에 $need 가 없다"; exit 1; }
+done
+rm -f -- "$bundle"
 
 healthy() {
-	for _ in $(seq 60); do
+	for _ in $(seq 90); do
 		if curl -fsS -m 5 http://127.0.0.1:8080/api/health 2>/dev/null | grep -q '"db":true' &&
 			curl -fsS -m 10 -o /dev/null http://127.0.0.1:3000/ 2>/dev/null; then return 0; fi
 		sleep 2
@@ -64,8 +57,8 @@ if ! healthy; then
 	exit 1
 fi
 
-# 지금 버전을 포함해 최근 3개만 남긴다.
-find "$releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | tail -n +4 | while read -r old; do
+# 지금 버전을 포함해 최근 2개만 남긴다.
+find "$releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | tail -n +3 | while read -r old; do
 	rm -rf -- "/srv/nadeulirang/releases/${old:?}"
 done
 echo "배포 끝: $id"

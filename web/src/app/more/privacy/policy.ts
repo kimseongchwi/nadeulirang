@@ -61,7 +61,7 @@ export const PRIVACY: Clause[] = [
       {
         head: ["맡는 곳", "맡기는 일"],
         rows: [
-          ["Amazon Web Services(서울 지역 서버, 예정)", "서버 운영"],
+          ["네이버클라우드(한국 지역 서버)", "서버 운영"],
           ["Google(Gmail)", "문의 메일 수신과 보관"],
         ],
       },
