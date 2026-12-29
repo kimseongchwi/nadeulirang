@@ -1,0 +1,87 @@
+# main에 올라온 코드를 검사하고 빌드해, 서버가 받아 갈 묶음을 이 저장소의 Releases에 둔다.
+#
+# 흐름: 푸시 → 서버 테스트·웹 문법 검사 → 빌드 → Releases에 묶음 올리기 → 서버가 2분마다 보고 받아 가 바꾼다(deploy/autodeploy.sh).
+# 선택: GitHub이 서버에 SSH로 들어가지 않는다. 그러려면 22번 문을 모두에게 열고 서버 열쇠를 GitHub에 맡겨야 한다.
+#       검사나 빌드가 실패하면 묶음이 생기지 않아 서버는 그대로다.
+# 필요한 값: 저장소 Settings → Secrets and variables → Actions의 CONTACT_EMAIL(문의 주소, PC의 web/.env와 같은 값).
+name: 배포
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'web/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+# 연달아 푸시하면 앞의 것은 그만두고 마지막 것만 올린다.
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # 남이 만든 동작은 태그가 바뀌어도 같은 코드가 돌게 커밋으로 고정한다.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.21.0'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 버전 이름 정하기
+        run: |
+          echo "VERSION=$(TZ=Asia/Seoul date +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: 문의 주소 넣기
+        env:
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+        run: |
+          [ -n "$CONTACT_EMAIL" ] || { echo "::error::저장소의 Actions Secrets에 CONTACT_EMAIL이 없다"; exit 1; }
+          printf 'API_BASE_URL=http://127.0.0.1:8080\nCONTACT_EMAIL=%s\n' "$CONTACT_EMAIL" > web/.env.production
+
+      - name: 서버 테스트와 빌드
+        working-directory: server
+        run: sh ./mvnw -q -B package
+
+      - name: 웹 검사와 빌드
+        working-directory: web
+        env:
+          NEXT_STANDALONE: '1'
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          NEXT_DEPLOYMENT_ID="$VERSION" npm run build
+
+      # 묶음의 모양은 scripts/deploy.ps1의 New-Bundle과 같다.
+      - name: 묶기
+        run: |
+          mkdir -p bundle/server
+          cp server/target/server-*.jar bundle/server/app.jar
+          cp -r web/.next/standalone bundle/web
+          cp -r web/.next/static bundle/web/.next/static
+          cp -r web/public bundle/web/public
+          tar -czf nadeulirang-app.tar.gz -C bundle server web
+
+      - name: Releases에 올리고 오래된 것 지우기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "deploy-$VERSION" nadeulirang-app.tar.gz --target "$GITHUB_SHA" --latest \
+            --title "$VERSION" --notes "서버가 받아 갈 묶음. 자동으로 만들었다."
+          gh release list --limit 50 --json tagName --jq '.[].tagName' | grep '^deploy-' | sort -r | tail -n +4 |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes; done

@@ -10,6 +10,7 @@
   .\scripts\deploy.ps1 data                      이 PC의 DB를 서버로 옮기기(-Replace: 서버 데이터를 백업해 두고 바꾸기)
   .\scripts\deploy.ps1 data -File 백업.dump      받아 둔 백업을 서버에 넣기(다른 서버로 이사할 때)
   .\scripts\deploy.ps1 collect-on / collect-off  날마다 수집 켜기 / 끄기
+  .\scripts\deploy.ps1 deploy-on / deploy-off    main에 푸시하면 서버가 받아 가는 자동 배포 켜기 / 끄기
   .\scripts\deploy.ps1 backup                    지금 백업해서 이 PC의 .local/backups/ 로 받기
   .\scripts\deploy.ps1 status                    서비스·예약·메모리·디스크와 마지막 수집 기록 보기
 
@@ -30,7 +31,7 @@
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('setup', 'env', 'env-copy', 'build', 'app', 'data', 'collect-on', 'collect-off', 'backup', 'status')]
+    [ValidateSet('setup', 'env', 'env-copy', 'build', 'app', 'data', 'collect-on', 'collect-off', 'deploy-on', 'deploy-off', 'backup', 'status')]
     [string]$Command,
     [ValidatePattern('^$|^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$')]
     [string]$Domain = '',
@@ -179,6 +180,12 @@ switch ($Command) {
     'collect-off' {
         Invoke-Server 'sudo systemctl disable --now nadeulirang-collect.timer'
     }
+    'deploy-on' {
+        Invoke-Server 'sudo systemctl enable --now nadeulirang-deploy.timer && systemctl list-timers nadeulirang-deploy.timer --no-pager'
+    }
+    'deploy-off' {
+        Invoke-Server 'sudo systemctl disable --now nadeulirang-deploy.timer'
+    }
     'backup' {
         $folder = Join-Path $root '.local\backups'
         New-Item -ItemType Directory -Force $folder | Out-Null
@@ -190,6 +197,6 @@ switch ($Command) {
         Write-Host "받음: $file"
     }
     'status' {
-        Invoke-Server "systemctl --no-pager --plain list-units 'nadeulirang-*' caddy.service postgresql@18-main.service --all; systemctl list-timers 'nadeulirang-*' --no-pager; free -h; df -h /; sudo journalctl -u nadeulirang-collect --no-pager -n 200 | grep -E '끝:|실패' | tail -n 12"
+        Invoke-Server "systemctl --no-pager --plain list-units 'nadeulirang-*' caddy.service postgresql@18-main.service --all; systemctl list-timers 'nadeulirang-*' --no-pager; free -h; df -h /; sudo journalctl -u nadeulirang-collect --no-pager -n 200 | grep -E '끝:|실패' | tail -n 12; readlink /srv/nadeulirang/current; sudo journalctl -u nadeulirang-deploy --no-pager -n 200 | grep -E '받기|배포 끝|실패|되돌린다|못했다' | tail -n 6"
     }
 }

@@ -1,0 +1,10 @@
+# 2분마다 새 버전이 있는지 본다. GitHub은 인증 없이 한 시간에 60번까지 물을 수 있다.
+[Unit]
+Description=Nadeulirang automatic deploy check
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

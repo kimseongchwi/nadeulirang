@@ -1,0 +1,10 @@
+# 새 버전이 있으면 받아서 바꾼다. 바로 돌리려면: sudo systemctl start nadeulirang-deploy
+[Unit]
+Description=Nadeulirang automatic deploy
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nadeulirang/autodeploy.sh
+TimeoutStartSec=20min

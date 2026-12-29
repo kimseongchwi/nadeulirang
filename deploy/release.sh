@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PC에서 빌드해 올린 묶음을 새 버전으로 바꾼다. PC에서 scripts/deploy.ps1 app 이 부른다.
+# 빌드된 묶음을 새 버전으로 바꾼다. 서버의 autodeploy.sh(자동 배포)나 PC의 scripts/deploy.ps1 app 이 부른다.
 #
 #   sudo bash deploy/release.sh 묶음.tar.gz 버전이름
 #
@@ -10,6 +10,9 @@
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "sudo로 실행한다"; exit 1; }
+# 자동 배포와 PC에서 올리는 것이 겹치지 않게 한 번에 하나만 돈다.
+exec 9> /run/nadeulirang-release.lock
+flock -n 9 || { echo "다른 배포가 돌고 있다. 끝난 뒤 다시 한다"; exit 75; }
 bundle="$(realpath "${1:?묶음을 준다}")"
 id="${2:?버전 이름을 준다}"
 [[ "$id" =~ ^[0-9]{8}-[0-9]{6}-[0-9a-z]+$ ]] || { echo "버전 이름 모양이 아니다: $id"; exit 1; }

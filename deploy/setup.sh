@@ -38,7 +38,7 @@ sysctl -q -p /etc/sysctl.d/90-nadeulirang.conf
 
 echo "== 프로그램"
 apt-get update
-apt-get install -y curl ca-certificates gpg openssl xz-utils debian-keyring debian-archive-keyring apt-transport-https postgresql-common openjdk-21-jre-headless
+apt-get install -y curl jq ca-certificates gpg openssl xz-utils debian-keyring debian-archive-keyring apt-transport-https postgresql-common openjdk-21-jre-headless
 /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
@@ -128,11 +128,11 @@ runuser -u postgres -- psql -tAc "select 1 from pg_database where datname = 'nad
 echo "== 서비스와 예약"
 install -m 644 "$HERE"/systemd/* /etc/systemd/system/
 install -d /opt/nadeulirang
-install -m 755 "$HERE"/collect.sh "$HERE"/backup.sh "$HERE"/restore.sh /opt/nadeulirang/
+install -m 755 "$HERE"/collect.sh "$HERE"/backup.sh "$HERE"/restore.sh "$HERE"/release.sh "$HERE"/autodeploy.sh /opt/nadeulirang/
 systemctl daemon-reload
 systemctl enable nadeulirang-server nadeulirang-web
 systemctl enable --now nadeulirang-backup.timer
-# 수집 예약은 켜지 않는다. 키를 넣고 데이터를 옮긴 뒤 켠다(scripts/deploy.ps1 collect-on).
+# 수집 예약은 켜지 않는다. 키를 넣고 데이터를 옮긴 뒤 켠다(scripts/deploy.ps1 collect-on). 자동 배포도 같다(deploy-on).
 
 echo "== Caddy"
 # 도메인을 한 번 주면 기억해 둔다. 다음에 도메인 없이 돌려도 HTTPS가 풀리지 않는다.
