@@ -29,6 +29,11 @@ public record Extras(String venue, String hours, String closed, String feeNote, 
 
 	public static final Extras NONE = new Extras(null, null, null, null, null, null, null, null, List.of());
 
+	/** 요금만 뺀 것(ValueReview에서 이 원천의 요금이 틀렸다고 정했을 때). */
+	public Extras withoutFee() {
+		return new Extras(venue, hours, closed, null, parking, transit, homepage, overview, images);
+	}
+
 	/** @param records 오퍼레이션 이름 → 그 원문들(먼저 받은 것이 앞) */
 	public static Extras of(String source, Map<String, List<JsonNode>> records) {
 		return switch (source) {

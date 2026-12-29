@@ -26,6 +26,7 @@ import com.nadeulirang.collect.Periods;
 import com.nadeulirang.collect.Periods.Period;
 import com.nadeulirang.collect.Regions;
 import com.nadeulirang.collect.Texts;
+import com.nadeulirang.collect.ValueReview;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -91,6 +92,16 @@ public class PlaceQueries {
 		SourceValue withExtras(Extras extras) {
 			return new SourceValue(source, sourceName, title, addr1, addr2, tel, startDate, endDate, scheduleConflict, feeText, feeStatus,
 					feeAmount, feeConflict, sourceModified, fetchedAt, stale, extras);
+		}
+
+		/** 공식 자료로 확인해 틀렸다고 정한 값을 비운다(ValueReview). 요금을 비우면 같은 원천의 청소년·어린이 요금도 비운다. */
+		SourceValue without(Set<ValueReview.Field> fields) {
+			boolean address = fields.contains(ValueReview.Field.ADDRESS);
+			boolean fee = fields.contains(ValueReview.Field.FEE);
+			boolean schedule = fields.contains(ValueReview.Field.SCHEDULE);
+			return new SourceValue(source, sourceName, title, address ? null : addr1, address ? null : addr2, tel, schedule ? null : startDate,
+					schedule ? null : endDate, !schedule && scheduleConflict, fee ? null : feeText, fee ? "UNKNOWN" : feeStatus,
+					fee ? null : feeAmount, !fee && feeConflict, sourceModified, fetchedAt, stale, fee ? extras.withoutFee() : extras);
 		}
 	}
 
@@ -241,7 +252,7 @@ public class PlaceQueries {
 	 * 흐름: 행을 모두 읽어 연결을 돌려준 다음, 행마다 원문을 읽는다. 한 요청은 한 번에 연결 하나만 쓴다.
 	 */
 	private List<SourceValue> sources(long placeId, Kind kind, OffsetDateTime now) {
-		record Row(SourceValue value, String sourceId) {
+		record Row(SourceValue value, String sourceId, ValueReview.Claim claim) {
 		}
 		// TourAPI를 먼저 보여 준다.
 		List<Row> rows = jdbc.sql("""
@@ -253,9 +264,18 @@ public class PlaceQueries {
 					rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class),
 					rs.getBoolean("schedule_conflict"), Texts.plain(rs.getString("fee_text")), rs.getString("fee_status"),
 					rs.getBigDecimal("fee_amount"), rs.getBoolean("fee_conflict"), rs.getObject("source_modified", LocalDateTime.class),
-					fetchedAt, Freshness.stale(kind, fetchedAt, now), null), rs.getString("source_id"));
+					fetchedAt, Freshness.stale(kind, fetchedAt, now), null), rs.getString("source_id"),
+					new ValueReview.Claim(rs.getString("source"), rs.getString("source_id"), rs.getString("addr1"), rs.getString("fee_text"),
+							rs.getObject("start_date") == null || rs.getObject("end_date") == null ? null
+									: rs.getObject("start_date", LocalDate.class) + "~" + rs.getObject("end_date", LocalDate.class)));
 		}).list();
-		return rows.stream().map(row -> row.value().withExtras(extras(row.value().source(), row.sourceId()))).toList();
+		List<Set<ValueReview.Field>> rejected = ValueReview.rejected(rows.stream().map(Row::claim).toList());
+		List<SourceValue> values = new ArrayList<>();
+		for (int i = 0; i < rows.size(); i++) {
+			Row row = rows.get(i);
+			values.add(row.value().withExtras(extras(row.value().source(), row.sourceId())).without(rejected.get(i)));
+		}
+		return values;
 	}
 
 	/**

@@ -1,0 +1,43 @@
+# 원천끼리 다른 값을 공식 자료로 확인해 정한 기록(ValueReview, docs/data.md '다른 값을 확인해 정하기').
+# 맞는 원천의 값은 그대로 쓰고, 다른 값은 화면에 쓰지 않는다. 원천의 값이 아래 적은 것과 달라지면 그 줄은 저절로 쓰이지 않는다.
+항목	맞는 원천	source_id	맞는 값	다른 값(여럿이면 || 로 나눔)	이름	확인한 곳	확인일
+주소	TOURAPI	130446	서울특별시 종로구 북촌로 52 (가회동)	서울특별시 종로구 북촌로12길 17(가회동)	가회민화박물관	https://www.gahoemuseum.org/	2026-12-29
+주소	FESTIVAL_STD	얼음나라화천산천어축제|강원특별자치도화천군화천읍산천어길137|강원특별자치도화천군+재단법인나라|2027-01-09|2027-01-31|배머리교+화천읍일원	강원특별자치도 화천군 화천읍 산천어길 137	강원특별자치도 화천군 화천읍 산천어길 79	얼음나라화천 산천어축제	https://www.narafestival.com/01_icenara/?wr_id=8&lang=ko	2026-12-29
+주소	TOURAPI	130084	경상남도 거창군 거창읍 수남로 2183	경상남도 거창군 거창읍 수남로 2181	거창박물관	https://www.geochang.go.kr/museum.web	2026-12-29
+주소	TOURAPI	2605786	전남광주통합특별시 고흥군 두원면 분청문화박물관길 99	전라남도 고흥군 두원면 운곡길 97	고흥분청문화박물관	https://buncheong.goheung.go.kr/site/buncheong	2026-12-29
+주소	TOURAPI	2782735	서울특별시 종로구 송월길 162 (행촌동)	서울특별시 종로구 새문안로 41	국립경찰박물관	https://www.policemuseum.go.kr/	2026-12-29
+주소	MUSEUM_STD	국립기상박물관|서울특별시종로구송월길52|국립기상박물관	서울특별시 종로구송월길 52	서울특별시 종로구 송월동 1-1 국립기상박물관	국립기상박물관	https://science.kma.go.kr/museum/	2026-12-29
+주소	TOURAPI	130187	경기도 포천시 소흘읍 광릉수목원로 415	경기도 포천시 소흘읍 광릉수목원로 509	국립수목원 산림박물관	https://kna.forest.go.kr/kfsweb/kfi/kfs/cms/cmsView.do?mn=UKNA_06_09&cmsId=FC_003296	2026-12-29
+주소	TOURAPI	3085031	서울특별시 성북구 정릉로9길 68 (정릉동)	서울특별시 성북구 정릉로 77	명원박물관	https://museum.kookmin.ac.kr/	2026-12-29
+주소	MUSEUM_STD	복천박물관|부산광역시동래구복천로63|복천박물관	부산광역시 동래구 복천로 63(복천동)	부산광역시 동래구 복천로 66 (복천동)	복천박물관	https://museum.busan.go.kr/bokcheon/index	2026-12-29
+주소	TOURAPI	3352550	전남광주통합특별시 신안군 자은면 자은서부2길 508-61	전남광주통합특별시 신안군 자은면 자은서부2길 508-65	세계조개박물관	https://www.shinan.go.kr/home/museum/museum03/museum05_13/museum05_13_03/page.wscms ; https://www.shinan.go.kr/home/museum/museum03/museum05_13/museum05_13_01/page.wscms	2026-12-29
+주소	TOURAPI	2742133	전남광주통합특별시 신안군 안좌면 대리길 18-20	전남광주통합특별시 신안군 안좌면 대리길 18-24	세계화석광물박물관	https://www.shinan.go.kr/home/museum/museum03/museum05_21/museum05_21_03/page.wscms ; https://www.shinan.go.kr/home/museum/museum03/museum05_21/museum05_06/page.wscms	2026-12-29
+주소	MUSEUM_STD	숙명여자대학교정영양자수박물관|서울특별시용산구청파로47길100|숙명여자대학교	서울특별시 용산구 청파로47길 100	서울특별시 용산구 청파로47길 99 (청파동3가)	숙명여자대학교 정영양자수박물관	https://museum.sookmyung.ac.kr/museumintro/index.do	2026-12-29
+주소	TOURAPI	130467	강원특별자치도 영월군 영월읍 동강로 716	강원특별자치도 영월군 북면 영월로1229	영월곤충박물관	https://insectarium.co.kr/ ; https://state.gwd.go.kr/portal/partinfo/culturePhysical/culture/museum	2026-12-29
+주소	TOURAPI	2714842	강원특별자치도 영월군 주천면 평창강로 139	강원특별자치도 영월군 주천면 평창강로 137	영월화석박물관	http://www.ywmuseum.com/ ; https://state.gwd.go.kr/portal/partinfo/culturePhysical/culture/museum	2026-12-29
+주소	TOURAPI	2661407	제주특별자치도 서귀포시 안덕면 항공우주로 83	제주특별자치도 서귀포시 안덕면 녹차분재로 218	제주항공우주박물관	https://www.jdc-jam.com/main.do	2026-12-29
+주소	TOURAPI	130123	강원특별자치도 강릉시 경포로 393	강원특별자치도 강릉시 경포로 399	참소리에디슨손성목영화박물관	https://www.gn.go.kr/tour/prog/lod/Sights/S0204/sub02_03_05/view.do?cid=156 ; https://state.gwd.go.kr/portal/partinfo/culturePhysical/culture/museum	2026-12-29
+주소	MUSEUM_STD	세계무술박물관|충청북도충주시남한강로26|세계무술박물관	충청북도 충주시 남한강로26	충청북도 충주시 남한강로 24	충주세계무술박물관	https://chungju.go.kr/tour/selectBbsNttView.do?bbsNo=171&key=1266&nttNo=199213 ; https://www.chungju.go.kr/museum/index.do	2026-12-29
+주소	MUSEUM_STD	한국기독교선교박물관|부산광역시동래구충렬대로202번가길13|한국기독교선교박물관	부산광역시 동래구 충렬대로202번가길 13	부산광역시 동래구 충렬대로202번가길 24 (수안동)	한국기독교선교박물관	http://museum-kcm.or.kr/	2026-12-29
+주소	MUSEUM_STD	우정박물관|충청남도천안시동남구양지말1길11-14|우정인재개발원	충청남도 천안시 동남구 양지말1길 11-14	충청남도 천안시 동남구 양지말길 11-14	우정박물관	https://www.koreapost.go.kr/postmuseum/index.do	2026-12-29
+주소	TOURAPI	130441	인천광역시 미추홀구 경인로349번길 16	인천광역시 미추홀구 경인로349번길 9	국제성서박물관	http://biblemuseum.or.kr/ ; https://www.incheon.go.kr/ml_kr/MLKR030106	2026-12-29
+요금	TOURAPI	2592013	1인 1음료 주문 시 무료 관람	5000	강릉커피박물관	http://www.cupper.kr/?act=info.page&pcode=sub3_1	2026-12-29
+요금	TOURAPI	129831	전시별로 상이함	0	고려대학교 박물관	http://museum.korea.ac.kr/2018/html/guide.html	2026-12-29
+요금	TOURAPI	130187	- 일반 1,000원- 청소년 및 군인 700원- 초등학생 500원※ 무료- 만6세 이하 / 만65세 이상	0	국립수목원 산림박물관	https://kna.forest.go.kr/kfsweb/kfi/kfs/cms/cmsView.do?mn=UKNA_01_02_01&cmsId=FC_003474	2026-12-29
+요금	TOURAPI	129774	[관람료]- 무료[진주성 입장료]- 성인 : 개인 2,000원 / 단체 1,400원- 청소년·군인 : 개인 1,000원 / 단체 600원- 초등학생 : 개인 600원 / 단체 400원※ 무료 : 진주시민, 7세 미만, 65세 이상, 장애인복지카드·국가유공자증 소지자	0	국립진주박물관	https://jinju.museum.go.kr/kor/html/sub01/0101.html	2026-12-29
+요금	TOURAPI	2751024	- 성인 8,000원- 청소년 5,000원 - 아동 3,000원	2000	기독교박물관	https://www.gongju.go.kr/prog/tursmCn/tour/sub02_03/view.do?cntno=42	2026-12-29
+요금	MUSEUM_STD	김해목재문화박물관|경상남도김해시관동로27번길5-49|김해목재문화박물관	0	[목공체험료] - 개인 2,000원 - 단체(20인 이상) 1,600원 - 복지 1,400원 ※ 재료비는 품목별 별도 부과 [꿈크는나무놀이터] - 개인 6,000원 - 단체(20인 이상) 4,800원 - 복지 4,200원 ※ 인솔자 또는 보호자 무료 입장 ※ 자세한 사항은 홈페이지 참조	김해목재문화박물관	https://www.gimhae.go.kr/wood.web	2026-12-29
+요금	TOURAPI	3456777	일반 성인 3000/일반 어린이, 청소년 2000/달성군민 성인 1500/달성군민 어린이, 청소년 1000	0	달성화석박물관	https://fossilmuseum.dssiseol.or.kr/index.do?menu_id=00007081	2026-12-29
+요금	TOURAPI	3592123	[개인]- 성인 18,000원- 청소년 14,000원- 어린이(24개월 이상) 11,000원- 군인 10,000원 [단체]- 성인 17,000원- 청소년 13,000원- 어린이(24개월 이상) 10,000원- 군인 9,000원 ※ 이용요금은 변동될 수 있으므로 자세한 사항은 홈페이지 참조 또는 전화 문의 요망	0	디자인씽킹뮤지엄	https://designthinkingmuseum.com/about-museum	2026-12-29
+요금	TOURAPI	129796	[렛츠런파크]- 경마일 2,000원- 비경마일 무료	0	렛츠런파크 서울 말박물관	https://park.kra.co.kr/cms/visit/entrance/seoul?menuId=park01_park012_park0121	2026-12-29
+요금	TOURAPI	130708	- 성인 3,000원- 청소년 3,000원- 경로(65세 이상) / 광주시민 2,000원- 유치부 2,000원※ 무료 : 5세 이하 / 국가유공자 / 장애인	6000	박물관 얼굴	http://www.visagej.org/bbs/content.php?co_id=menu01_1	2026-12-29
+요금	MUSEUM_STD	박을복자수박물관|서울특별시강북구삼양로149가길53|박을복자수박물관	0	[개인] - 일반 6,000원 - 유아 및 학생 (19세 이하) 4,000원 [단체 (20명 이상)] - 일반 3,000원 - 유아 및 학생 (19세 이하) 2,000원	박을복자수박물관	http://www.embromuseum.com/visit	2026-12-29
+요금	TOURAPI	3058180	전시 별로 상이함	0	서울서예박물관	https://www.sac.or.kr/site/main/show/show_view?SN=78073	2026-12-29
+요금	TOURAPI	130688	- 성인 10,000원- 청소년 5,000원- 어린이 5,000원	7000	세계장신구박물관	https://wjm.or.kr/visit.html	2026-12-29
+요금	TOURAPI	3352550	성인(만19세~64세) 10,000원 청소년(만13세~18세)5,000원 어린이(만7세~12세) 3,000원	1000020	세계조개박물관	https://www.shinan.go.kr/home/museum/museum03/museum05_13/museum05_13_02/page.wscms	2026-12-29
+요금	TOURAPI	130894	- 성인 2,000원- 청소년 / 군인 1,330원- 어린이 / 초등학생 660원※ 이용요금은 변동될 수 있으므로 홈페이지 참고	3000	소수박물관	https://www.yeongju.go.kr/open_content/sosuseowon/page.do?mnu_uid=3345	2026-12-29
+요금	TOURAPI	4098381	[개인] - 성인 3,000원 - 청소년/군인 2,000원 - 어린이 1,000원 [단체(20인 이상)] - 성인 1,500원 - 청소년/군인 1,000원 - 어린이 500원 ※ 무료 - 6세 이하 / 70세 이상 / 국가유공자 등 ※ 자세한 사항은 홈페이지 참조	0	안다미로귀때박물관	http://andamirospout.com/관람안내	2026-12-29
+요금	TOURAPI	129772	무료	1000	안동시립박물관	https://www.andong.go.kr/fm/contents.do?mId=0501000000	2026-12-29
+요금	TOURAPI	1400236	- 성인 13,000원- 청소년 11,000원- 어린이 10,000원 - 경로 9,000원 ※ 자세한 사항은 홈페이지 참조	12000	안면도 쥬라기박물관	https://www.anmyondojurassic.com/39	2026-12-29
+요금	TOURAPI	2779301	- 28개월~성인 8,000원 - 영암군민/65세이상 6,000원 ※ 자세한 사항은 홈페이지 참조 및 전화 문의 요망	7000	영암곤충박물관	https://xn--699a3bx02d1yad25aw3ac37a.com/page/?pid=guide	2026-12-29
+일정	TOURAPI	3432658	2026-12-18~2026-12-31	2026-12-01~2027-01-01	함평 겨울빛축제	https://www.hpftf.or.kr/contentsView.do?pageId=www259	2026-12-29

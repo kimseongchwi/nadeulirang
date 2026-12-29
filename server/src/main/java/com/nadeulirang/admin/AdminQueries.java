@@ -51,8 +51,11 @@ class AdminQueries {
 	/** 삭제할 수 있는 공고: 끝났고 지금 숨겨진 것. 수집기가 이미 끝난 행사는 새로 담지 않아 지워도 되살아나지 않는다. */
 	static final String DELETABLE = "(" + ENDED + " and (hidden or " + Hiding.SQL + "))";
 
+	/** 대관 모집 공고. 일부러 앱에 내지 않는 것이라 사람이 확인할 것으로 세지 않는다(CultureMapper의 RENTAL_NOTICE와 같은 조건). */
+	private static final String RENTAL = "coalesce(kind is null and title ~ '대관\\s*모집', false)";
+
 	/** 공고의 상태. 겹치면 앞의 것이다: 숨김 → 분류 대기 → 종료 → 노출. 앱에는 노출만 나온다. */
-	private static final String HIDDEN = "(hidden or " + Hiding.SQL + ")";
+	private static final String HIDDEN = "(hidden or " + Hiding.SQL + " or " + RENTAL + ")";
 	private static final String STATUS = "case when " + HIDDEN + " then 'HIDDEN' when kind is null then 'UNCLASSIFIED' when " + ENDED
 			+ " then 'ENDED' else 'VISIBLE' end";
 
@@ -308,6 +311,9 @@ class AdminQueries {
 		LocalDate end = rs.getObject("end_date", LocalDate.class);
 		LocalDate hidesOn = Hiding.hidesOn(parsed, end);
 		Hiding.Reason hiddenBy = Hiding.of(rs.getBoolean("hidden"), rs.getString("visibility"), parsed, end, today());
+		if (hiddenBy == null && "HIDDEN".equals(rs.getString("status"))) {
+			hiddenBy = Hiding.Reason.RENTAL;
+		}
 		// 원천이 언제 비표출로 돌렸는지는 받지 못해 날짜가 없다.
 		LocalDate hiddenOn = hiddenBy == Hiding.Reason.EXPIRED ? hidesOn
 				: hiddenBy == Hiding.Reason.ADMIN ? Periods.today(rs.getObject("visibility_at", OffsetDateTime.class).toInstant()) : null;

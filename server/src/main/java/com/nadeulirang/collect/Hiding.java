@@ -25,9 +25,9 @@ public final class Hiding {
 	private Hiding() {
 	}
 
-	/** SOURCE: 원천이 비표출로 돌림. ADMIN: 관리자가 숨김. EXPIRED: 끝난 지 6개월이 지남. */
+	/** SOURCE: 원천이 비표출로 돌림. ADMIN: 관리자가 숨김. EXPIRED: 끝난 지 6개월이 지남. RENTAL: 전시장을 빌릴 사람을 찾는 공고라 앱에 내지 않음(CultureMapper). */
 	public enum Reason {
-		SOURCE, ADMIN, EXPIRED
+		SOURCE, ADMIN, EXPIRED, RENTAL
 	}
 
 	/** 저절로 숨는 날. 늘 여는 곳이거나 종료일을 모르면 null이다. */

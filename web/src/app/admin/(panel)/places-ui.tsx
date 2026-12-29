@@ -20,7 +20,7 @@ type Place = {
   addressConflict: boolean; feeConflict: boolean; scheduleConflict: boolean;
   status: "VISIBLE" | "ENDED" | "HIDDEN" | "UNCLASSIFIED"; sources: Source[];
   /** hiddenBy: 숨긴 까닭. hiddenOn: 숨은 날. hidesOn: 저절로 숨을 날(계속 노출로 정했으면 없다). */
-  ended: boolean; hiddenBy: "SOURCE" | "ADMIN" | "EXPIRED" | null; hiddenOn: string | null; hidesOn: string | null;
+  ended: boolean; hiddenBy: "SOURCE" | "ADMIN" | "EXPIRED" | "RENTAL" | null; hiddenOn: string | null; hidesOn: string | null;
 };
 
 type Places = { counts: Counts; total: number; page: number; pageSize: number; items: Place[] };
@@ -63,7 +63,7 @@ const endedStatus = (place: Place) => (place.hiddenBy ? <Chip tone="blue">숨김
 
 /** 사람이 봐야 하는 까닭. 없으면 null. */
 function checks(place: Place) {
-  const names = [place.addressConflict && "주소", place.feeConflict && "요금", place.scheduleConflict && "일정", place.kind === null && "분류"].filter((name) => name !== false);
+  const names = [place.addressConflict && "주소", place.feeConflict && "요금", place.scheduleConflict && "일정", place.kind === null && place.hiddenBy !== "RENTAL" && "분류"].filter((name) => name !== false);
   return names.length === 0 ? null : (
     <span className={styles.chips}>
       {names.map((name) => <Chip key={name} tone="check">{name}</Chip>)}
@@ -190,7 +190,7 @@ export async function PlaceView({ id, query, ended = false }: { id: string; quer
                 앱에서 보기
               </a>
             )}
-            {place.hiddenBy !== "SOURCE" && (
+            {place.hiddenBy !== "SOURCE" && place.hiddenBy !== "RENTAL" && (
               <ActionButton action={place.hiddenBy ? "show" : "hide"} ids={[place.id]} back={back}>{place.hiddenBy ? "노출로 변경" : "숨기기"}</ActionButton>
             )}
             {place.ended && place.hiddenBy && <ActionButton action="delete" ids={[place.id]} back="/admin/ended" primary>삭제</ActionButton>}
@@ -213,6 +213,7 @@ export async function PlaceView({ id, query, ended = false }: { id: string; quer
           ...(place.status === "ENDED" && place.endDate ? [["경과", `${n(daysSince(place.endDate))}일`] as [string, string]] : []),
           ...(place.hiddenBy === "SOURCE" ? [["숨김 사유", "출처에서 비공개"] as [string, string]] : []),
           ...(place.hiddenBy === "ADMIN" ? [["숨김 사유", "관리자 숨김"] as [string, string]] : []),
+          ...(place.hiddenBy === "RENTAL" ? [["숨김 사유", "대관 모집 공고"] as [string, string]] : []),
           ...(place.hiddenOn ? [["숨김일", date(place.hiddenOn)] as [string, string | null]] : []),
           ...(place.ended && !place.hiddenBy && place.hidesOn ? [["숨김 예정일", date(place.hidesOn)] as [string, string | null]] : []),
           ...(need ? [["확인 필요", need] as [string, typeof need]] : []),

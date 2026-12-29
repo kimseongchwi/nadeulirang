@@ -100,7 +100,7 @@ async function DashboardView() {
               <tbody>
                 {data.kinds.map(({ kind, total, visible, ended }) => (
                   <tr key={kind ?? "none"}>
-                    <th scope="row"><Link href={kind ? `/admin/places?kind=${kind}` : "/admin/places?view=unclassified"}>{kind ? KINDS[kind] : "미분류"}</Link></th>
+                    <th scope="row"><Link href={kind ? `/admin/places?kind=${kind}` : `/admin/places?view=${counts.unclassified ? "unclassified" : "hidden"}`}>{kind ? KINDS[kind] : "미분류"}</Link></th>
                     <td><b>{n(total)}</b></td>
                     <td>{n(visible)}</td>
                     <td>{n(ended)}</td>

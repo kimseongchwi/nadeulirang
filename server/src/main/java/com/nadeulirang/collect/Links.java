@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.nadeulirang.collect.Fees.Fee;
 import com.nadeulirang.collect.Fees.FeeClaim;
@@ -115,8 +117,8 @@ public final class Links {
 	public static Conflict conflict(List<Member> members) {
 		boolean fee = fee(members).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
 		// 서로 같은 주소로 볼 수 없는 것이 하나라도 있으면 충돌이다.
-		List<String> addresses = members.stream().map(m -> m.item().addr1()).filter(a -> a != null && !a.isBlank()).toList();
-		boolean address = addresses.stream().anyMatch(a -> !sameAddress(a, addresses.get(0)));
+		List<SourceItem> located = members.stream().map(Member::item).filter(i -> i.addr1() != null && !i.addr1().isBlank()).toList();
+		boolean address = located.stream().anyMatch(i -> !samePlace(i, located.get(0)));
 		// 일정: 날짜를 준 원천끼리 시작일·종료일이 다르면 충돌이다(docs/data.md 날짜: 서로 다른 쌍이 둘 이상이면 미확인).
 		long schedules = members.stream().map(Member::item).filter(i -> i.startDate() != null && i.endDate() != null)
 				.map(i -> i.startDate() + "~" + i.endDate()).distinct().count();
@@ -139,6 +141,30 @@ public final class Links {
 			return false;
 		}
 		return longer.length() == shorter.length() || !"0123456789-".contains(longer.substring(shorter.length(), shorter.length() + 1));
+	}
+
+	/** 도로명과 건물 번호: "신포로23번길 89", "안틀모시길11". 앞의 시·군·구·읍·면은 보지 않는다. */
+	private static final Pattern ROAD = Pattern.compile("([가-힣]+[가-힣0-9·]*(?:로|길)(?:\\s*[0-9]+번?[가-힣]*길)?)\\s*([0-9]+(?:-[0-9]+)?)(?![0-9가-힣-])");
+
+	/**
+	 * 같은 주소이거나, 같은 시도에서 도로명과 건물 번호가 같고 500m 안인가(2026-12-29 결정).
+	 * 가운데 이름만 다른 것을 다르다고 하지 않는다: 구가 바뀐 곳(인천 중구 → 제물포구·영종구), 읍·면을 빼고 적은 곳(당진시 송악읍).
+	 * 같은 도로명은 다른 시·군·구에도 있어서 좌표가 없거나 멀면 다른 주소로 둔다.
+	 */
+	public static boolean samePlace(SourceItem a, SourceItem b) {
+		if (sameAddress(a.addr1(), b.addr1())) {
+			return true;
+		}
+		String region = Regions.of(null, a.addr1());
+		String road = road(a.addr1());
+		Integer meters = meters(a, b);
+		return region != null && region.equals(Regions.of(null, b.addr1())) && road != null && road.equals(road(b.addr1())) && meters != null
+				&& meters <= NEAR_METERS;
+	}
+
+	private static String road(String address) {
+		Matcher found = ROAD.matcher(address.replaceAll("\\([^)]*\\)", " "));
+		return found.find() ? found.group(1).replaceAll("\\s+", "") + " " + found.group(2) : null;
 	}
 
 	private static String addressKey(String address) {

@@ -151,6 +151,7 @@ public class CollectStore {
 	/**
 	 * 상세를 받아야 하는 대상(docs/data.md '신선도'): 종류가 정해졌고 숨김이 아니며,
 	 * 아직 받은 적이 없거나, 그 뒤로 원천이 수정됐거나, 받은 지 행사 7일·시설 30일이 된 것.
+	 * 목록과 상세의 일정이 다른 것도 받는다(목록이 먼저 고쳐진 것이라 상세를 새로 받으면 대개 풀린다, 2026-12-29).
 	 * 이미 끝난 행사는 날수가 찼다고 다시 받지 않는다(호출을 아낀다).
 	 * 받은 적이 없는 것을 먼저, 그 안에서는 끝나는 날이 가까운 행사를 먼저 받는다.
 	 */
@@ -159,6 +160,7 @@ public class CollectStore {
 				select source_id from source_item
 				where source = :source and kind is not null and not hidden
 				  and (detail_fetched_at is null or detail_source_modified is distinct from source_modified
+				    or (schedule_conflict and detail_fetched_at < list_fetched_at)
 				    or (detail_fetched_at <= now() - make_interval(days =>
 				            case when kind in ('MUSEUM', 'CULTURAL_SITE') then :facilityDays else :eventDays end)
 				        and (end_date is null or end_date >= (now() at time zone 'Asia/Seoul')::date)))
@@ -285,7 +287,7 @@ public class CollectStore {
 			return null;
 		}).list();
 		for (Map.Entry<Long, List<PlaceSummary.Entry>> place : byPlace.entrySet()) {
-			PlaceSummary s = PlaceSummary.of(place.getValue());
+			PlaceSummary s = PlaceSummary.of(ValueReview.apply(place.getValue()));
 			Map<String, Object> params = new HashMap<>();
 			params.put("id", place.getKey());
 			params.put("kind", s.kind() == null ? null : s.kind().name());
