@@ -7,11 +7,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -188,6 +190,18 @@ public class PlaceQueries {
 				+ " limit :limit offset :offset").params(params).query((rs, rowNum) -> card(rs, today, now)).list();
 		int next = search.offset() + items.size();
 		return new Page(total, items, next < total ? next : null);
+	}
+
+	/** 북마크한 곳들의 카드. 상세에서 볼 수 있는 곳만 준다(끝난 행사는 주고, 숨긴 곳은 {@link #detail}과 같이 뺀다). */
+	public Map<Long, Card> cards(Collection<Long> ids) {
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		LocalDate today = Periods.today(java.time.Instant.now());
+		OffsetDateTime now = OffsetDateTime.now();
+		return jdbc.sql("select *, " + FEE_NOTED + " as fee_noted, null::float8 as distance from place where id in (:ids) and kind is not null and not "
+				+ Hiding.SQL).param("ids", ids).param("today", today).query((rs, rowNum) -> card(rs, today, now)).list().stream()
+				.collect(Collectors.toMap(Card::id, card -> card));
 	}
 
 	/**

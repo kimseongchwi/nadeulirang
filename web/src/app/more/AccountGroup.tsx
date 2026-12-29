@@ -18,7 +18,7 @@ export function AccountGroup() {
       <ul className={styles.menu}>
         <li>
           <Link href={me === null ? "/more/login" : "/more/me"} className={styles.item}>
-            <Row icon="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c.8-3.6 4-5.5 8-5.5s7.2 1.9 8 5.5" label={me === undefined ? "" : me === null ? "로그인" : "내 정보"} />
+            <Row icon="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c.8-3.6 4-5.5 8-5.5s7.2 1.9 8 5.5" label={me === undefined ? "" : me === null ? "로그인" : "내 정보"} value={me === null ? "북마크 연동" : ""} />
           </Link>
         </li>
         {me && me !== "error" && me.admin && (
@@ -33,7 +33,7 @@ export function AccountGroup() {
   );
 }
 
-function Row({ icon, label }: { icon: string; label: string }) {
+function Row({ icon, label, value = "" }: { icon: string; label: string; value?: string }) {
   return (
     <>
       <span className={styles.icon}>
@@ -42,6 +42,7 @@ function Row({ icon, label }: { icon: string; label: string }) {
       <span className={styles.rowBody}>
         <span className={styles.label}>{label}</span>
         <span className={styles.value}>
+          {value}
           <Icon path="M9 5l7 7-7 7" size={18} />
         </span>
       </span>

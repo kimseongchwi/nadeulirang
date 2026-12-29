@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Jua, Noto_Sans_KR } from "next/font/google";
+import { SavedSync } from "@/components/SavedSync";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { DragScroll } from "@/components/DragScroll";
 import { TabBar } from "@/components/TabBar";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TabBar />
         <Toaster />
         <ThemeSync />
+        <SavedSync />
         <ServiceWorker />
         <DragScroll />
       </body>

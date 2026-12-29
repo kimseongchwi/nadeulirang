@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { daysBetween, isLongRun, seoulToday } from "@/lib/dates";
-import { removeSaved, type SavedPlace } from "@/lib/saved";
+import { readSavedState, removeSaved, subscribeSaved, type SavedPlace, type SavedState } from "@/lib/saved";
 import { PlaceCard, PlaceCardSkeleton, PlaceList } from "./PlaceCard";
 import { useSaved } from "./SaveButton";
 import { scenePicks, Spot } from "./Scene";
@@ -14,7 +14,7 @@ import styles from "./SavedList.module.css";
  *
  * 흐름: 이 기기에 저장해 둔 카드 값(lib/saved.ts)을 읽는다 → 오늘(서울 날짜)과 견주어 마감 임박·진행 중·상시 운영·종료로 나눈다
  *       → 다른 목록과 같은 줄(PlaceCard)로 그린다. 서버에는 묻지 않는다. 저장할 때의 값이라 바뀌었을 수 있고, 상세를 열면 새 값으로 고쳐진다.
- * 모양: 제목 옆 곳 수와 '모두 지우기', 나눠 보기 칩(빈 구간의 칩은 숨김), 구간마다 한 카드 안의 줄 목록, 아래에 '이 기기에만 저장' 안내.
+ * 모양: 제목 옆 곳 수와 '모두 지우기', 나눠 보기 칩(빈 구간의 칩은 숨김), 구간마다 한 카드 안의 줄 목록, 아래에 어디에 저장되는지(이 브라우저만, 계정에 연동) 안내.
  *       종료된 곳은 흐리게 보이고 'N곳 지우기'가 있다.
  * 선택: 마감 임박은 이미 시작했고 일주일 안에 끝나는 곳이다(홈의 알림 한 줄과 같은 기준). 아직 시작하지 않은 곳은 진행 중 구간에 함께 둔다.
  *       날짜가 있는 구간은 끝나는 날이 빠른 순(날짜를 모르는 것은 뒤), 상시 운영은 이름순이다.
@@ -45,8 +45,24 @@ function byTitle(a: SavedPlace, b: SavedPlace): number {
   return (a.card.title ?? "").localeCompare(b.card.title ?? "", "ko");
 }
 
+/** 북마크가 어디에 저장되는지. 로그인하지 않았으면 로그인하면 연동된다고 알린다. */
+function Where({ state, empty = false }: { state: SavedState; empty?: boolean }) {
+  if (state === "synced") return <p className={styles.footer}>로그인한 모든 기기에서 같은 북마크를 볼 수 있어요.</p>;
+  return (
+    <p className={styles.footer}>
+      {state === "expired"
+        ? "로그인이 끝나 다른 기기와 연동되지 않고 있어요."
+        : empty
+          ? "다른 기기에서 담아 둔 북마크가 있나요?"
+          : "북마크는 지금 쓰는 브라우저에만 저장돼요. 로그인하면 어느 기기에서나 볼 수 있어요."}{" "}
+      <Link href="/more/login">{state === "expired" ? "다시 로그인하기" : "로그인하기"}</Link>
+    </p>
+  );
+}
+
 export function SavedList() {
   const saved = useSaved();
+  const state = useSyncExternalStore<SavedState>(subscribeSaved, readSavedState, () => "guest");
   const [group, setGroup] = useState<Group>("all");
   const [confirm, setConfirm] = useState<"all" | "ended">("all");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,6 +96,7 @@ export function SavedList() {
           <Link href="/" className={`${styles.primaryButton} title-font`}>
             가볼 만한 곳 보기
           </Link>
+          <Where state={state} empty />
         </div>
       </>
     );
@@ -175,7 +192,7 @@ export function SavedList() {
             </section>
           ))}
 
-        <p className={styles.footer}>북마크는 이 기기에만 저장돼요. 앱 데이터를 지우면 함께 사라져요.</p>
+        <Where state={state} />
       </div>
 
       <dialog
@@ -189,7 +206,7 @@ export function SavedList() {
           <h2 id="saved-confirm-title" className={`${styles.dialogTitle} title-font`}>
             {confirm === "all" ? `북마크 ${confirmCount}곳을 모두 지울까요?` : `종료된 ${confirmCount}곳을 지울까요?`}
           </h2>
-          <p className={styles.dialogText}>지우면 되돌릴 수 없어요. 다시 보려면 검색해서 북마크해 주세요.</p>
+          <p className={styles.dialogText}>{state !== "guest" && "로그인한 다른 기기에서도 지워져요. "}지우면 되돌릴 수 없어요. 다시 보려면 검색해서 북마크해 주세요.</p>
           <div className={styles.dialogButtons}>
             <button type="button" className={styles.cancel} onClick={() => dialog.current?.close()} autoFocus>
               취소

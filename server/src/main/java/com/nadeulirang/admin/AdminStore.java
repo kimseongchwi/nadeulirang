@@ -117,7 +117,7 @@ class AdminStore {
 	}
 
 	/**
-	 * 탈퇴: 사용자를 지운다. 로그인된 기기와 로그인 이력도 함께 지워진다(on delete cascade).
+	 * 탈퇴: 사용자를 지운다. 로그인된 기기·로그인 이력·북마크도 함께 지워진다(on delete cascade).
 	 * @return 지웠는가. 관리자면 지우지 않는다
 	 */
 	boolean withdraw(long userId) {

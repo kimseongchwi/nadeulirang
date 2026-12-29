@@ -7,7 +7,7 @@ import { showToast } from "./Toast";
 import styles from "./SaveButton.module.css";
 
 /*
- * 저장 버튼(책갈피, 목업의 카드 오른쪽 위와 상세 위쪽 줄). 누르면 이 기기에 저장하고, 다시 누르면 뺀다(lib/saved.ts).
+ * 저장 버튼(책갈피, 목업의 카드 오른쪽 위와 상세 위쪽 줄). 누르면 이 기기에 저장하고, 다시 누르면 뺀다(lib/saved.ts). 로그인했으면 계정에도 맞춘다(lib/saved-sync.ts).
  * 어느 화면에서든 '북마크했어요 · 보기', 빼면 '북마크를 해제했어요 · 되돌리기' 알림을 띄운다(Toast).
  *
  * 선택: 서버에서 그릴 때는 저장한 곳을 모르므로 '저장 안 함'으로 그리고, 브라우저에서 실제 값으로 바꾼다(useSyncExternalStore의 서버 값).

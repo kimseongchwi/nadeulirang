@@ -107,6 +107,12 @@
   color: var(--ink-2);
 }
 
+.footer a {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* 북마크 없음. */
 .empty {
   padding: 72px 28px var(--space-6);

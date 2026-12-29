@@ -32,7 +32,8 @@ export default function LoginPage({ searchParams }: PageProps<"/more/login">) {
           <svg width="84" height="96" viewBox="0 0 84 96" aria-hidden="true">
             <Dri x={42} y={52} s={0.26} />
           </svg>
-          <p>로그인하지 않아도 모든 기능을 쓸 수 있어요.</p>
+          <h2 className={`${styles.pitch} title-font`}>어디서든 내 북마크 그대로</h2>
+          <p>로그인하면 휴대폰에서도 PC에서도 같은 북마크를 볼 수 있어요. 지금 이 기기에 담아 둔 북마크도 함께 합쳐져요.</p>
         </div>
         <Suspense>{searchParams.then(({ error }) => error && <p role="alert" className={styles.alert}>{ERRORS[String(error)] ?? "지금은 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요."}</p>)}</Suspense>
         <form action="/admin/login/start" method="post" className={styles.loginForm}>
@@ -40,6 +41,7 @@ export default function LoginPage({ searchParams }: PageProps<"/more/login">) {
           <button className={styles.kakao}>카카오 로그인</button>
           <button name="switch" value="1" className={styles.withdraw}>다른 카카오 계정으로 로그인</button>
         </form>
+        <p className={styles.why}>로그인하지 않아도 북마크할 수 있어요. 그때는 지금 쓰는 브라우저에만 저장돼요.</p>
         <p className={styles.why}>
           로그인하면 <Link href="/more/terms">이용약관</Link>에 동의하는 것으로 봐요. 카카오에서는 회원번호만 받고, 처리 방법은{" "}
           <Link href="/more/privacy">개인정보 처리방침</Link>에 있어요. 만 14세 이상만 로그인할 수 있어요.

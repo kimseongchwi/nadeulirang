@@ -228,9 +228,13 @@ public class CollectStore {
 				.query((rs, rowNum) -> new Links.Member(rs.getString("source"), mapItem(rs, rowNum))).list();
 	}
 
-	/** 관리자가 정한 숨김은 옮겨 간 곳에도 이어진다(그곳에 정한 값이 없을 때만). 잇기로 숨긴 곳이 다시 나타나지 않게 한다. */
+	/**
+	 * 관리자가 정한 숨김은 옮겨 간 곳에도 이어진다(그곳에 정한 값이 없을 때만). 잇기로 숨긴 곳이 다시 나타나지 않게 한다.
+	 * 옮기면서 비게 된 곳은 곧 지워지므로(deleteEmptyPlaces) 회원의 북마크도 옮겨 간 곳으로 잇는다.
+	 */
 	@Transactional
 	public void setPlace(String source, String sourceId, long placeId) {
+		Optional<Long> before = placeId(source, sourceId);
 		jdbc.sql("""
 				update place t set visibility = o.visibility, visibility_at = o.visibility_at
 				from source_item i join place o on o.id = i.place_id
@@ -238,6 +242,10 @@ public class CollectStore {
 				.param("placeId", placeId).param("source", source).param("sourceId", sourceId).update();
 		jdbc.sql("update source_item set place_id = :placeId where source = :source and source_id = :sourceId")
 				.param("placeId", placeId).param("source", source).param("sourceId", sourceId).update();
+		before.ifPresent(old -> jdbc.sql("""
+				insert into user_bookmark (user_id, place_id, saved_at) select user_id, :placeId, saved_at from user_bookmark
+				where place_id = :old and not exists (select 1 from source_item where place_id = :old) on conflict do nothing""")
+				.param("placeId", placeId).param("old", old).update());
 	}
 
 	public long newPlace() {
