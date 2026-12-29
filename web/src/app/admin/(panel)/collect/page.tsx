@@ -29,14 +29,14 @@ async function CollectView({ params }: { params: Params }) {
       <Message done={one(params, "done")} count="" />
       <div className={styles.stack}>
         {now && <CollectNow first={now} />}
-        <Card title="원천별 수집">
-          <SourceTable sources={data.sources} />
+        <Card title="출처별 수집 현황">
+          <SourceTable sources={data.sources} now={now} />
         </Card>
         <Card title="수집 실패" right={<b>{n(data.failures.length)}</b>}>
           <Table
             head={1}
-            empty="다시 받아야 할 실패가 없어요"
-            columns={[["번호", 10], ["이름", 32], ["원천", 18], ["사유", 14], ["시각", 16], ["", 10]]}
+            empty="수집 실패 내역이 없어요"
+            columns={[["번호", 10], ["이름", 32], ["출처", 18], ["실패 사유", 14], ["실패 시각", 16], ["", 10]]}
             rows={data.failures.map((failure) => {
               const href = `/admin/places/${failure.placeId}`;
               const name = failure.title ?? "이름 없음";
@@ -49,7 +49,7 @@ async function CollectView({ params }: { params: Params }) {
           />
         </Card>
         <Card title="수집 이력" right={<span className={styles.note}>최근 90일</span>}>
-          <RunTable runs={data.runs} />
+          <RunTable runs={data.runs} now={now} />
         </Card>
       </div>
     </>

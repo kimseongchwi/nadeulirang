@@ -75,7 +75,7 @@ const faint = (text: string) => (text === "미확인" ? <Sub>{text}</Sub> : text
 
 const VIEWS = [
   ["all", "전체", "total"], ["visible", "노출", "visible"], ["ended", "종료", "ended"],
-  ["hidden", "숨김", "hidden"], ["conflict", "불일치", "conflict"], ["unclassified", "분류 대기", "unclassified"],
+  ["hidden", "숨김", "hidden"], ["conflict", "불일치", "conflict"], ["unclassified", "미분류", "unclassified"],
 ] as const;
 
 const ENDED_VIEWS = [["ended-all", "전체", "endedAll"], ["ended-hidden", "숨김", "endedHidden"], ["ended-waiting", "숨김 예정", "endedWaiting"]] as const;
@@ -172,7 +172,7 @@ export async function PlaceView({ id, query, ended = false }: { id: string; quer
     { name: "기간", values: values.map((value) => period(value.startDate, value.endDate)), conflict: place.scheduleConflict },
     { name: "요금", values: values.map((value) => value.feeText), conflict: place.feeConflict },
     { name: "전화", values: values.map((value) => value.tel) },
-    { name: "원천 수정일", values: values.map((value) => date(value.sourceModified)) },
+    { name: "출처 수정일", values: values.map((value) => date(value.sourceModified)) },
     { name: "목록 수집", values: values.map((value) => value.listFetchedAt && time(value.listFetchedAt)) },
     { name: "상세 수집", values: values.map((value) => value.detailFetchedAt && time(value.detailFetchedAt)) },
   ];
@@ -206,15 +206,15 @@ export async function PlaceView({ id, query, ended = false }: { id: string; quer
       <Info
         items={[
           ["번호", place.id],
-          ["종류", place.kind ? KINDS[place.kind] : "분류 대기"],
+          ["종류", place.kind ? KINDS[place.kind] : "미분류"],
           ["지역", region(place)],
           ["기간", when(place)],
           ["요금", fee(place)],
           ...(place.status === "ENDED" && place.endDate ? [["경과", `${n(daysSince(place.endDate))}일`] as [string, string]] : []),
-          ...(place.hiddenBy === "SOURCE" ? [["숨긴 까닭", "원천 비표출"] as [string, string]] : []),
-          ...(place.hiddenBy === "ADMIN" ? [["숨긴 까닭", "직접 숨김"] as [string, string]] : []),
-          ...(place.hiddenOn ? [["숨긴 날", date(place.hiddenOn)] as [string, string | null]] : []),
-          ...(place.ended && !place.hiddenBy && place.hidesOn ? [["숨김 예정", date(place.hidesOn)] as [string, string | null]] : []),
+          ...(place.hiddenBy === "SOURCE" ? [["숨김 사유", "출처에서 비공개"] as [string, string]] : []),
+          ...(place.hiddenBy === "ADMIN" ? [["숨김 사유", "관리자 숨김"] as [string, string]] : []),
+          ...(place.hiddenOn ? [["숨김일", date(place.hiddenOn)] as [string, string | null]] : []),
+          ...(place.ended && !place.hiddenBy && place.hidesOn ? [["숨김 예정일", date(place.hidesOn)] as [string, string | null]] : []),
           ...(need ? [["확인 필요", need] as [string, typeof need]] : []),
         ]}
       />
@@ -255,8 +255,8 @@ export async function PlaceView({ id, query, ended = false }: { id: string; quer
       {!place.ended && (
         <p className={`${styles.note} ${styles.under}`}>
           {recollect.length > 0
-            ? `재수집은 ${recollect.map(({ source, calls, left }) => `${SOURCES[source].name}(호출 ${calls}회 사용, ${n(left)}회 남음)`).join(", ")}에서 상세를 다시 받아요.`
-            : "표준데이터는 공고 하나만 따로 재수집할 수 없어요."}
+            ? `재수집하면 상세 정보를 다시 불러와요. ${recollect.map(({ source, calls, left }) => `${SOURCES[source].name} 호출 ${calls}회 사용(${n(left)}회 남음)`).join(", ")}`
+            : "표준데이터는 개별 재수집을 지원하지 않아요."}
         </p>
       )}
     </>

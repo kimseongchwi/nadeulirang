@@ -37,7 +37,6 @@ export default function LoginPage({ searchParams }: PageProps<"/more/login">) {
         <form action="/admin/login/start" method="post" className={styles.loginForm}>
           <input type="hidden" name="from" value="app" />
           <button className={styles.kakao}>카카오 로그인</button>
-          <button name="switch" value="1" className={styles.withdraw}>다른 카카오 계정으로 로그인</button>
         </form>
         <p className={styles.why}>
           로그인하면 만 14세 이상이고 <Link href="/more/terms">이용약관</Link>에 동의하는 것으로 봐요.

@@ -48,11 +48,9 @@ class AdminRulesTest {
 
 	@Test
 	void 카카오_로그인_주소에는_필요한_값만_싣는다() {
-		URI url = KakaoLogin.authorizeUrl("https://kauth.kakao.com", "키 &", "http://localhost:3000/admin/login/callback", "abc", false);
+		URI url = KakaoLogin.authorizeUrl("https://kauth.kakao.com", "키 &", "http://localhost:3000/admin/login/callback", "abc");
 		assertThat(url).hasToString("https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=%ED%82%A4+%26"
-				+ "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Flogin%2Fcallback&state=abc");
-		assertThat(KakaoLogin.authorizeUrl("https://kauth.kakao.com", "k", "http://localhost:3000/a", "abc", true).getQuery())
-				.endsWith("&prompt=select_account");
+				+ "&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fadmin%2Flogin%2Fcallback&state=abc&prompt=login");
 	}
 
 	@Test

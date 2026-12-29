@@ -1,0 +1,25 @@
+.box {
+  background: var(--surface);
+  border-radius: var(--radius-art);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  line-height: 1.6;
+}
+
+.state {
+  font-weight: 700;
+}
+
+.note {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ink-2);
+}
+
+.note a {
+  color: var(--ink);
+  font-weight: 700;
+}

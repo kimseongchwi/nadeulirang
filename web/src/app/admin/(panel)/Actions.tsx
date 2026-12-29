@@ -28,7 +28,7 @@ export function ActionButton({ action, ids, back, busyText = "처리 중", prima
       <button type="button" className={look} disabled={ids.length === 0} onClick={() => dialog.current?.showModal()}>{children}</button>
       <dialog ref={dialog} className={styles.dialog} aria-labelledby="delete-title" onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}>
         <h2 id="delete-title" className={styles.dialogTitle}>{ids.length}개를 삭제할까요?</h2>
-        <p className={styles.dialogText}>삭제하면 되돌릴 수 없어요. 수집한 원문은 남아요.</p>
+        <p className={styles.dialogText}>삭제하면 복구할 수 없어요. 수집 원문은 보관돼요.</p>
         <div className={styles.dialogButtons}>
           <button type="button" className={styles.button} onClick={() => dialog.current?.close()}>취소</button>
           {form(<button className={`${styles.button} ${styles.primary}`} aria-disabled={busy || undefined}>{busy ? busyText : "삭제"}</button>)}

@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const app = form.get("from") === "app";
   const state = crypto.randomUUID() + (app ? FROM_APP : "");
-  const params = new URLSearchParams({ state, switchAccount: String(form.get("switch") === "1") });
+  const params = new URLSearchParams({ state });
   const res = await callAdmin(`/login/start?${params}`);
   if (!res?.ok) return goTo(`${app ? "/more/login" : "/admin/login"}?error=${res?.status === 503 ? "setup" : "server"}`);
   const { url } = (await res.json()) as { url: string };

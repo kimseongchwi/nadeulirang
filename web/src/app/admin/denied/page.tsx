@@ -13,7 +13,6 @@ export default function DeniedPage() {
         <MyId />
       </Suspense>
       <form action="/admin/login/start" method="post" className={styles.doorForm}>
-        <input type="hidden" name="switch" value="1" />
         <button className={styles.wide}>다른 계정으로 로그인</button>
       </form>
     </Door>
@@ -27,7 +26,7 @@ async function MyId() {
   const id = String(((await res.json()) as { kakaoId: number }).kakaoId);
   return (
     <>
-      <p className={styles.doorText}>관리자에게 아래 번호를 알려 주고 권한을 받아 주세요.</p>
+      <p className={styles.doorText}>관리자에게 아래 회원번호를 전달하고 권한을 요청해 주세요.</p>
       <div className={styles.idBox}>
         <div>
           <div className={styles.idLabel}>내 카카오 회원번호</div>

@@ -15,14 +15,14 @@ const OUTCOMES: Record<Outcome, [string, "good" | "bad" | "check" | undefined]> 
   WAITING: ["대기", undefined],
   RUNNING: ["수집 중", "check"],
   DONE: ["완료", "good"],
-  STOPPED: ["멈춤", undefined],
-  LIMIT: ["호출 한도", "bad"],
+  STOPPED: ["중지됨", undefined],
+  LIMIT: ["한도 초과", "bad"],
   ERROR: ["오류", "bad"],
 };
 
 const PROBLEMS: Record<number, string> = {
-  409: "다른 수집이 돌고 있어요. 끝난 뒤 다시 시작해 주세요.",
-  429: "남은 호출이 모자라 시작할 수 없어요.",
+  409: "다른 수집이 진행 중이에요. 완료된 뒤 다시 시작해 주세요.",
+  429: "남은 호출 수가 부족해 시작할 수 없어요.",
 };
 
 /** 지금 진행. 로그인이 끝났으면 "out", 답을 받지 못했으면 null이다. */
@@ -35,7 +35,7 @@ async function read(): Promise<Now | "out" | null> {
 const enough = (plan: Plan) => plan.left > 0 && plan.left >= plan.listCalls;
 
 /*
- * 수집 시작 카드. 수집은 서버에서 돌아서 이 화면을 닫아도 이어진다. 도는 동안 2초마다 진행을 묻고, 끝나면 아래 표를 새로 받는다.
+ * 수집 시작 카드. 수집은 서버에서 돌아서 이 화면을 닫아도 이어진다. 도는 동안 2초마다 진행을 묻고, 아래 표는 20초마다와 끝났을 때 새로 받는다.
  */
 export function CollectNow({ first }: { first: Now }) {
   const router = useRouter();
@@ -49,12 +49,14 @@ export function CollectNow({ first }: { first: Now }) {
     if (!now.running) return;
     // 답을 받지 못해도(서버를 다시 켜는 중 등) 다음에 다시 묻는다.
     let gone = false;
+    let asked = 0;
     const timer = setInterval(async () => {
       const next = await read();
       if (gone || !next) return;
       if (next === "out") return router.push("/admin/login");
       setNow(next);
-      if (!next.running) router.refresh();
+      asked += 1;
+      if (!next.running || asked % 10 === 0) router.refresh();
     }, 2000);
     return () => {
       gone = true;
@@ -89,30 +91,30 @@ export function CollectNow({ first }: { first: Now }) {
         {now.running ? (
           <div className={styles.collectRow}>
             <button type="button" className={styles.button} disabled={busy || now.stopping} onClick={() => send({ stop: true })}>
-              {now.stopping ? "멈추는 중" : "멈추기"}
+              {now.stopping ? "중지하는 중" : "수집 중지"}
             </button>
-            <span className={styles.note}>화면을 닫아도 계속 수집해요.</span>
+            <span className={styles.note}>화면을 닫아도 수집은 계속돼요.</span>
           </div>
         ) : (
           <>
             <div className={styles.collectRow}>
-              <select className={styles.select} aria-label="수집할 원천" value={source} onChange={(event) => setSource(event.target.value as Source | "")}>
-                <option value="">전체 원천</option>
+              <select className={styles.select} aria-label="수집할 출처" value={source} onChange={(event) => setSource(event.target.value as Source | "")}>
+                <option value="">전체 출처</option>
                 {now.plans.map((plan) => <option key={plan.source} value={plan.source}>{SOURCES[plan.source].name}</option>)}
               </select>
               {items > 0 && (
                 <label className={styles.collectCheck}>
                   <input type="checkbox" checked={details} onChange={(event) => setDetails(event.target.checked)} />
-                  상세 {n(items)}개도 수집
+                  상세 정보 {n(items)}건 포함
                 </label>
               )}
               <button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || ready.length === 0} onClick={() => send({ sources: ready.map((plan) => plan.source), details })}>
-                {busy ? "시작하는 중" : "수집 시작"}
+                {busy ? "시작 중" : "수집 시작"}
               </button>
               {/* 원천을 1초 간격으로 부른다. */}
               {calls > 0 && <span className={styles.note}>예상 호출 {n(calls)}회 · 약 {Math.max(1, Math.ceil(calls / 56))}분</span>}
             </div>
-            {short.length > 0 && <p className={styles.note}>{short.map((plan) => SOURCES[plan.source].name).join(", ")}: 24시간 호출이 {n(short[0].left)}회 남아 {ready.length ? "이번에는 빼고 수집해요." : "지금은 수집할 수 없어요."}</p>}
+            {short.length > 0 && <p className={styles.note}>{short.map((plan) => `${SOURCES[plan.source].name}(${n(plan.left)}회 남음)`).join(", ")}: 남은 호출 수가 부족해 {ready.length ? "이번 수집에서 제외돼요." : "지금은 수집할 수 없어요."}</p>}
           </>
         )}
         {problem && <p role="alert" className={styles.collectProblem}>{problem}</p>}

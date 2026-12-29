@@ -42,7 +42,7 @@ export function period(start: string | null, end: string | null): string | null 
 /** 걸린 시간. 호출 기록의 처음과 끝 사이다. */
 export function duration(from: string, to: string): string {
   const minutes = Math.round((Date.parse(to) - Date.parse(from)) / 60_000);
-  return minutes < 1 ? "1분 안쪽" : `${minutes}분`;
+  return minutes < 1 ? "1분 미만" : `${minutes}분`;
 }
 
 /** 끝난 날부터 며칠 지났는지. */

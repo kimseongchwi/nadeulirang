@@ -61,9 +61,9 @@ class AdminController {
 	}
 
 	@GetMapping("/api/admin/login/start")
-	Map<String, String> start(@RequestParam String state, @RequestParam(defaultValue = "false") boolean switchAccount) {
+	Map<String, String> start(@RequestParam String state) {
 		requireReady();
-		return Map.of("url", kakao.authorizeUrl(state, switchAccount).toString());
+		return Map.of("url", kakao.authorizeUrl(state).toString());
 	}
 
 	@PostMapping("/api/admin/login/finish")

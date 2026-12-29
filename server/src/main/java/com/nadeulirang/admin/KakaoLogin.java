@@ -62,14 +62,14 @@ class KakaoLogin {
 		return !key.isEmpty();
 	}
 
-	/** 브라우저를 보낼 카카오 로그인 주소. switchAccount면 카카오 계정을 고르는 화면부터 연다. */
-	URI authorizeUrl(String state, boolean switchAccount) {
-		return authorizeUrl(authHost, key, redirectUri, state, switchAccount);
+	/** 브라우저를 보낼 카카오 로그인 주소. 이미 카카오에 로그인되어 있어도 늘 계정과 비밀번호를 적는 화면을 연다(prompt=login). */
+	URI authorizeUrl(String state) {
+		return authorizeUrl(authHost, key, redirectUri, state);
 	}
 
-	static URI authorizeUrl(String host, String key, String redirectUri, String state, boolean switchAccount) {
+	static URI authorizeUrl(String host, String key, String redirectUri, String state) {
 		return URI.create(host + "/oauth/authorize?response_type=code&client_id=" + encode(key) + "&redirect_uri=" + encode(redirectUri)
-				+ "&state=" + encode(state) + (switchAccount ? "&prompt=select_account" : ""));
+				+ "&state=" + encode(state) + "&prompt=login");
 	}
 
 	/** 인가 코드 → 카카오 회원번호. */

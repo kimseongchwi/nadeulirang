@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { readAdmin } from "@/lib/admin";
 import type { Kind } from "@/lib/api";
+import type { Now } from "./CollectNow";
 import { RunTable, SourceTable, type Run, type SourceState } from "./collect-ui";
 import { KINDS, n, time } from "./format";
 import { Icon } from "./icons";
@@ -25,7 +26,7 @@ export default function DashboardPage() {
 }
 
 async function DashboardView() {
-  const data = await readAdmin<Dashboard>("/dashboard");
+  const [data, now] = await Promise.all([readAdmin<Dashboard>("/dashboard"), readAdmin<Now>("/collect/now")]);
   if (!data) return <Failed />;
   const { counts } = data;
   const kpi: [string, string, string, string?][] = [
@@ -37,7 +38,7 @@ async function DashboardView() {
   ];
   const checks: [string, number, string][] = [
     ["주소·요금·일정 불일치", counts.conflict, "/admin/places?view=conflict"],
-    ["분류 대기", counts.unclassified, "/admin/places?view=unclassified"],
+    ["미분류", counts.unclassified, "/admin/places?view=unclassified"],
     ["수집 실패", data.failures, "/admin/collect"],
     ["삭제 가능한 종료 공고", counts.endedHidden, "/admin/ended?view=ended-hidden"],
   ];
@@ -69,11 +70,11 @@ async function DashboardView() {
       </div>
       <div className={styles.columns}>
         <div className={`${styles.stack} ${styles.wide}`}>
-          <Card title="데이터 원천">
-            <SourceTable sources={data.sources} />
+          <Card title="출처별 수집 현황">
+            <SourceTable sources={data.sources} now={now} />
           </Card>
           <Card title="최근 수집 이력" right={<Link href="/admin/collect" className={styles.note}>전체 보기</Link>}>
-            <RunTable runs={data.runs} />
+            <RunTable runs={data.runs} now={now} />
           </Card>
         </div>
         <div id="check" className={`${styles.stack} ${styles.narrow}`}>
@@ -99,7 +100,7 @@ async function DashboardView() {
               <tbody>
                 {data.kinds.map(({ kind, total, visible, ended }) => (
                   <tr key={kind ?? "none"}>
-                    <th scope="row"><Link href={kind ? `/admin/places?kind=${kind}` : "/admin/places?view=unclassified"}>{kind ? KINDS[kind] : "분류 대기"}</Link></th>
+                    <th scope="row"><Link href={kind ? `/admin/places?kind=${kind}` : "/admin/places?view=unclassified"}>{kind ? KINDS[kind] : "미분류"}</Link></th>
                     <td><b>{n(total)}</b></td>
                     <td>{n(visible)}</td>
                     <td>{n(ended)}</td>

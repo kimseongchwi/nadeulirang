@@ -12,7 +12,7 @@ import styles from "./StatusCard.module.css";
  */
 
 /** 상태마다의 그림(Scene.tsx의 Spot). */
-const SPOTS = { offline: "offline", error: "fail", location: "location", missing: "missing" } as const;
+const SPOTS = { offline: "offline", error: "fail", location: "location", consent: "consent", missing: "missing" } as const;
 
 const WARN_ICON = "M12 4l9 16H3zM12 10v4M12 17h.01";
 
@@ -22,6 +22,13 @@ export const FAILED = { icon: "error", title: "정보를 불러오지 못했어�
 
 /** 없는 곳(지워졌거나 잘못된 주소). */
 export const MISSING = { icon: "missing", title: "찾는 곳이 없어요", text: "주소가 바뀌었거나 더는 안내하지 않는 곳이에요." } as const;
+
+/** 위치를 쓰기 전에 받는 동의(내 주변을 처음 볼 때, 더보기 > 내 위치 사용). 하는 일이 바뀌면 처리방침 제2조도 고친다. */
+export const CONSENT = {
+  icon: "consent",
+  title: "내 위치를 써도 될까요?",
+  text: "가까운 곳을 찾고 거리를 보여 드리는 데만 써요. 위치는 약 100m 단위로 줄여 서버로 보내고, 저장하지 않아요. 동의하지 않아도 지역을 골라서 볼 수 있어요.",
+} as const;
 
 /** 내 주변을 볼 수 없을 때(목업 '위치 권한 없음'과, 위치를 찾지 못했거나 우리나라 밖일 때). */
 export const LOCATION = {

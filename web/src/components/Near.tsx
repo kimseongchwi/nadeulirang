@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import homeStyles from "@/app/page.module.css";
 import searchStyles from "@/app/search/page.module.css";
 import type { Page } from "@/lib/api";
-import { locate, readLocation, serverLocation, subscribeLocation, type Located } from "@/lib/location";
+import { agreeLocation, locate, readLocation, serverLocation, subscribeLocation, type Located } from "@/lib/location";
 import { fetchPage } from "@/lib/near";
 import { EMPTY_SEARCH, searchHref, type SearchState } from "@/lib/search";
 import { MoreResults } from "./MoreResults";
@@ -14,14 +14,15 @@ import { scenePicks } from "./Scene";
 import { CountSkeleton } from "./Skeleton";
 import { SectionHead } from "./SectionHead";
 import { LoadFailed } from "./Retry";
-import { LOCATION, StatusCard, statusButton } from "./StatusCard";
+import { ConsentNote } from "./LocationConsent";
+import { CONSENT, LOCATION, StatusCard, statusButton, statusButtonPlain } from "./StatusCard";
 
 /*
  * 내 주변 목록(목업 '홈 내 주변', '찾기 조건 시트'의 내 주변·가까운 순, '상태 모음'의 위치 권한 없음).
  *
  * 문제: 내 주변 목록은 내 위치가 있어야 만들 수 있다. 위치는 브라우저만 알고, 주소에도 서버 기록에도 남기지 않기로 했다.
  *       그래서 다른 목록과 달리 서버가 미리 그릴 수 없다.
- * 흐름: 화면이 열리면 위치를 얻는다(lib/location.ts) → 얻으면 POST /api/search로 30km 안을 가까운 순으로 받는다 → 카드로 그린다.
+ * 흐름: 화면이 열리면 위치를 얻는다(lib/location.ts, 처음이면 먼저 동의 카드를 보인다) → 얻으면 POST /api/search로 30km 안을 가까운 순으로 받는다 → 카드로 그린다.
  *       위치를 못 쓰면 상태 카드를 보이고, '지역 고르기'는 화면 위쪽의 시트를 연다(pick-region 알림).
  * 선택: 같은 조건·위치의 첫 쪽은 1분 동안 나눠 쓴다(찾기의 결과 수와 목록이 한 번만 받는다).
  */
@@ -46,9 +47,11 @@ function firstPage(query: string, limit: number, near: string): Promise<Page> {
   return page;
 }
 
+type BlockedReason = "consent" | "denied" | "unsupported" | "outside" | "unavailable";
+
 type NearPage =
   | { kind: "locating" }
-  | { kind: "blocked"; reason: "denied" | "unsupported" | "outside" | "unavailable" }
+  | { kind: "blocked"; reason: BlockedReason }
   | { kind: "loading" }
   | { kind: "failed" }
   | { kind: "ok"; page: Page; near: string };
@@ -91,8 +94,22 @@ export function useNearPage(query: string, limit: number): { state: NearPage; re
   return { state, retry };
 }
 
-/** 위치를 쓸 수 없을 때의 카드. 찾지 못한 것만 다시 시도하고, 나머지는 지역 고르기를 권한다. */
-function Blocked({ reason, retry }: { reason: "denied" | "unsupported" | "outside" | "unavailable"; retry: () => void }) {
+/** 위치를 쓸 수 없을 때의 카드. 아직 동의하지 않았으면 무엇에 쓰는지 알리고 동의를 받는다. 찾지 못한 것만 다시 시도하고, 나머지는 지역 고르기를 권한다. */
+function Blocked({ reason, retry }: { reason: BlockedReason; retry: () => void }) {
+  const pickRegion = () => window.dispatchEvent(new Event(PICK_REGION));
+  if (reason === "consent") {
+    return (
+      <StatusCard {...CONSENT}>
+        <button type="button" className={statusButton} onClick={agreeLocation}>
+          동의하고 보기
+        </button>
+        <button type="button" className={statusButtonPlain} onClick={pickRegion}>
+          지역 고르기
+        </button>
+        <ConsentNote />
+      </StatusCard>
+    );
+  }
   return (
     <StatusCard {...LOCATION[reason]}>
       {reason === "unavailable" ? (
@@ -100,7 +117,7 @@ function Blocked({ reason, retry }: { reason: "denied" | "unsupported" | "outsid
           다시 시도
         </button>
       ) : (
-        <button type="button" className={statusButton} onClick={() => window.dispatchEvent(new Event(PICK_REGION))}>
+        <button type="button" className={statusButton} onClick={pickRegion}>
           지역 고르기
         </button>
       )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Dri } from "@/components/Scene";
+import { LocationConsentName } from "@/components/LocationConsent";
 import { ThemeName } from "@/components/Theme";
 import packageJson from "../../../package.json";
 import { CONTACT_EMAIL, mailto } from "@/lib/contact";
@@ -12,7 +13,7 @@ import { Updated } from "./Updated";
 import styles from "./more.module.css";
 
 /*
- * 더보기: 계정(로그인 또는 내 정보, 관리자는 관리자 페이지), 설정(화면 밝기), 도움(도움말·자주 묻는 질문·문의하기), 약관(이용약관·개인정보 처리방침·오픈소스 라이선스),
+ * 더보기: 계정(로그인 또는 내 정보, 관리자는 관리자 페이지), 설정(화면 밝기·내 위치 사용), 도움(도움말·자주 묻는 질문·문의하기), 약관(이용약관·개인정보 처리방침·오픈소스 라이선스),
  *         앱 정보(데이터 출처와 업데이트 날짜·앱 버전).
  *
  * 선택: 이 화면은 어디로 갈지 고르는 목록만 둔다. 고르는 일과 읽는 일은 줄을 눌러 들어간 화면에서 한다(2026-12-22 사용자 요청).
@@ -25,6 +26,7 @@ import styles from "./more.module.css";
 
 const ICONS = {
   theme: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  location: "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.5h.01",
   faq: "M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.7A7.5 7.5 0 1 1 20 11.5z",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
@@ -56,6 +58,7 @@ export default function MorePage() {
         <AccountGroup />
         <Group title="설정">
           <MenuRow href="/more/theme" icon={ICONS.theme} label="화면 밝기" value={<ThemeName />} />
+          <MenuRow href="/more/location" icon={ICONS.location} label="내 위치 사용" value={<LocationConsentName />} />
         </Group>
         <Group title="도움">
           <MenuRow href="/more/help" icon={ICONS.help} label="도움말" />

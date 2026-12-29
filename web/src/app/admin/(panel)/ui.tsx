@@ -166,4 +166,4 @@ export const Loading = () => (
   </div>
 );
 
-export const Failed = () => <p role="alert">불러오지 못했어요. 없는 항목이거나 서버가 답하지 않아요. 잠시 뒤 다시 열어 주세요.</p>;
+export const Failed = () => <p role="alert">불러오지 못했어요. 삭제된 항목이거나 서버에 연결되지 않았어요. 잠시 뒤 다시 시도해 주세요.</p>;

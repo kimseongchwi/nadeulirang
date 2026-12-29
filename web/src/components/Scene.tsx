@@ -390,6 +390,12 @@ const SPOTS = {
       <path d="M128 78l46-52" stroke="#ff6b4a" strokeWidth="5" strokeLinecap="round" />
     </>
   ),
+  consent: (
+    <>
+      <path d="M150 76s18-16 18-30a18 18 0 0 0-36 0c0 14 18 30 18 30z" fill="#ff6b4a" />
+      <circle cx="150" cy="46" r="7" fill="#fff4e0" />
+    </>
+  ),
   missing: (
     <>
       <path d="M146 40v64" stroke="#22303a" strokeWidth="4" strokeLinecap="round" />
@@ -407,6 +413,7 @@ const SPOT_MOODS: Record<SpotKind, Mood> = {
   fail: "sad",
   offline: "sad",
   location: "puzzled",
+  consent: "smile",
   missing: "puzzled",
 };
 

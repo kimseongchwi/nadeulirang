@@ -31,11 +31,11 @@ async function RunView({ id, query }: { id: string; query: Params }) {
   return (
     <>
       <Title back="/admin/collect" chip={<Result failed={run.failed} />}>{time(run.startedAt)} 수집</Title>
-      <Info items={[["시작", time(run.startedAt)], ["종료", time(run.endedAt)], ["소요", duration(run.startedAt, run.endedAt)], ["호출", n(run.calls)], ["신규", n(sum("NEW"))], ["변경", n(sum("CHANGED"))], ["실패", n(run.failed)]]} />
+      <Info items={[["시작", time(run.startedAt)], ["종료", time(run.endedAt)], ["소요 시간", duration(run.startedAt, run.endedAt)], ["호출 수", n(run.calls)], ["신규", n(sum("NEW"))], ["변경", n(sum("CHANGED"))], ["실패", n(run.failed)]]} />
       <div className={styles.stack}>
-        <Card title="원천별 결과">
+        <Card title="출처별 결과">
           <Table
-            columns={[["원천", 28], ["신규", 13], ["변경", 13], ["상세 추가", 14], ["호출", 14], ["결과", 18]]}
+            columns={[["출처", 28], ["신규", 13], ["변경", 13], ["상세 추가", 14], ["호출 수", 14], ["결과", 18]]}
             empty="호출 기록이 없어요"
             rows={run.sources.map(({ source, calls, failed }) => ({
               key: source,
@@ -54,8 +54,8 @@ async function RunView({ id, query }: { id: string; query: Params }) {
           <Card>
             <Table
               head={1}
-              empty="새로 들어오거나 바뀐 공고가 없어요"
-              columns={[["구분", 14], ["이름", 56], ["원천", 30]]}
+              empty="신규·변경된 공고가 없어요"
+              columns={[["구분", 14], ["이름", 56], ["출처", 30]]}
               rows={data.items.map((item, i) => {
                 const chip = <Chip tone={item.change === "NEW" ? "good" : item.change === "CHANGED" ? "blue" : undefined}>{CHANGES[item.change]}</Chip>;
                 const href = `/admin/places/${item.placeId}`;

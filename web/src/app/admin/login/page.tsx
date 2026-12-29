@@ -4,9 +4,9 @@ import styles from "../admin.module.css";
 
 /* 로그인하지 못하고 돌아왔을 때의 안내. 주소의 error 값마다 한 문장이다. */
 const ERRORS: Record<string, string> = {
-  setup: "카카오 키를 아직 넣지 않았어요. 서버 설정을 확인해 주세요.",
-  server: "서버가 답하지 않아요. 잠시 뒤 다시 시도해 주세요.",
-  kakao: "카카오에서 확인하지 못했어요. 다시 로그인해 주세요.",
+  setup: "카카오 로그인 설정이 없어요. 서버 설정을 확인해 주세요.",
+  server: "서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  kakao: "카카오 인증에 실패했어요. 다시 로그인해 주세요.",
   expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
   cancel: "로그인을 취소했어요.",
 };
@@ -14,7 +14,7 @@ const ERRORS: Record<string, string> = {
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
     <Door title="나들이랑 관리자">
-      <p className={styles.doorText}>관리자만 들어올 수 있어요.</p>
+      <p className={styles.doorText}>관리자 계정으로 로그인해 주세요.</p>
       <Suspense>
         <Problem searchParams={searchParams} />
       </Suspense>

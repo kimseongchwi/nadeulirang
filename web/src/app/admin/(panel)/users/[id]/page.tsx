@@ -27,17 +27,17 @@ async function UserView({ id, query }: { id: string; query: Params }) {
       <Title
         back="/admin/users"
         chip={user.admin ? <Chip tone="check">관리자</Chip> : <Chip>일반</Chip>}
-        actions={mine ? <span className={styles.note}>내 권한은 바꿀 수 없어요</span> : (
+        actions={mine ? <span className={styles.note}>본인 권한은 변경할 수 없어요</span> : (
           <form action="/admin/users/role" method="post">
             <input type="hidden" name="id" value={user.id} />
             <input type="hidden" name="admin" value={user.admin ? "0" : "1"} />
-            <button className={styles.button}>{user.admin ? "관리자 해제" : "관리자로 올리기"}</button>
+            <button className={styles.button}>{user.admin ? "관리자 해제" : "관리자로 지정"}</button>
           </form>
         )}
       >
         {user.kakaoId}
       </Title>
-      {one(query, "error") && <p role="alert" className={`${styles.warn} ${styles.info}`}>바꾸지 못했어요. 다시 시도해 주세요.</p>}
+      {one(query, "error") && <p role="alert" className={`${styles.warn} ${styles.info}`}>변경하지 못했어요. 다시 시도해 주세요.</p>}
       <Info items={[["번호", user.id], ["권한", user.admin ? "관리자" : "일반"], ["가입 방식", "카카오"], ["가입일", time(user.createdAt).slice(0, 8)], ["최근 로그인", time(user.lastLoginAt)]]} />
       <div className={styles.columns}>
         <div className={styles.half}>
@@ -58,7 +58,7 @@ async function UserView({ id, query }: { id: string; query: Params }) {
               empty="로그인된 기기가 없어요"
               columns={[["기기", 42], ["최근 사용", 34], ["", 24]]}
               rows={devices.map((device) => {
-                const out = mine && device.id === data.thisDevice ? <Sub>지금 기기</Sub> : (
+                const out = mine && device.id === data.thisDevice ? <Sub>현재 기기</Sub> : (
                   <form action="/admin/users/device" method="post">
                     <input type="hidden" name="id" value={user.id} />
                     <input type="hidden" name="device" value={device.id} />
