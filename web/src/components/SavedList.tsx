@@ -46,15 +46,13 @@ function byTitle(a: SavedPlace, b: SavedPlace): number {
 }
 
 /** 북마크가 어디에 저장되는지. 로그인하지 않았으면 로그인하면 연동된다고 알린다. */
-function Where({ state, empty = false }: { state: SavedState; empty?: boolean }) {
+function Where({ state }: { state: SavedState }) {
   if (state === "synced") return <p className={styles.footer}>로그인한 모든 기기에서 같은 북마크를 볼 수 있어요.</p>;
   return (
     <p className={styles.footer}>
       {state === "expired"
         ? "로그인이 끝나 다른 기기와 연동되지 않고 있어요."
-        : empty
-          ? "다른 기기에서 담아 둔 북마크가 있나요?"
-          : "북마크는 지금 쓰는 브라우저에만 저장돼요. 로그인하면 어느 기기에서나 볼 수 있어요."}{" "}
+        : "북마크는 지금 쓰는 브라우저에만 저장돼요. 로그인하면 어느 기기에서나 볼 수 있어요."}{" "}
       <Link href="/more/login">{state === "expired" ? "다시 로그인하기" : "로그인하기"}</Link>
     </p>
   );
@@ -96,7 +94,7 @@ export function SavedList() {
           <Link href="/" className={`${styles.primaryButton} title-font`}>
             가볼 만한 곳 보기
           </Link>
-          <Where state={state} empty />
+          <Where state={state} />
         </div>
       </>
     );

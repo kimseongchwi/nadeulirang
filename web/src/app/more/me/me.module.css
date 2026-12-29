@@ -157,9 +157,3 @@
   color: var(--ink);
   font-weight: 700;
 }
-
-.pitch {
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: 1.375rem;
-  line-height: 1.75rem;
-}

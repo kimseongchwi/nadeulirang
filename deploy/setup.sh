@@ -58,6 +58,19 @@ if [ ! -x "$node_dir/bin/node" ]; then
 fi
 ln -sfn "$node_dir" /opt/node
 
+echo "== 기록 보관"
+# 오류 기록에는 접속 주소가 남을 수 있어 30일이 지나면 지운다(개인정보 처리방침 제1조). 하루씩 나눠야 날짜대로 지워진다.
+# /var/log/syslog에는 따로 적지 않는다. 같은 기록이 다른 기간으로 한 번 더 남고 디스크도 쓴다.
+install -d /etc/systemd/journald.conf.d
+cat > /etc/systemd/journald.conf.d/nadeulirang.conf <<'CONF'
+[Journal]
+MaxRetentionSec=30day
+MaxFileSec=1day
+SystemMaxUse=200M
+ForwardToSyslog=no
+CONF
+systemctl restart systemd-journald
+
 echo "== 계정과 폴더"
 # 앱은 로그인할 수 없는 전용 계정으로 돈다.
 id nadeulirang >/dev/null 2>&1 || useradd --system --user-group --create-home --home-dir /var/lib/nadeulirang --shell /usr/sbin/nologin nadeulirang

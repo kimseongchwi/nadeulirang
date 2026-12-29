@@ -28,7 +28,7 @@ export const LOCATION = {
   denied: {
     icon: "location",
     title: "위치를 쓸 수 없어요",
-    text: "내 주변을 보려면 기기 설정에서 위치를 허용해 주세요. 지역을 골라서 볼 수도 있어요.",
+    text: "내 주변을 보려면 위치를 허용해 주세요. 주소창 옆 아이콘을 눌러 사이트 권한에서 켤 수 있어요. 휴대폰은 기기의 위치도 켜져 있어야 해요. 지역을 골라서 볼 수도 있어요.",
   },
   unsupported: {
     icon: "location",

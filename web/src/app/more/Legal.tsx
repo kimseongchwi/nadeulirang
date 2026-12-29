@@ -14,6 +14,9 @@ type Block = string | string[] | { head: string[]; rows: string[][] };
 
 export type Clause = { title: string; body: Block[] };
 
+/** 두 글의 시행일. 내용을 바꾸면 이 날짜도 바꾸고, 약관과 처리방침에 적은 대로 미리 알린다. */
+const EFFECTIVE = "2026년 12월 29일";
+
 /** 아직 정하지 않은 값. 출시 전에 모두 없어야 한다(이 이름으로 찾는다). */
 export const UNDECIDED = "[출시 전에 정함]";
 
@@ -27,7 +30,7 @@ export function Legal({ title, intro, clauses }: LegalProps) {
         <h1 className={styles.barTitle}>{title}</h1>
       </header>
       <div className={styles.sub}>
-        <p className={styles.small}>시행일 {UNDECIDED} · 초안이에요. 출시 전에 빈 곳을 채워 확정해요.</p>
+        <p className={styles.small}>시행일 {EFFECTIVE}</p>
         <article className={`${styles.menu} ${styles.legal}`}>
           <p>{intro}</p>
           {clauses.map((clause, i) => (

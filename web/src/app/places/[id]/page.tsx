@@ -254,9 +254,10 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   const overviews = agreed(collect(sources, (s) => s.extras.overview), false);
   const fetched = detail.lastFetchedAt ? seoulToday(new Date(detail.lastFetchedAt)) : null;
   const platform = await readPlatform();
-  // 걸 번호가 하나로 정해질 때만 전화 걸기 버튼을 둔다. 값은 원문 그대로 보인다.
-  const call = tels.length === 1 ? dial(tels[0].text) : null;
-  const phone = call ? tels[0].text : null;
+  // 값마다 걸 번호가 하나로 정해질 때만 전화 걸기 버튼을 둔다. 값은 원문 그대로 보인다.
+  // 번호가 출처마다 달라도(행사장과 구청 등) 둘 다 걸 수 있는 번호라 꼬리표 없이 나란히 둔다(2026-12-29 결정).
+  const phones = tels.map((tel) => ({ text: tel.text, call: dial(tel.text) }));
+  const phone = phones.some((item) => item.call);
   const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
   const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
@@ -318,7 +319,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
         ? `정보 업데이트가 늦어지고 있어요 · 마지막 확인 ${detail.lastFetchedAt ? checkedTime(detail.lastFetchedAt) : "미확인"}`
         : "확인한 지 30일이 넘은 정보예요."),
     conflictNames.length > 0 &&
-      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. 모두 아래에 보여 드려요.`,
+      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. ${conflictNames.length === 1 && card.addressConflict ? "지도에서 위치를 확인해 주세요." : "모두 아래에 보여 드려요."}`,
   ].filter((item): item is string => typeof item === "string");
 
   // 모르는 것이 있으면 아래 ※에서 '미확인'이 무슨 뜻인지 알린다. 행사의 휴무는 묻지 않는다.
@@ -378,21 +379,9 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
               {period && <p className={card.period === "ENDED" || card.period === "CANCELLED" ? styles.over : styles.small}>{period}</p>}
             </KeyRow>
           )}
-          <KeyRow label="어디" icon="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" values={venues.length > 0 ? venues : address} conflict={venues.length === 0 && card.addressConflict} tone="where" empty="주소 미확인">
-            {venues.length > 0 && (
-              <>
-                {card.addressConflict && <p className={styles.conflict}>주소 출처마다 다름</p>}
-                {address.map((value) => (
-                  <p key={value.text} className={styles.small}>
-                    {value.text}
-                    {tagged(address) && <Tags sources={value.sources} />}
-                  </p>
-                ))}
-              </>
-            )}
-            {card.addressConflict && address.length > 1 && (
-              <p className={styles.small}>주소가 출처마다 달라 길찾기 대신 지도에서 이름으로 찾아 드려요.</p>
-            )}
+          <KeyRow label="어디" icon="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" values={venues.length > 0 ? venues : address.slice(0, 1)} tone="where" empty="주소 미확인">
+            {venues.length > 0 && address.length > 0 && <p className={styles.small}>{address[0].text}</p>}
+            {address.length > 1 && <OtherAddresses values={address.slice(1)} />}
             {knownAddress && <CopyAddress address={knownAddress} />}
           </KeyRow>
           <KeyRow label="요금" icon="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7 9l2.5 7L12 9l2.5 7L17 9M6.5 12h11" values={fees} conflict={card.feeConflict} tone="fee" half={half} empty={feeMissing ? "미확인" : "입장료 미확인"}>
@@ -433,18 +422,22 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
                 <div className={styles.rowAction}>
                   <dt>연락처</dt>
                   <dd>
-                    <div className={styles.phone}>
-                      <span>{phone}</span>
-                      <a className={styles.call} href={`tel:${call}`} aria-label={`${phone} 전화 걸기`}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
-                        </svg>
-                      </a>
-                    </div>
+                    {phones.map(({ text, call }) => (
+                      <div key={text} className={styles.phone}>
+                        <span>{text}</span>
+                        {call && (
+                          <a className={styles.call} href={`tel:${call}`} aria-label={`${text} 전화 걸기`}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2C10.7 20 4 13.3 4 5a2 2 0 0 1 2-2z" />
+                            </svg>
+                          </a>
+                        )}
+                      </div>
+                    ))}
                   </dd>
                 </div>
               ) : (
-                <Row label="연락처" values={tels} />
+                <Row label="연락처" values={tels.map((tel) => ({ ...tel, sources: [] }))} />
               )}
               {homepages.length > 0 && (
                 <div className={styles.rowAction}>
@@ -551,6 +544,29 @@ function KeyRow({ label, icon, values, conflict = false, empty, tone, half = fal
         {children}
       </dd>
     </div>
+  );
+}
+
+/**
+ * 대표 주소와 다른 주소들. 접어 두고, 누르면 낸 곳과 함께 보인다(2026-12-29 결정).
+ *
+ * 문제: 주소가 셋이면 꼬리표까지 여섯 줄이 되어 어디로 가야 할지 알기 어려웠다. 축제는 행사장 대신 주관한 구청 주소가 온 것도 섞여 있다.
+ * 선택: 먼저 보이는 것은 한국관광공사의 주소다(이름·좌표의 대표와 같은 원천, 없으면 다른 원천). 맞는 주소라고 정한 것은 아니라서
+ *       다른 주소가 있다고 알리고, 길찾기도 지금처럼 좌표 대신 이름으로 찾는다.
+ */
+function OtherAddresses({ values }: { values: Value[] }) {
+  return (
+    <details className={styles.others}>
+      <summary>다르게 적힌 주소 {values.length}개</summary>
+      <ul>
+        {values.map((value) => (
+          <li key={value.text}>
+            {value.text}
+            <span> · {value.sources.join(", ")}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

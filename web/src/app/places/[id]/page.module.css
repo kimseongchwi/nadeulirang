@@ -438,3 +438,33 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* 대표 주소와 다르게 적힌 주소들. 눌러서 펼친다. */
+.others {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ink-2);
+}
+
+.others summary {
+  width: fit-content;
+  min-height: 32px;
+  line-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.others summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.others ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
