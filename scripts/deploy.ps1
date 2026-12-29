@@ -4,6 +4,7 @@
   .\scripts\deploy.ps1 setup                     새 서버 준비(처음 한 번. deploy/의 설정을 고쳤을 때도 다시)
   .\scripts\deploy.ps1 setup -Domain example.com 도메인과 HTTPS 켜기(도메인이 서버를 가리킨 뒤)
   .\scripts\deploy.ps1 env                       서버의 공공데이터 인증키를 편집기로 적기
+  .\scripts\deploy.ps1 env-copy                  이 PC의 .env에 있는 인증키와 카카오 키를 서버로 옮기기
   .\scripts\deploy.ps1 build                     커밋된 코드를 이 PC에서 빌드해 묶음만 만들기(올리지 않음)
   .\scripts\deploy.ps1 app                       이 PC에서 빌드해 올리고 바꾸기(-Ref 커밋: 다른 커밋으로)
   .\scripts\deploy.ps1 data                      이 PC의 DB를 서버로 옮기기(-Replace: 서버 데이터를 백업해 두고 바꾸기)
@@ -16,7 +17,7 @@
   1. Ubuntu 24.04(x86_64) 서버를 만들고 공인 IP를 붙인다.
   2. 방화벽(NCP는 ACG)에서 80과 443은 모두에게, 22는 '내 IP'에만 연다.
   3. SSH 키를 저장소 밖에 두고 서버에 등록한 뒤, 저장소 루트 .env에 DEPLOY_HOST와 DEPLOY_KEY를 적는다.
-  4. setup → env → app → data → collect-on 순서로 돌린다.
+  4. setup → env-copy → app → data → collect-on 순서로 돌린다.
   5. 도메인의 A 레코드를 공인 IP로 맞춘 뒤 setup -Domain 으로 HTTPS를 켠다.
      도메인을 사기 전에는 1-2-3-4.sslip.io(공인 IP를 -로 이은 무료 주소)로 시험할 수 있다.
 
@@ -29,7 +30,7 @@
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('setup', 'env', 'build', 'app', 'data', 'collect-on', 'collect-off', 'backup', 'status')]
+    [ValidateSet('setup', 'env', 'env-copy', 'build', 'app', 'data', 'collect-on', 'collect-off', 'backup', 'status')]
     [string]$Command,
     [ValidatePattern('^$|^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$')]
     [string]$Domain = '',
@@ -138,6 +139,17 @@ switch ($Command) {
     'env' {
         # 키는 명령줄이나 이 PC의 화면 기록에 남기지 않고 서버의 편집기에 바로 적는다.
         & ssh -t @options $server 'sudo nano /etc/nadeulirang/server.env'
+    }
+    'env-copy' {
+        # 값은 명령줄이 아니라 표준 입력으로 보내고 화면에 찍지 않는다.
+        $lines = foreach ($name in 'DATA_GO_KR_SERVICE_KEY', 'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET') {
+            $value = Get-Setting $name
+            if (-not $value) { throw ".env에 $name 값이 없다" }
+            "$name=$value"
+        }
+        Send-File (Join-Path $root 'deploy\env.sh') 'nadeulirang-env.sh'
+        $lines | & ssh @options $server 'sudo bash nadeulirang-env.sh'
+        if ($LASTEXITCODE -ne 0) { throw '키를 옮기지 못했다' }
     }
     { $_ -in 'build', 'app' } {
         $commit = (& git -C $root rev-parse --short $Ref).Trim()
