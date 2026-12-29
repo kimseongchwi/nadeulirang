@@ -27,7 +27,7 @@ export const MISSING = { icon: "missing", title: "찾는 곳이 없어요", text
 export const CONSENT = {
   icon: "consent",
   title: "내 위치를 써도 될까요?",
-  text: "가까운 곳을 찾고 거리를 보여 드리는 데만 써요. 위치는 약 100m 단위로 줄여 서버로 보내고, 저장하지 않아요. 동의하지 않아도 지역을 골라서 볼 수 있어요.",
+  text: "가까운 곳을 찾을 때만 쓰고 저장하지 않아요.",
 } as const;
 
 /** 내 주변을 볼 수 없을 때(목업 '위치 권한 없음'과, 위치를 찾지 못했거나 우리나라 밖일 때). */

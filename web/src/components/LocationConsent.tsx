@@ -20,11 +20,11 @@ export function LocationConsentName() {
   return useConsent() ? "동의함" : "동의 안 함";
 }
 
-/** 동의 화면과 이 화면이 함께 쓰는 작은 글. */
+/** 동의 화면과 이 화면이 함께 쓰는 작은 글. 약 100m로 줄여 보내는 것과 만 14세 미만 제한은 처리방침에 적혀 있어 여기서는 되풀이하지 않는다(2026-12-29 사용자 결정). */
 export function ConsentNote() {
   return (
     <p className={styles.note}>
-      만 14세 이상만 동의할 수 있어요. <Link href="/more/privacy">개인정보 처리방침</Link>
+      <Link href="/more/privacy">개인정보 처리방침</Link>
     </p>
   );
 }
