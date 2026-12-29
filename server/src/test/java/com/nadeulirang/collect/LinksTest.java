@@ -134,6 +134,21 @@ class LinksTest {
 		assertThat(Links.samePlace(at("가", "경기도 광주시 중앙로 1", null, null), at("가", "경기도 고양시 중앙로 1", null, null))).isFalse();
 	}
 
+	@Test
+	void 축제는_500m_안의_다른_번지를_같은_행사장으로_본다() {
+		// 2026-12-29 실제 값. 거리나 공원 일대에서 열려 원천마다 그 안의 다른 번지를 적었다.
+		assertThat(Links.samePlace(festival("부산광역시 중구 광복로 72-1 (광복동2가)", "129.0327114585", "35.0985979131"),
+				festival("부산광역시 중구 광복중앙로 2", "129.0314651000", "35.0995432000"))).isTrue();
+		// 수성못과 수성구청은 3km 넘게 떨어져 있다.
+		assertThat(Links.samePlace(festival("대구광역시 수성구 무학로 112", "128.6205782501", "35.8293753137"),
+				festival("대구광역시 수성구 달구벌대로 2450", "128.6306298000", "35.8582000800"))).isFalse();
+	}
+
+	private static SourceItem festival(String address, String longitude, String latitude) {
+		return new SourceItem("id", null, null, null, null, Kind.FESTIVAL, "축제", address, null, null, null, new BigDecimal(longitude),
+				new BigDecimal(latitude), null, null, null, null, false, null, null, com.nadeulirang.collect.Fees.FeeStatus.UNKNOWN, false, null);
+	}
+
 	private static boolean near(String a, String b) {
 		return Links.samePlace(at("가", a, "127.0000", "37.0000"), at("가", b, "127.0010", "37.0010"));
 	}

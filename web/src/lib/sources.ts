@@ -1,4 +1,4 @@
-/* 데이터 출처 화면에 적는 원천 넷(docs/data.md '원천' 표와 '이용 조건과 출처 표기'). */
+/* 데이터 출처 화면에 적는 원천 다섯(docs/data.md '원천' 표와 '이용 조건과 출처 표기'). */
 
 export type Source = {
   /** 서버가 쓰는 원천 이름(업데이트 날짜를 찾을 때 쓴다). */
@@ -36,10 +36,18 @@ export const SOURCES: Source[] = [
     url: "https://www.data.go.kr/data/15017323/standard.do",
   },
   {
+    id: "KCISA_EXHIBITION",
+    name: "전시정보(통합)",
+    by: "국립중앙박물관·국립현대미술관 등 전시 기관",
+    use: "국립 박물관·미술관 등의 기간 전시",
+    terms: "이용허락범위 제한 없음",
+    url: "https://www.data.go.kr/data/15105037/openapi.do",
+  },
+  {
     id: "CULTURE_INFO",
     name: "한눈에보는문화정보조회서비스",
     by: "한국문화정보원",
-    use: "기간 전시",
+    use: "기간 전시. 데이터 제공이 끝나 2026년 12월 29일까지 받은 전시만 끝나는 날까지 보여 드려요.",
     terms: "이용허락범위 제한 없음",
     url: "https://www.data.go.kr/data/15138937/openapi.do",
   },

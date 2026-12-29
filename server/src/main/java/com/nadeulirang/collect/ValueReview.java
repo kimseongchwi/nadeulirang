@@ -89,6 +89,7 @@ public final class ValueReview {
 		if (claims.size() < 2) {
 			return rejected;
 		}
+		rejectStopped(claims, rejected);
 		for (Choice choice : choices) {
 			Field field = choice.field();
 			boolean here = claims.stream().anyMatch(c -> c.source().equals(choice.source()) && c.sourceId().equals(choice.sourceId())
@@ -106,6 +107,23 @@ public final class ValueReview {
 			}
 		}
 		return rejected;
+	}
+
+	/**
+	 * 한눈에보는문화정보는 2026-12-29부터 더 받지 못해 값이 그날에 멈춰 있다. 같은 전시를 여는 기관이 직접 알린 값(전시정보)이 있으면
+	 * 그 항목은 문화정보의 것을 쓰지 않는다. 전시가 연장돼도 옛 날짜 때문에 '출처마다 다름'이 되지 않게 하려는 것이다.
+	 */
+	private static void rejectStopped(List<Claim> claims, List<Set<Field>> rejected) {
+		for (Field field : Field.values()) {
+			if (claims.stream().noneMatch(c -> c.source().equals(KcisaMapper.SOURCE) && c.value(field) != null)) {
+				continue;
+			}
+			for (int i = 0; i < claims.size(); i++) {
+				if (claims.get(i).source().equals(CultureMapper.SOURCE) && claims.get(i).value(field) != null) {
+					rejected.get(i).add(field);
+				}
+			}
+		}
 	}
 
 	/** 카드로 줄이기 전에 틀린 값을 비운다. 주소가 틀렸으면 그 원천의 좌표도 쓰지 않는다. */

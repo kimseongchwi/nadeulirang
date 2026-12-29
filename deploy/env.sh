@@ -7,14 +7,14 @@ set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "sudo로 실행한다"; exit 1; }
 file="${ENV_FILE:-/etc/nadeulirang/server.env}"
-names='DATA_GO_KR_SERVICE_KEY|KAKAO_REST_API_KEY|KAKAO_CLIENT_SECRET'
+names='DATA_GO_KR_SERVICE_KEY|KAKAO_REST_API_KEY|KAKAO_CLIENT_SECRET|CULTURE_GO_KR_SERVICE_KEY'
 umask 077
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # Windows에서 온 줄바꿈과 보이지 않는 글자를 뺀다.
 tr -cd '\12\40-\176' | grep -E "^($names)=." > "$work/in" || true
-[ "$(cut -d= -f1 "$work/in" | sort -u | wc -l)" = 3 ] || { echo "키 세 개가 모두 오지 않았다. 아무것도 바꾸지 않았다"; exit 1; }
+[ "$(cut -d= -f1 "$work/in" | sort -u | wc -l)" = 4 ] || { echo "키 네 개가 모두 오지 않았다. 아무것도 바꾸지 않았다"; exit 1; }
 [ ! -s /etc/nadeulirang/domain ] || echo "SITE_URL=https://$(cat /etc/nadeulirang/domain)" >> "$work/in"
 
 { grep -vE "^($(cut -d= -f1 "$work/in" | paste -sd'|'))=" "$file" || true; cat "$work/in"; } > "$work/out"

@@ -143,7 +143,7 @@ switch ($Command) {
     }
     'env-copy' {
         # 값은 명령줄이 아니라 표준 입력으로 보내고 화면에 찍지 않는다.
-        $lines = foreach ($name in 'DATA_GO_KR_SERVICE_KEY', 'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET') {
+        $lines = foreach ($name in 'DATA_GO_KR_SERVICE_KEY', 'KAKAO_REST_API_KEY', 'KAKAO_CLIENT_SECRET', 'CULTURE_GO_KR_SERVICE_KEY') {
             $value = Get-Setting $name
             if (-not $value) { throw ".env에 $name 값이 없다" }
             "$name=$value"

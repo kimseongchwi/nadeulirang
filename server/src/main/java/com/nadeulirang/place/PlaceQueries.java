@@ -110,7 +110,7 @@ public class PlaceQueries {
 	}
 
 	private static final Map<String, String> SOURCE_NAMES = Map.of("TOURAPI", "한국관광공사 TourAPI", "MUSEUM_STD",
-			"전국박물관미술관정보표준데이터", "FESTIVAL_STD", "전국문화축제표준데이터", "CULTURE_INFO", "한눈에보는문화정보");
+			"전국박물관미술관정보표준데이터", "FESTIVAL_STD", "전국문화축제표준데이터", "CULTURE_INFO", "한눈에보는문화정보", "KCISA_EXHIBITION", "전시정보(통합)");
 
 	/** 거리(m). 좌표 두 쌍 사이를 구 위의 거리로 잰다(하버사인). */
 	private static final String DISTANCE = """

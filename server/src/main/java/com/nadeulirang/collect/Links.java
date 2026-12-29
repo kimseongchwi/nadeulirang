@@ -112,7 +112,7 @@ public final class Links {
 
 	/**
 	 * 요금: 원천마다 말한 값(원문)을 {@link Fees#resolve}에 넣어 본다. 서로 다른 값이 있으면 충돌이다. 값을 주지 않은 원천은 세지 않는다.
-	 * 주소: 괄호와 공백을 지우고도 다른 주소가 둘 이상이면 충돌이다(길찾기를 숨기는 근거가 된다).
+	 * 주소: 괄호와 공백을 지우고도 다른 주소가 둘 이상이면 충돌이다(관리자의 확인 필요에 올라온다).
 	 */
 	public static Conflict conflict(List<Member> members) {
 		boolean fee = fee(members).conflict() || members.stream().anyMatch(m -> m.item().feeConflict());
@@ -150,16 +150,24 @@ public final class Links {
 	 * 같은 주소이거나, 같은 시도에서 도로명과 건물 번호가 같고 500m 안인가(2026-12-29 결정).
 	 * 가운데 이름만 다른 것을 다르다고 하지 않는다: 구가 바뀐 곳(인천 중구 → 제물포구·영종구), 읍·면을 빼고 적은 곳(당진시 송악읍).
 	 * 같은 도로명은 다른 시·군·구에도 있어서 좌표가 없거나 멀면 다른 주소로 둔다.
+	 * 축제·행사는 거리나 공원 일대에서 열려 원천마다 그 안의 다른 번지를 적는다(광복로 72-1과 광복중앙로 2). 500m 안이면 같은 행사장으로 본다.
 	 */
 	public static boolean samePlace(SourceItem a, SourceItem b) {
 		if (sameAddress(a.addr1(), b.addr1())) {
 			return true;
 		}
+		Integer meters = meters(a, b);
+		if (outdoor(a) && outdoor(b) && meters != null && meters <= NEAR_METERS) {
+			return true;
+		}
 		String region = Regions.of(null, a.addr1());
 		String road = road(a.addr1());
-		Integer meters = meters(a, b);
 		return region != null && region.equals(Regions.of(null, b.addr1())) && road != null && road.equals(road(b.addr1())) && meters != null
 				&& meters <= NEAR_METERS;
+	}
+
+	private static boolean outdoor(SourceItem i) {
+		return i.kind() == Kind.FESTIVAL || i.kind() == Kind.EVENT;
 	}
 
 	private static String road(String address) {

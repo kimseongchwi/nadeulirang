@@ -37,6 +37,7 @@ class AdminQueries {
 	static {
 		LIMITS.put("TOURAPI", 800);
 		LIMITS.put("FESTIVAL_STD", 8000);
+		LIMITS.put("KCISA_EXHIBITION", 300);
 		LIMITS.put("CULTURE_INFO", 800);
 		LIMITS.put("MUSEUM_STD", 8000);
 	}
@@ -287,8 +288,8 @@ class AdminQueries {
 			String source = limit.getKey();
 			Items count = items.getOrDefault(source, new Items(source, 0, 0));
 			Optional<RunSource> last = runs.stream().flatMap(run -> run.sources().stream()).filter(row -> row.source().equals(source)).findFirst();
-			// 표준데이터 두 원천은 목록이 전부라 상세가 없다.
-			return new SourceState(source, count.items(), source.endsWith("_STD") ? null : count.details(), calls.getOrDefault(source, 0),
+			// 표준데이터와 전시정보는 목록이 전부라 상세가 없다.
+			return new SourceState(source, count.items(), DETAIL_CALLS.containsKey(source) ? count.details() : null, calls.getOrDefault(source, 0),
 					limit.getValue(), last.map(RunSource::endedAt).orElse(null), last.map(RunSource::failed).orElse(0));
 		}).toList();
 	}

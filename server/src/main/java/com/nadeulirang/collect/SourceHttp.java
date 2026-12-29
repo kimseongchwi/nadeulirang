@@ -33,6 +33,11 @@ final class SourceHttp {
 	 * @param params 키를 뺀 조건. 값은 여기서 URL 인코딩한다
 	 */
 	static String get(String address, String key, Map<String, String> params) {
+		return get(address, key, params, null);
+	}
+
+	/** @param accept 받고 싶은 형식(Accept 헤더). 형식을 조건으로 고르는 원천이면 null이다 */
+	static String get(String address, String key, Map<String, String> params, String accept) {
 		if (key.isEmpty()) {
 			throw new SourceException("NO_KEY");
 		}
@@ -42,7 +47,11 @@ final class SourceHttp {
 		}
 		StringBuilder url = new StringBuilder(address).append("?serviceKey=").append(encode(key));
 		params.forEach((name, value) -> url.append('&').append(name).append('=').append(encode(value)));
-		HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString())).timeout(Duration.ofSeconds(20)).GET().build();
+		HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url.toString())).timeout(Duration.ofSeconds(20)).GET();
+		if (accept != null) {
+			builder.header("Accept", accept);
+		}
+		HttpRequest request = builder.build();
 		try {
 			HttpResponse<InputStream> response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
 			try (InputStream in = response.body()) {

@@ -2,12 +2,13 @@ import type { Kind } from "@/lib/api";
 
 /* 관리자 화면의 값 모양과 이름표. 시각은 모두 서울 시각이다. */
 
-export type Source = "TOURAPI" | "FESTIVAL_STD" | "CULTURE_INFO" | "MUSEUM_STD";
+export type Source = "TOURAPI" | "FESTIVAL_STD" | "KCISA_EXHIBITION" | "CULTURE_INFO" | "MUSEUM_STD";
 
 export const SOURCES: Record<Source, { name: string; short: string }> = {
   TOURAPI: { name: "한국관광공사", short: "관광공사" },
   FESTIVAL_STD: { name: "축제 표준데이터", short: "축제" },
-  CULTURE_INFO: { name: "문화정보", short: "문화정보" },
+  KCISA_EXHIBITION: { name: "전시정보", short: "전시" },
+  CULTURE_INFO: { name: "문화정보(제공 중단)", short: "문화정보" },
   MUSEUM_STD: { name: "박물관 표준데이터", short: "박물관" },
 };
 

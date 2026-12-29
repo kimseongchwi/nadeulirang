@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import com.nadeulirang.collect.CollectLock;
 import com.nadeulirang.collect.CollectStore;
 import com.nadeulirang.collect.CultureCollector;
+import com.nadeulirang.collect.KcisaCollector;
 import com.nadeulirang.collect.StandardCollector;
 import com.nadeulirang.collect.StandardCollector.Dataset;
 import com.nadeulirang.collect.StopSignal;
@@ -60,6 +61,7 @@ class AdminCollect {
 	private final TourApiCollector tourApi;
 	private final StandardCollector standard;
 	private final CultureCollector culture;
+	private final KcisaCollector kcisa;
 
 	// 아래 값은 모두 this를 잠그고 읽고 쓴다.
 	private boolean running;
@@ -69,7 +71,7 @@ class AdminCollect {
 	private List<Step> steps = List.of();
 
 	AdminCollect(JdbcClient jdbc, CollectStore store, CollectLock lock, StopSignal stop, TourApiCollector tourApi, StandardCollector standard,
-			CultureCollector culture) {
+			CultureCollector culture, KcisaCollector kcisa) {
 		this.jdbc = jdbc;
 		this.store = store;
 		this.lock = lock;
@@ -77,6 +79,7 @@ class AdminCollect {
 		this.tourApi = tourApi;
 		this.standard = standard;
 		this.culture = culture;
+		this.kcisa = kcisa;
 	}
 
 	synchronized boolean running() {
@@ -159,6 +162,7 @@ class AdminCollect {
 		int limit = AdminQueries.LIMITS.get(source);
 		return switch (source) {
 			case "TOURAPI" -> tourApi.run(Integer.MAX_VALUE, detailItems, limit, false).stoppedBy();
+			case "KCISA_EXHIBITION" -> kcisa.run(Integer.MAX_VALUE, limit).stoppedBy();
 			case "CULTURE_INFO" -> culture.run(Integer.MAX_VALUE, detailItems, limit, false).stoppedBy();
 			case "FESTIVAL_STD" -> standard.run(Dataset.FESTIVAL, Integer.MAX_VALUE, limit, false).stoppedBy();
 			case "MUSEUM_STD" -> standard.run(Dataset.MUSEUM, Integer.MAX_VALUE, limit, false).stoppedBy();
@@ -193,7 +197,8 @@ class AdminCollect {
 
 	private List<Plan> plans() {
 		OffsetDateTime since = OffsetDateTime.now().minusHours(24);
-		return AdminQueries.LIMITS.entrySet().stream().map(limit -> {
+		// 한눈에보는문화정보는 제공이 끝나 받을 수 없다(2026-12-29). 시작할 원천으로 내놓지 않는다.
+		return AdminQueries.LIMITS.entrySet().stream().filter(limit -> !limit.getKey().equals("CULTURE_INFO")).map(limit -> {
 			String source = limit.getKey();
 			int left = Math.max(0, limit.getValue() - store.callsSince(source, since));
 			int list = listCalls(source);
@@ -209,6 +214,10 @@ class AdminCollect {
 	 * 쪽 번호와 날짜는 부를 때마다 달라 범위를 가를 때 뺀다. 한 번만 부른 범위는 시험 삼아 부른 것이라 세지 않는다. 받은 적이 없으면 0이다.
 	 */
 	private int listCalls(String source) {
+		// 전시정보(통합)는 전체가 아니라 앞의 정해 둔 쪽만 받는다.
+		if (source.equals("KCISA_EXHIBITION")) {
+			return KcisaCollector.PAGES;
+		}
 		return jdbc.sql("""
 				select coalesce(sum(greatest(1, ceil(total / 20.0))), 0)::int from (
 				    select (array_agg(total_count order by requested_at desc))[1] as total from source_call

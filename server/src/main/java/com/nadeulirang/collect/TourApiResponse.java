@@ -29,6 +29,11 @@ public final class TourApiResponse {
 	}
 
 	public static Page parse(String body) {
+		return parse(body, MAX_ROWS);
+	}
+
+	/** @param maxRows 한 쪽에 달라고 한 행 수. 이보다 많이 오면 받지 않는다 */
+	static Page parse(String body, int maxRows) {
 		JsonNode response = root(body).path("response");
 		String resultCode = text(response.path("header"), "resultCode");
 		if (resultCode == null) {
@@ -40,7 +45,7 @@ public final class TourApiResponse {
 		JsonNode bodyNode = response.path("body");
 		int totalCount = totalCount(bodyNode.get("totalCount"));
 		List<JsonNode> items = items(bodyNode.get("items"));
-		if (items.size() > MAX_ROWS || items.size() > totalCount || (totalCount > 0 && items.isEmpty())) {
+		if (items.size() > maxRows || items.size() > totalCount || (totalCount > 0 && items.isEmpty())) {
 			throw new SourceException("INVALID");
 		}
 		return new Page(totalCount, items);

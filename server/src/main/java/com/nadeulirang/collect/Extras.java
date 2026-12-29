@@ -41,6 +41,7 @@ public record Extras(String venue, String hours, String closed, String feeNote, 
 			case "MUSEUM_STD" -> museum(rows(records, "tn_pubr_public_museum_artgr_info_api"));
 			case "FESTIVAL_STD" -> festival(rows(records, "tn_pubr_public_cltur_fstvl_api"));
 			case CultureMapper.SOURCE -> culture(records);
+			case KcisaMapper.SOURCE -> KcisaMapper.extras(records.getOrDefault(KcisaMapper.OPERATION, List.of()));
 			default -> NONE;
 		};
 	}

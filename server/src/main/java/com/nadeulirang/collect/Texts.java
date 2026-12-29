@@ -15,7 +15,7 @@ public final class Texts {
 	private static final Pattern BREAK = Pattern.compile("(?i)<br\\s*/?>|</p>|</div>|</li>");
 	private static final Pattern TAG = Pattern.compile("<[a-zA-Z/!][^>]*>");
 	/** 줄바꿈 없이 붙어 온 목록 표시: 글자 바로 뒤의 "- ", "※", "[제목]". ("09:00~18:00- 입장 마감 17:30") */
-	private static final Pattern ITEM = Pattern.compile("(?<=[^\\s\\-~])(?=- |※|\\[)");
+	private static final Pattern ITEM = Pattern.compile("(?<=[^\\s\\-~(])(?=- |※|\\[)");
 	private static final Pattern NUMERIC = Pattern.compile("&#(\\d{1,7});");
 
 	/** 로마자 악센트 글자의 기호 표기: &amp;Eacute; → É. 글자 + 악센트 이름으로 온다. */
@@ -94,7 +94,7 @@ public final class Texts {
 	/** 기호 표기를 글자로 되돌린다. 원천이 한 번 더 감싼 것(&amp;amp;lt;)도 풀리도록 &amp;amp;를 먼저 푼다. */
 	static String unescape(String text) {
 		String value = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
-				.replace("&nbsp;", " ").replace("&times;", "×").replace("&middot;", "·").replace("&lsquo;", "‘").replace("&rsquo;", "’")
+				.replace("&nbsp;", " ").replace("&times;", "×").replace("&middot;", "·").replace("&lsaquo;", "‹").replace("&rsaquo;", "›").replace("&lsquo;", "‘").replace("&rsquo;", "’")
 				.replace("&ldquo;", "“").replace("&rdquo;", "”").replace("&hellip;", "…").replace("&ndash;", "–").replace("&mdash;", "—").replace("&deg;", "°");
 		// 글자 뒤에 붙는 악센트 부호를 더한 뒤 한 글자로 합친다(E + ́ → É). 그런 글자가 없는 조합은 그대로 둔다.
 		value = ACCENTED.matcher(value).replaceAll(match -> {

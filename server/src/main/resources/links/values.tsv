@@ -21,6 +21,8 @@
 주소	MUSEUM_STD	한국기독교선교박물관|부산광역시동래구충렬대로202번가길13|한국기독교선교박물관	부산광역시 동래구 충렬대로202번가길 13	부산광역시 동래구 충렬대로202번가길 24 (수안동)	한국기독교선교박물관	http://museum-kcm.or.kr/	2026-12-29
 주소	MUSEUM_STD	우정박물관|충청남도천안시동남구양지말1길11-14|우정인재개발원	충청남도 천안시 동남구 양지말1길 11-14	충청남도 천안시 동남구 양지말길 11-14	우정박물관	https://www.koreapost.go.kr/postmuseum/index.do	2026-12-29
 주소	TOURAPI	130441	인천광역시 미추홀구 경인로349번길 16	인천광역시 미추홀구 경인로349번길 9	국제성서박물관	http://biblemuseum.or.kr/ ; https://www.incheon.go.kr/ml_kr/MLKR030106	2026-12-29
+주소	TOURAPI	2641128	대구광역시 수성구 무학로 112 (두산동)	대구광역시 수성구 달구벌대로 2450||대구광역시 수성구 두산동 512	수성빛예술제	https://www.suseong.kr/ (달구벌대로 2450은 수성구청 주소, 두산동 512는 같은 수성못)	2026-12-29
+주소	TOURAPI	770557	경상남도 산청군 금서면 동의보감로555번길 61	경상남도 산청군 금서면 동의보감로555번길 45-6	산청한의학박물관	https://donguibogam-village.sancheong.go.kr/ (45-6은 동의보감촌 관리사업소 주소)	2026-12-29
 요금	TOURAPI	2592013	1인 1음료 주문 시 무료 관람	5000	강릉커피박물관	http://www.cupper.kr/?act=info.page&pcode=sub3_1	2026-12-29
 요금	TOURAPI	129831	전시별로 상이함	0	고려대학교 박물관	http://museum.korea.ac.kr/2018/html/guide.html	2026-12-29
 요금	TOURAPI	130187	- 일반 1,000원- 청소년 및 군인 700원- 초등학생 500원※ 무료- 만6세 이하 / 만65세 이상	0	국립수목원 산림박물관	https://kna.forest.go.kr/kfsweb/kfi/kfs/cms/cmsView.do?mn=UKNA_01_02_01&cmsId=FC_003474	2026-12-29

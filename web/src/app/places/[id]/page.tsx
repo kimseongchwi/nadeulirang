@@ -39,7 +39,7 @@ import styles from "./page.module.css";
  *       모르는 운영시간·휴무·요금은 따로 떼지 않고 값이 있을 때와 같은 자리에 '미확인'이라고 적는다. 그 뜻은 아래 ※ 한 줄이 알린다.
  *       원천끼리 다른 값은 하나를 고르지 않는다. 서버가 충돌이라고 알린 줄(주소·요금·일정)은 '출처마다 다름'을 달고 둘 다 보여 준다.
  *       운영시간·휴무처럼 문장으로 오는 값은 같은 뜻인지 기계로 알 수 없어, 문장이 다르면 출처 꼬리표만 달아 둘 다 보여 준다.
- *       아래 버튼은 지도 고르기 창을 연다(네이버 지도·카카오맵·구글 지도, Android는 다른 지도 앱도, components/Directions). 좌표가 없거나 주소가 출처마다 다르면 길찾기 대신 지도에서 찾는다.
+ *       아래 버튼은 지도 고르기 창을 연다(네이버 지도·카카오맵·구글 지도, Android는 다른 지도 앱도, components/Directions). 좌표가 없으면 길찾기 대신 주소로 지도에서 찾는다.
  *       기기는 요청의 User-Agent로 가른다(어느 쪽도 아니면 PC로 본다).
  *       주소 복사는 주소가 확인됐을 때(하나이고 출처끼리 같을 때)만 보인다(기획서 2장 '값이 없을 때'). 공유는 늘 보인다.
  *       아래 막대는 하단 탭 바로 위에 붙고, 보이는 동안 화면 아래를 그만큼 더 비운다(`DetailBarSpace`). 불러오지 못했거나 없는 곳이면 막대가 없어 하단 탭이 그대로 보인다.
@@ -50,6 +50,7 @@ const SHORT_NAMES: Record<string, string> = {
   TOURAPI: "TourAPI",
   MUSEUM_STD: "박물관 표준데이터",
   FESTIVAL_STD: "축제 표준데이터",
+  KCISA_EXHIBITION: "전시정보(통합)",
   CULTURE_INFO: "문화정보",
 };
 
@@ -91,6 +92,7 @@ const TAG_NAMES: Record<string, string> = {
   TOURAPI: "한국관광공사",
   MUSEUM_STD: "지방자치단체 등",
   FESTIVAL_STD: "지방자치단체 등",
+  KCISA_EXHIBITION: "전시 기관",
   CULTURE_INFO: "한국문화정보원",
 };
 
@@ -244,7 +246,11 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
   const images = [...new Set([card.imageUrl, ...sources.flatMap((s) => s.extras.images)].filter((url) => url !== null))];
 
-  const address = agreed(collect(sources, (s) => [s.addr1, s.addr2].filter(Boolean).join(" ")), card.addressConflict);
+  const addresses = collect(sources, (s) => [s.addr1, s.addr2].filter(Boolean).join(" "));
+  // 카드 값(card)은 수집이 끝날 때 다시 만들어져, 주소를 하나로 정한 뒤에도 그때까지는 충돌로 남아 있다. 실제로 둘 이상일 때만 충돌이다.
+  const addressConflict = card.addressConflict && addresses.length > 1;
+  // 충돌이 아니면 맨 앞(한국관광공사 먼저) 주소 하나만 보인다. 길찾기 좌표도 같은 원천의 것이라 서로 맞는다.
+  const address = addressConflict ? addresses : addresses.slice(0, 1);
   const fees = agreed(collect(sources, feeLine), card.feeConflict);
   const feeNotes = collect(sources, (s) => s.extras.feeNote);
   const schedules = agreed(collect(sources, (s) => scheduleLine(s.startDate, s.endDate, today)), card.scheduleConflict);
@@ -258,12 +264,11 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   // 번호가 출처마다 달라도(행사장과 구청 등) 둘 다 걸 수 있는 번호라 꼬리표 없이 나란히 둔다(2026-12-29 결정).
   const phones = tels.map((tel) => ({ text: tel.text, call: dial(tel.text) }));
   const phone = phones.some((item) => item.call);
-  const knownAddress = address.length === 1 && !card.addressConflict ? address[0].text : null;
   const homepage = homepages.length === 1 ? homepages[0].text : null;
   const name = card.title ?? "이름 미확인";
-  // 길찾기 목적지. 주소가 출처마다 다르거나 좌표가 없으면 고르지 않고 지도에서 주소나 이름으로 찾는다.
+  // 길찾기 목적지. 주소가 출처마다 달라도 화면의 '어디'에 크게 적은 주소(대표)로 연다(2026-12-29 결정: 이름으로 찾으면 엉뚱한 곳이 나왔다).
   const destination =
-    detail.latitude !== null && detail.longitude !== null && !card.addressConflict
+    detail.latitude !== null && detail.longitude !== null
       ? { latitude: detail.latitude, longitude: detail.longitude }
       : null;
   const report = mailto(
@@ -274,7 +279,12 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
   //   주소·요금·일정은 지금처럼 다르면 둘 다 보인다.
   const hours = agreed(collect(sources, (s) => s.extras.hours), false);
   const closed = agreed(collect(sources, (s) => s.extras.closed), false);
-  const venues = collect(sources, (s) => s.extras.venue);
+  // 같은 전시를 여는 기관이 직접 알린 장소가 있으면, 더 받지 않는 문화정보의 장소는 되풀이하지 않는다(서버의 ValueReview와 같은 규칙).
+  const direct = sources.some((s) => s.source === "KCISA_EXHIBITION" && s.extras.venue);
+  const venues = collect(sources, (s) => (direct && s.source === "CULTURE_INFO" ? null : s.extras.venue));
+  // 지도에서 찾을 말. 이름은 지도에 없는 것이 많아(축제·전시) 주소를 먼저 쓰고, 주소를 모르면 장소 이름을 쓴다.
+  // 뒤에 붙은 괄호와 장소 설명은 뺀다. 붙이면 지도가 찾지 못한다.
+  const mapQuery = sources.find((s) => s.addr1?.trim())?.addr1?.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim() || venues[0]?.text || name;
   const parking = collect(sources, (s) => s.extras.parking);
   // 교통 안내도 운영시간처럼 문장이라 가장 자세한 글 하나만 보인다.
   const transit = agreed(collect(sources, (s) => s.extras.transit), false);
@@ -308,7 +318,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
   // 주의할 것(목업 최종판: 한 칸 '가기 전에 꼭 확인해 주세요'에 해당하는 줄만 모은다).
   const conflictNames = [
-    card.addressConflict && "주소",
+    addressConflict && "주소",
     card.feeConflict && "요금",
     card.scheduleConflict && "일정",
   ].filter((item): item is string => typeof item === "string");
@@ -319,7 +329,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
         ? `정보 업데이트가 늦어지고 있어요 · 마지막 확인 ${detail.lastFetchedAt ? checkedTime(detail.lastFetchedAt) : "미확인"}`
         : "확인한 지 30일이 넘은 정보예요."),
     conflictNames.length > 0 &&
-      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. ${conflictNames.length === 1 && card.addressConflict ? "지도에서 위치를 확인해 주세요." : "모두 아래에 보여 드려요."}`,
+      `${conflictNames.join("·")}${conflictNames[conflictNames.length - 1] === "주소" ? "가" : "이"} 출처마다 달라요. ${conflictNames.length === 1 && addressConflict ? "길찾기는 ‘어디’의 맨 위 주소로 열려요." : "모두 아래에 보여 드려요."}`,
   ].filter((item): item is string => typeof item === "string");
 
   // 모르는 것이 있으면 아래 ※에서 '미확인'이 무슨 뜻인지 알린다. 행사의 휴무는 묻지 않는다.
@@ -382,7 +392,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
           <KeyRow label="어디" icon="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" values={venues.length > 0 ? venues : address.slice(0, 1)} tone="where" empty="주소 미확인">
             {venues.length > 0 && address.length > 0 && <p className={styles.small}>{address[0].text}</p>}
             {address.length > 1 && <OtherAddresses values={address.slice(1)} />}
-            {knownAddress && <CopyAddress address={knownAddress} />}
+            {address.length > 0 && <CopyAddress address={address[0].text} />}
           </KeyRow>
           <KeyRow label="요금" icon="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7 9l2.5 7L12 9l2.5 7L17 9M6.5 12h11" values={fees} conflict={card.feeConflict} tone="fee" half={half} empty={feeMissing ? "미확인" : "입장료 미확인"}>
             {feeNotes.map((note) => (
@@ -491,7 +501,7 @@ async function PlaceDetail({ params }: { params: Promise<{ id: string }> }) {
 
       <div className={styles.bottomBar}>
         <DetailBarSpace />
-        <Directions platform={platform} name={name} place={destination} query={knownAddress ?? name} />
+        <Directions platform={platform} name={name} place={destination} query={mapQuery} />
       </div>
     </main>
   );

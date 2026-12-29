@@ -87,6 +87,8 @@ if [ ! -f /etc/nadeulirang/server.env ]; then
 # Spring 서버와 수집 명령이 읽는다. 값에 따옴표를 붙이지 않는다.
 # 공공데이터 인증키(data.go.kr 일반 인증키의 Decoding 값)를 = 뒤에 적는다.
 DATA_GO_KR_SERVICE_KEY=
+# 문화공공데이터광장의 전시정보(통합) 인증키.
+CULTURE_GO_KR_SERVICE_KEY=
 DB_URL=jdbc:postgresql://127.0.0.1:5432/nadeulirang
 DB_USER=nadeulirang
 DB_PASSWORD=$password

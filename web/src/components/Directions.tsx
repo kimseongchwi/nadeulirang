@@ -11,7 +11,7 @@ import styles from "./Directions.module.css";
  * 문제: 버튼이 네이버 지도만 열어, 카카오맵·구글 지도·티맵을 쓰는 사람은 주소를 복사해 옮겨야 했다.
  * 흐름: 버튼을 누르면 아래에서 창이 올라온다 → 이름이 적힌 칸에서 네이버 지도·카카오맵·구글 지도를 고른다(Android는 '다른 앱'도 있다)
  *       → 고른 지도가 이곳을 목적지로 연다. 목적지는 이곳의 이름과 좌표(또는 주소)만 넘기고, 내 위치는 넘기지 않는다.
- *       좌표가 없거나 주소가 출처마다 다른 곳은 어디로 갈지 우리가 고르지 않고, 지도에서 주소나 이름으로 찾은 화면을 연다.
+ *       좌표가 없는 곳은 지도에서 주소로 찾은 화면을 연다.
  * 선택: 주소 형식은 지도마다의 공식 안내만 쓴다.
  *       - 네이버 지도: Ncloud 가이드 '지도 앱 연동 URL Scheme'(2026-12-21 확인). nmap://route/car, nmap://search.
  *         Android는 intent:// 주소라 앱이 없으면 Play 스토어로 가고, iOS는 잠시 뒤에도 이 화면이 그대로면 App Store로 간다.
@@ -32,9 +32,9 @@ export type Platform = "android" | "ios" | "web";
 type Props = {
   platform: Platform;
   name: string;
-  /** 믿을 수 있는 좌표. 없거나 주소가 출처마다 다르면 null이고, 그때는 query로 찾는다. */
+  /** 좌표. 없으면 null이고, 그때는 query로 찾는다. */
   place: { latitude: number; longitude: number } | null;
-  /** 지도에서 찾을 말(주소, 없으면 이름). */
+  /** 지도에서 찾을 말(주소, 없으면 장소 이름이나 이곳의 이름). */
   query: string;
 };
 

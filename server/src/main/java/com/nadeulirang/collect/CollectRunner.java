@@ -13,7 +13,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
- * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum·festival·culture(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
+ * 수집을 한 번 돌리고 프로그램을 끝낸다. `--collect.run=`에 tourapi·museum·festival·culture·exhibition(수집)이나 link-candidates·link-apply(잇기)를 줬을 때만 만들어진다
  * (scripts/collect.ps1과 scripts/link.ps1이 그렇게 부른다).
  *
  * 선택: 방문자 요청과 수집을 섞지 않으려고, 웹 서버 안의 주소가 아니라 따로 실행하는 명령으로 두었다.
@@ -29,6 +29,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final TourApiCollector tourApi;
 	private final StandardCollector standard;
 	private final CultureCollector culture;
+	private final KcisaCollector kcisa;
 	private final SourceLinker linker;
 	private final CollectStore store;
 	private final CollectLock lock;
@@ -43,7 +44,7 @@ public class CollectRunner implements ApplicationRunner {
 	private final boolean hidden;
 	private final String key;
 
-	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, SourceLinker linker, CollectStore store, CollectLock lock,
+	public CollectRunner(TourApiCollector tourApi, StandardCollector standard, CultureCollector culture, KcisaCollector kcisa, SourceLinker linker, CollectStore store, CollectLock lock,
 			ConfigurableApplicationContext context,
 			@Value("${collect.run}") String source, @Value("${collect.link-target:museum}") String linkTarget,
 			@Value("${collect.list-pages:1000}") int listPages,
@@ -54,6 +55,7 @@ public class CollectRunner implements ApplicationRunner {
 		this.tourApi = tourApi;
 		this.standard = standard;
 		this.culture = culture;
+		this.kcisa = kcisa;
 		this.linker = linker;
 		this.store = store;
 		this.lock = lock;
@@ -82,13 +84,14 @@ public class CollectRunner implements ApplicationRunner {
 				case "museum" -> runStandard(StandardCollector.Dataset.MUSEUM);
 				case "festival" -> runStandard(StandardCollector.Dataset.FESTIVAL);
 				case "culture" -> runCulture();
+				case "exhibition" -> runKcisa();
 				case "link-candidates" -> runCandidates();
 				case "link-apply" -> runApply();
 				case "places" -> {
 					// 카드 값만 다시 만든다(아래에서 한다).
 				}
 				default -> {
-					log.error("모르는 명령: {} (tourapi, museum, festival, culture, link-candidates, link-apply, places)", source);
+					log.error("모르는 명령: {} (tourapi, museum, festival, culture, exhibition, link-candidates, link-apply, places)", source);
 					exitCode = 1;
 				}
 			}
@@ -144,6 +147,16 @@ public class CollectRunner implements ApplicationRunner {
 		CultureCollector.Result result = culture.run(listPages, detailItems, dailyLimit, force);
 		log.info("문화정보 수집 끝: 호출 {}회, 목록 {}행, 상세 {}건{}", result.calls(), result.listRows(), result.detailItems(),
 				stopped(result.stoppedBy()));
+	}
+
+	private void runKcisa() {
+		if (reprocess) {
+			log.info("전시정보 다시 가공 끝: {}건(원천 호출 없음)", kcisa.reprocess());
+			return;
+		}
+		KcisaCollector.Result result = kcisa.run(listPages, dailyLimit);
+		log.info("전시정보 수집 끝: 호출 {}회, 받은 행 {}, 전시 {}건, 문화정보와 새로 묶음 {}건{}", result.calls(), result.rows(), result.items(),
+				result.linked(), stopped(result.stoppedBy()));
 	}
 
 	private void runCandidates() {
